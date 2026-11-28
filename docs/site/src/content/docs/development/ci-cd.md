@@ -16,7 +16,7 @@ flowchart LR
   Push --> Lint["lint-and-test<br/><i>~30s</i>"]:::test
   Push --> Frontend["frontend<br/><i>~70s</i>"]:::test
 
-  Lint --> Integration["integration<br/><i>~15 min</i><br/><i>self-hosted (homelab)</i>"]:::heavy
+  Lint --> Integration["integration<br/><i>~10 min, 2 parallel groups</i>"]:::heavy
 
   Frontend --> Playwright["playwright-ui<br/><i>~5 min</i>"]:::parallel
   Frontend --> Screenshots["screenshots<br/><i>~1.5 min</i>"]:::parallel
@@ -43,13 +43,13 @@ flowchart LR
   classDef deploy fill:#f472b6,stroke:#ec4899,color:#000
 ```
 
-Integration runs the testcontainers suites: service contracts, algo strategies, the intelligence pipeline, journal and market-data HTTP, and backend smoke. Playwright, screenshots, Electron, and Docker builds run in parallel with integration. They only wait on the frontend job, not the 15-minute integration suite.
+Integration runs the testcontainers suites: service contracts, algo strategies, the intelligence pipeline, journal and market-data HTTP, and backend smoke. Playwright, screenshots, Electron, and Docker builds run in parallel with integration. They only wait on the frontend job, not the integration suite.
 
 ## Parallelisation
 
-Playwright, screenshots, Electron, and Docker builds run **in parallel with** integration tests. They only depend on the frontend job (~70 seconds), not the 15-minute integration suite. This saves around 10 to 12 minutes off the critical path.
+Playwright, screenshots, Electron, and Docker builds run **in parallel with** integration tests. They only depend on the frontend job (~70 seconds), not the integration suite. This saves around 10 to 12 minutes off the critical path.
 
-GitHub Pro provides 20 concurrent jobs. We use up to 40 matrix slots (one Docker build per service image) but they queue efficiently. The `integration` job doesn't compete for this hosted-runner concurrency pool at all: it runs on the self-hosted homelab runner described under [integration](#integration-15-minutes) above.
+GitHub Pro provides 20 concurrent jobs. We use up to 40 matrix slots (one Docker build per service image) but they queue efficiently.
 
 ## What each job does
 
@@ -67,19 +67,16 @@ GitHub Pro provides 20 concurrent jobs. We use up to 40 matrix slots (one Docker
 - `npm run test:coverage`: frontend unit tests with v8 coverage
 - Generates `docs/badges/frontend-tests.json` and `docs/badges/coverage.json`
 
-### integration (~15 minutes)
+### integration (~10 minutes)
 
-- Installs backend dependencies
-- Runs `npm run test:testcontainers:coverage`, which gives every `.tc.test.ts` suite its own ephemeral Postgres, Redpanda and service set (see [Testcontainers](/veta-trading-platform/development/testing/testcontainers/))
-- Retries the suite up to three times, because the ephemeral broker occasionally misses its start-up health window; a genuine failure fails every attempt and fails the job
-- Generates an lcov report for the testcontainers run (uploaded on `main`)
-- On `main`, generates `docs/badges/integration-tests.json` and `docs/badges/smoke-tests.json`
+- Runs on GitHub-hosted `ubuntu-latest` as a two-entry matrix that runs in parallel: `smoke-full` runs `backend/src/tests/smoke.full.tc.test.ts`, which is about half the total test time, and `suite` runs every other `.tc.test.ts` file
+- Each entry gives every suite its own ephemeral Postgres, Redpanda and service set (see [Testcontainers](/veta-trading-platform/development/testing/testcontainers/)), with service coverage written to `coverage-tc`
+- Retries up to three times, because the ephemeral broker occasionally misses its start-up health window; a genuine failure fails every attempt and fails the job
+- On `main`, each entry uploads its raw coverage and test output, and `integration-report` merges them into one lcov report and generates `docs/badges/integration-tests.json` and `docs/badges/smoke-tests.json`
 
-This job runs on a self-hosted runner (`runs-on: [self-hosted, homelab]`) rather than a GitHub-hosted one. This repository is public on a personal (non-org) account, so GitHub-hosted larger runners aren't purchasable, and the testcontainers stack needs more than the standard 2-core hosted runner comfortably provides. The runner is an ephemeral Docker container on a homelab box (fresh container per job, `network_mode: host` so it can reach the Docker daemon the same way the wrapper script expects), scoped so it only ever runs for same-repo PRs and pushes to `main`, never a pull request from a fork.
+Public repositories get 4-core, 16 GB hosted runners, and the two entries share the same concurrency pool as the other hosted jobs, so the job no longer waits for a dedicated runner. Until 2026-11 it ran on a single self-hosted runner on the homelab box that also hosts production, and Dependabot and PR runs queued behind each other for hours. Because it runs on hosted runners and has no secrets, it also runs for pull requests from forks.
 
-That homelab box also runs the full production VETA stack around the clock, so it isn't idle spare capacity the way a GitHub-hosted VM is. `backend/src/tests/smoke.full.tc.test.ts` sets its startup/test timeouts from a `TC_TIMEOUT_SCALE` env var (default `1`, everywhere else unchanged) so cold-starting 15 to 30 Node subprocesses per test group has enough headroom under that background load; this job sets `TC_TIMEOUT_SCALE=3`. See [Testcontainers integration tests](/development/testing/testcontainers/) for more on that variable.
-
-The runner and production are kept apart at the CPU level with systemd slices. The runner's Docker daemon uses `ci.slice` as its default cgroup parent, so the runner and every testcontainer it starts share one slice. Production compose services opt into `veta.slice` via `cgroup_parent: ${VETA_CGROUP_PARENT:-}`. Both slices can use every CPU; production has twenty times the CPU weight, and `ci.slice` is capped at four CPUs' worth, so CI only uses spare time. The slices are not pinned to CPU IDs, because the host's online CPU set is not contiguous and can change on restart. With `VETA_CGROUP_PARENT` unset, as it is in development and on hosted runners, compose behaves as before. Per-container `cpus:` limits alone were not enough: they cap each container but not the total, so a full integration run could still saturate the box. Setup steps are in `scripts/homelab-systemd/README.md`. A host that previously had `AllowedCPUs` set on these slices needs a one-time migration: on systemd 252, installing slice files without the key does not clear the live cpuset, so run `systemctl set-property --runtime <slice> AllowedCPUs=0-<last CPU>` for each slice once, using the host's highest CPU number.
+`backend/src/tests/smoke.full.tc.test.ts` sets its startup and test timeouts from a `TC_TIMEOUT_SCALE` env var (default `1`), and this job sets `TC_TIMEOUT_SCALE=3` for headroom when cold-starting 15 to 30 Node subprocesses per test group. See [Testcontainers integration tests](/development/testing/testcontainers/) for more on that variable.
 
 ### playwright-ui (sharded, target under 5 minutes wall-clock)
 
@@ -180,7 +177,7 @@ Branch protection on `main` requires the following CI checks to pass before a PR
 - `Docs build & lint`
 - `PR visual anomalies`
 
-`Integration tests` is intentionally **not** in this list: the homelab self-hosted runner it depends on is shared with the always-on production stack (see [When it really is us](#when-it-really-is-us) above), so gating merges on it would make the whole repo unable to merge whenever that box is under load. It still runs and reports on every PR as a visible signal, it just doesn't block. `Deploy gate (compose + smoke)` is excluded for a different reason: it's path-conditional on `needs.changes.outputs.docker`, so it skips outright on any PR that doesn't touch Docker-relevant paths (docs-only changes, for example), and a required check that's routinely `skipping` deadlocks those PRs' merges. Its real gating happens through `publish-latest`'s own `needs: [docker-base, docker-services, deploy-gate]` dependency, which only matters for the PRs where deploy-gate actually runs. Other path-conditional jobs (`Build base image`, `Capture UI screenshots`, `PR screenshot diff`, the per-service `Build *` matrix, the `Publish *` jobs) are excluded for the same underlying reason.
+`Integration tests` is **not** in this list. It is path-conditional on `needs.changes.outputs.docker` like the deploy gate, so it skips on docs-only PRs, and a required check that is routinely `skipping` deadlocks merges. It still runs and reports on every PR that touches backend or Docker paths. `Deploy gate (compose + smoke)` is excluded for a different reason: it's path-conditional on `needs.changes.outputs.docker`, so it skips outright on any PR that doesn't touch Docker-relevant paths (docs-only changes, for example), and a required check that's routinely `skipping` deadlocks those PRs' merges. Its real gating happens through `publish-latest`'s own `needs: [docker-base, docker-services, deploy-gate]` dependency, which only matters for the PRs where deploy-gate actually runs. Other path-conditional jobs (`Build base image`, `Capture UI screenshots`, `PR screenshot diff`, the per-service `Build *` matrix, the `Publish *` jobs) are excluded for the same underlying reason.
 
 Path gating for the frontend-heavy required checks is done per step, not per job. `Frontend lint & type-check`, `Playwright UI tests` and `PR visual anomalies` always start and report a result, so their check names stay satisfied, but every step after checkout is guarded by `env.RUN_FRONTEND`, which is true on `main` or when the `frontend` filter in the `Detect changed paths` job matches (`frontend/**`, `shared/**`, the root `package*.json`, or `ci.yml`). A PR that touches neither, such as docs-only or backend-only changes, finishes these jobs in seconds. The private-IP scan in the frontend job is not guarded because it covers `docs/site/src/`. `PR screenshot diff` is not required, so it is skipped at job level instead.
 
@@ -219,7 +216,7 @@ npm run fallow:dead-code
 npm run quality:git
 ```
 
-If you want a closer approximation of the GitHub Actions runner itself, use a local workflow runner such as `act` and point it at `.github/workflows/ci.yml`. The repo does not require `act` for day-to-day development, so the script-based checks above are the supported baseline. `act` approximates the GitHub-hosted jobs; it can't reproduce the `integration` job's self-hosted homelab runner or that box's background load, so a passing local `act` run of `integration` doesn't guarantee the same timing in CI.
+If you want a closer approximation of the GitHub Actions runner itself, use a local workflow runner such as `act` and point it at `.github/workflows/ci.yml`. The repo does not require `act` for day-to-day development, so the script-based checks above are the supported baseline. `act` approximates the GitHub-hosted jobs, including `integration`, but not their exact CPU and network timing.
 
 ## Troubleshooting CI failures
 
@@ -261,10 +258,10 @@ If the status page is clean and the failures correlate with a specific PR or ser
 - **`Detect changed paths` fails with a JSON parse error**: the `paths-filter` step never ran and `fromJSON(...)` saw an empty string. Check the preceding `actions/checkout` step.
 - **`Deploy gate` Playwright test times out at 60s**: usually CI runner slowness, but check the trace artifact under `gate-diagnostics` for what state the page actually reached. Real backend regressions show up as Playwright passing but the test asserting wrong content; CI-load failures show the dashboard rendered but the test gave up.
 - **`Publish *-algo :latest (gated)` fails after `Deploy gate` passed**: a GHCR push flake. Rerun. If it persists across reruns, check whether GHCR has the previous image tag (rare cache-state issue).
-- **`Integration tests` queues indefinitely / never picks up**: the self-hosted homelab runner is offline or its container failed to re-register. Check `gh api repos/:owner/:repo/actions/runners` for status `online`; if it isn't, the runner needs attention on the homelab box. The `Runner watchdog` workflow checks every 30 minutes and posts to Discord when a homelab job has been queued for over 30 minutes. A common cause is the runner's self-update leaving `/actions-runner/bin` missing, which makes the container restart in a loop with exit code 127; recreate the container (`docker compose up -d --force-recreate`) to get a fresh filesystem. The compose service sets `DISABLE_AUTO_UPDATE=true`, so update the image tag deliberately instead of letting the runner update itself.
+- **`Integration tests (...)` queues for a long time**: both entries run on GitHub-hosted runners, so a long queue means the account's hosted-job concurrency is saturated, usually by the per-service `Build *` and `Publish *` matrices of several runs at once. Superseded runs on the same branch are cancelled automatically.
 - **`Post-deploy probe` is skipped with a warning**: the probe waits up to 40 minutes for the `Publish gateway :latest (gated)` job. It does not wait for the whole CI run, so a stuck `Integration tests` job does not affect it. If the publish job fails, is cancelled, or does not finish in time, the probe is skipped rather than failed, and the watchdog covers a stuck runner.
-- **`Integration tests` fails with a health-check or startup timeout that wasn't present before**: check whether this is a genuine regression or homelab contention before changing test code. The homelab runner shares its box with the always-on production VETA stack. CPU slices stop the two competing for the same cores, but the runner's own CPU set is small, so timeouts are more sensitive to parallelism within a run. See [Testcontainers integration tests](/development/testing/testcontainers/) for the `TC_TIMEOUT_SCALE` mechanism that already compensates for this.
-- **Does a failing `Integration tests` block publishing?** No. Until the homelab runner is reliable (#656), `Publish * :latest (gated)` waits only for the image builds and `Deploy gate (compose + smoke)`. Integration results are a signal: check a red run for a genuine regression before the next merge.
+- **`Integration tests` fails with a health-check or startup timeout that wasn't present before**: check whether the same step passes on a re-run before changing test code. Hosted runners vary a little in speed; `TC_TIMEOUT_SCALE` (see [Testcontainers integration tests](/development/testing/testcontainers/)) gives `smoke.full.tc.test.ts` headroom for that. A timeout that fails all three attempts is a real regression.
+- **Does a failing `Integration tests` block publishing?** No. `Publish * :latest (gated)` waits only for the image builds and `Deploy gate (compose + smoke)`. Integration results are a signal: check a red run for a genuine regression before the next merge.
 
 ### Stuck check suites
 

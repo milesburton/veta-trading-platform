@@ -190,7 +190,7 @@ Three things to notice:
 1. Create `backend/src/tests/<name>.tc.test.ts` following the pattern above.
 2. List the minimum services your test needs in `startStack({ services: [...] })`. Adding a service costs around 2 to 5 seconds of boot time.
 3. Nothing to register: `vitest.testcontainers.config.ts` picks the file up by glob.
-4. Run `npm run test:testcontainers` locally before pushing. CI runs the same task, so anything that passes locally inside the dev container will very likely pass on the GitHub-hosted CI jobs. The `integration` job's self-hosted homelab runner is the one exception: that box also runs the full production VETA stack around the clock, so it isn't idle the way a hosted runner or your dev container is. If a test times out only there, check the runner's load before assuming a code regression; see `TC_TIMEOUT_SCALE` below.
+4. Run `npm run test:testcontainers` locally before pushing. CI runs the same task, so anything that passes locally inside the dev container will very likely pass on the GitHub-hosted CI jobs. If a test times out only in CI, re-run it before assuming a code regression; see `TC_TIMEOUT_SCALE` below.
 
 ## The wrapper script
 
@@ -204,11 +204,11 @@ It also sets `TESTCONTAINERS_RYUK_DISABLED=true`. The helpers stop containers in
 
 The wrapper finishes by setting `RUN_TESTCONTAINERS=1` and `exec`-ing the rest of the command line.
 
-**Self-hosted runner gotcha**: point 2 assumes the process running the tests shares a network namespace with (or has a route to) the Docker host's default bridge network, where the `socat` sidecar lands. That's true for a GitHub-hosted runner and a normal dev container, but not automatically true for a container-based self-hosted runner: if that runner container has its own separate bridge network (the default for a `docker compose` service that doesn't set `network_mode`), it has no route to the Docker host's default bridge subnet and every Testcontainers call fails with `"Could not find a working container runtime strategy"`. The homelab `integration` runner works around this with `network_mode: host` on the runner container itself, putting it in the host's network namespace directly.
+**Self-hosted runner gotcha**: point 2 assumes the process running the tests shares a network namespace with (or has a route to) the Docker host's default bridge network, where the `socat` sidecar lands. That's true for a GitHub-hosted runner and a normal dev container, but not automatically true for a container-based self-hosted runner: if that runner container has its own separate bridge network (the default for a `docker compose` service that doesn't set `network_mode`), it has no route to the Docker host's default bridge subnet and every Testcontainers call fails with `"Could not find a working container runtime strategy"`. A container-based runner can work around this with `network_mode: host`, putting it in the host's network namespace directly.
 
 ### `TC_TIMEOUT_SCALE`
 
-`backend/src/tests/smoke.full.tc.test.ts` reads a `TC_TIMEOUT_SCALE` env var (default `1`) and multiplies every `startupTimeoutMs` and the file's overall test timeout by it. This exists because the `integration` job's self-hosted homelab runner also runs the full production VETA stack around the clock, unlike a GitHub-hosted runner which is otherwise idle: cold-starting the 15 to 30 Node subprocesses one of this file's test groups boots can genuinely take longer under that background load without any code defect. CI sets `TC_TIMEOUT_SCALE=3` for that job only; everywhere else (local dev, other CI jobs) it defaults to `1` and behaves exactly as before.
+`backend/src/tests/smoke.full.tc.test.ts` reads a `TC_TIMEOUT_SCALE` env var (default `1`) and multiplies every `startupTimeoutMs` and the file's overall test timeout by it. Cold-starting the 15 to 30 Node subprocesses one of this file's test groups boots can take longer on a busy or slower machine without any code defect. CI sets `TC_TIMEOUT_SCALE=3` for the `integration` job only; everywhere else (local dev, other CI jobs) it defaults to `1` and behaves exactly as before.
 
 ### Dev-container quirks
 
