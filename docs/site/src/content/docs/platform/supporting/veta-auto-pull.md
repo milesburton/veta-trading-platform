@@ -98,6 +98,16 @@ sudo systemctl stop veta-auto-pull.timer
 sudo systemctl start veta-auto-pull.timer
 ```
 
+## GitHub API rate limit
+
+Steps 2 and 3 call the GitHub REST API to read the commit's check runs and the CI runs on `main`. Without a token those calls share GitHub's anonymous limit of 60 requests an hour per IP address with everything else on the network, and once it is spent the script logs `check-runs API request failed (network/rate-limit?)` and defers every tick until the limit resets. This happened on 2026-11-28 and delayed a deploy by over 30 minutes.
+
+When OpenBao holds `secret/veta/github` with a `GITHUB_API_TOKEN` key, the script authenticates its API calls with it (5,000 requests an hour). Use a fine-grained token scoped to this repository with read-only access to Actions, Checks and Contents. The host's AppRole can already read `secret/veta/*`. Without the secret, the script falls back to anonymous calls.
+
+```bash
+bao kv put secret/veta/github GITHUB_API_TOKEN=<token>
+```
+
 ## SHA semantics
 
 The two SHA files answer different questions:
