@@ -14,7 +14,7 @@ VETA has eleven test suites. Each addresses a distinct failure class: unit suite
 | --- | --- | --- | --- |
 | [Backend unit](./unit/)                                       | Pure-logic bugs in algos, OMS, FIX, schemas                | Pre-commit, CI          | &lt;30s    |
 | [Frontend unit](./unit/#frontend)                             | Component + Redux + hook regressions                       | Pre-commit, CI          | ~20s       |
-| [Integration (Testcontainers)](./testcontainers/)            | Service-boundary contract breaks                           | CI on `main` and Docker-affecting PRs (self-hosted homelab runner, non-blocking) | ~15min |
+| [Integration (Testcontainers)](./testcontainers/)            | Service-boundary contract breaks                           | CI on `main` and Docker-affecting PRs (hosted, two parallel groups, non-blocking) | ~10min |
 | [Playwright E2E](./playwright/)                               | UI flows that span the whole stack                         | CI                      | ~3min      |
 | [Electron E2E](./electron/)                                   | Desktop-app-specific behaviour (IPC, contextBridge)        | CI on `main`            | ~1min      |
 | [Smoke](./smoke/)                                             | Service reachability and core pipeline wiring              | CI, inside the integration job | ~90s |
@@ -146,7 +146,7 @@ cd frontend && npm run test:coverage
 
 ```mermaid
 graph LR
-    LT["lint-and-test"] --> INT["integration<br/>(Testcontainers)<br/>self-hosted homelab runner"]
+    LT["lint-and-test"] --> INT["integration<br/>(Testcontainers)<br/>2 parallel groups"]
     LT --> DB["docker-base"]
     FE["frontend"] --> DB
     DB --> DS["docker-services"] --> DG["deploy-gate"] --> PL["publish-latest<br/>(main only)"]
@@ -156,6 +156,6 @@ graph LR
     FE --> EL["electron<br/>(main only)"]
 ```
 
-Playwright, screenshots, Electron, and visual-anomalies run in parallel with the integration job rather than after it. Every job in this diagram runs on a GitHub-hosted `ubuntu-latest` runner except `integration`, which runs on a self-hosted runner on the homelab (see [CI / CD](../ci-cd/#integration-15-minutes) for why). The synthetic probe and load tests are not part of the merge pipeline; they run continuously and on demand respectively.
+Playwright, screenshots, Electron, and visual-anomalies run in parallel with the integration job rather than after it. Every job in this diagram runs on a GitHub-hosted `ubuntu-latest` runner; `integration` runs as two parallel groups (see [CI / CD](../ci-cd/#integration-10-minutes)). The synthetic probe and load tests are not part of the merge pipeline; they run continuously and on demand respectively.
 
 See [CI / CD](../ci-cd/) for the full GitHub Actions workflow.
