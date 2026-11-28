@@ -1704,8 +1704,7 @@ jobs:
   publish-latest:
     name: Publish ${{ matrix.service }} :latest (gated)
     runs-on: ubuntu-latest
-    # Integration tests run on the shared homelab runner and are a signal,
-    # not a gate, until #656 makes them reliable. deploy-gate's compose
+    # Integration tests are a signal, not a gate. deploy-gate's compose
     # boot and smoke run is the publish gate.
     needs: [docker-base, docker-services, deploy-gate]
     if: >-
