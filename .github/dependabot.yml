@@ -18,7 +18,15 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
+    groups:
+      npm-version-updates:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "vite-plus"
     pull-request-branch-name:
       separator: "/"
     allow:
