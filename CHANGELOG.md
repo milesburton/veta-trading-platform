@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.9](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.8...veta-trading-platform-v1.116.9) (2026-11-28)
+
+
+### Bug Fixes
+
+* **deploy:** authenticate auto-pull's GitHub API calls when a token is in OpenBao ([#1281](https://github.com/milesburton/veta-trading-platform/issues/1281)) ([0c563b9](https://github.com/milesburton/veta-trading-platform/commit/0c563b9f7f9af5c1ee5556ad6a07b1796702b4d0))
+
 ## [1.116.8](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.7...veta-trading-platform-v1.116.8) (2026-11-28)
 
 
