@@ -45,6 +45,27 @@ fi
 
 [[ -x "$DEPLOY_SCRIPT" ]] || fail "$DEPLOY_SCRIPT not found or not executable"
 
+GITHUB_API_TOKEN="${GITHUB_API_TOKEN:-}"
+
+load_github_api_token() {
+  local lib="$STACK_DIR/scripts/lib/openbao-env.sh"
+  [[ -z "$GITHUB_API_TOKEN" && -r "$lib" ]] || return 0
+  # shellcheck source=lib/openbao-env.sh
+  . "$lib"
+  openbao_configured || return 0
+  openbao_export_if_present github || log "could not read the GitHub API token from OpenBao, using anonymous API calls"
+}
+
+github_api() {
+  if [[ -n "$GITHUB_API_TOKEN" ]]; then
+    curl -sf --max-time 10 -H @<(printf 'Authorization: Bearer %s' "$GITHUB_API_TOKEN") "$@"
+  else
+    curl -sf --max-time 10 "$@"
+  fi
+}
+
+load_github_api_token
+
 remote_sha() {
   git ls-remote "$REPO_URL" "refs/heads/$REPO_REF" 2>/dev/null | awk '{print $1}' | head -c 40
 }
@@ -78,7 +99,7 @@ publish_checks_ready() {
   local failed=0
   while :; do
     local resp
-    resp=$(curl -sf --max-time 10 \
+    resp=$(github_api \
       "https://api.github.com/repos/$REPO_SLUG/commits/$sha/check-runs?per_page=100&page=$page") \
       || { log "check-runs API request failed (network/rate-limit?), treating as not ready"; return 1; }
     local page_stats count page_incomplete page_failed returned
@@ -154,7 +175,7 @@ print(len(d.get("check_runs",[])))
 has_no_check_runs() {
   local sha="$1"
   local resp
-  resp=$(curl -sf --max-time 10 \
+  resp=$(github_api \
     "https://api.github.com/repos/$REPO_SLUG/actions/workflows/ci.yml/runs?head_sha=$sha") \
     || return 1
   local total
@@ -179,7 +200,7 @@ latest_digest() {
 ci_idle_on_ref() {
   local status total
   for status in in_progress queued; do
-    total=$(curl -sf --max-time 10 \
+    total=$(github_api \
       "https://api.github.com/repos/$REPO_SLUG/actions/workflows/ci.yml/runs?branch=$REPO_REF&status=$status&per_page=1" \
       | python3 -c 'import json,sys; print(json.load(sys.stdin).get("total_count", -1))' 2>/dev/null) \
       || return 1
