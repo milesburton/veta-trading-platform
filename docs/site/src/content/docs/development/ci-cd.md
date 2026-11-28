@@ -326,5 +326,5 @@ gh workflow run ci.yml --ref main
 ## Release management
 
 - **Release Please** auto-generates version bump PRs from conventional commits
-- **Dependabot** opens daily npm update PRs for all dependency types. They are auto-merged by `trusted-automerge.yml` once the required checks pass, like any other PR from this repository
+- **Dependabot** opens one grouped npm version-update PR each Monday covering all dependency types, so CI runs once a week for routine updates instead of once per package. Security updates still arrive as individual PRs straight away. `vite-plus` gets its own PR because it bundles vitest, and `@vitest/coverage-v8` (ignored by Dependabot) must be moved to the matching version in the same PR. They are auto-merged by `trusted-automerge.yml` once the required checks pass, like any other PR from this repository
 - **Changelog** auto-generated from commit messages
