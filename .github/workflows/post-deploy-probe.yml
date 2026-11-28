@@ -4,9 +4,8 @@ name: Post-deploy probe
 # built from. Images are published only when CI passes on that commit, so
 # it first waits for the gateway's gated publish job (a failure, a
 # cancellation or a timeout means no new images, and the probe is skipped
-# with a warning rather than failed; the runner watchdog alerts when CI is
-# stuck). It does not wait for the whole CI run, because the homelab-only
-# Integration tests job does not gate publishing. It then polls the gateway's /health endpoint until its reported
+# with a warning rather than failed). It does not wait for the whole CI
+# run, because the Integration tests job does not gate publishing. It then polls the gateway's /health endpoint until its reported
 # commit SHA matches the merged commit (the server's 5-minute auto-pull
 # timer picks up the new commit and rolls out the new images), then runs
 # the synthetic probe against the public URL. Waiting for the SHA to go
