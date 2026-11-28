@@ -79,7 +79,6 @@ Areas with the densest coverage:
 1. Create `backend/src/tests/my-feature.unit.test.ts`.
 2. Write `test("[my-feature] description of the case", () => { ... })`.
 3. Run `npm run test:backend`. Vitest discovers every `*.test.ts` under `backend/` except the patterns in `vitest.exclude.json` (`*.tc.test.ts`, `integration.test.ts`, `*.integration.test.ts`, `*.http.test.ts`, `load.test.ts` and `testcontainers.*.test.ts`), so no registration is needed.
-4. Regenerate the inventory with `cd docs/site && npm run generate` and commit `src/data/test-inventory.json`.
 
 ## Frontend
 

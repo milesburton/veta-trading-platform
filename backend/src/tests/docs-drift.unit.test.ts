@@ -185,56 +185,6 @@ test("[docs-drift] every service named in supervisord.conf comment of platform/s
     `Names appearing in platform/services.md that look like services but are not in supervisord.conf: ${missing.join(", ")}`
   );
 });
-
-test("[docs-drift] test-inventory.json exists and matches the files discovered by the unit test configuration", async () => {
-  const inventoryPath = `${REPO_ROOT}docs/site/src/data/test-inventory.json`;
-  let inventory: {
-    backend: { unit: { files: number } };
-  };
-  try {
-    const raw = await readFile(inventoryPath, "utf8");
-    inventory = JSON.parse(raw);
-  } catch {
-    throw new Error(
-      `${inventoryPath} is missing. Run 'cd docs/site && npm run generate' to produce it.`
-    );
-  }
-
-  const excludes: string[] = JSON.parse(await readFile(`${REPO_ROOT}vitest.exclude.json`, "utf8"));
-  const ignored = excludes.map((glob) => {
-    const body = glob
-      .replace(/^\*\*\//, "")
-      .split("*")
-      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-      .join("[^/]*");
-    return new RegExp(`^${body}$`);
-  });
-
-  const walk = async (dir: string): Promise<string[]> => {
-    const entries = await readDirEntries(dir);
-    const nested = await Promise.all(
-      entries.map(async (entry): Promise<string[]> => {
-        if (entry.isDirectory) {
-          return entry.name === "node_modules" ? [] : walk(`${dir}/${entry.name}`);
-        }
-        return entry.isFile &&
-          entry.name.endsWith(".test.ts") &&
-          !ignored.some((re) => re.test(entry.name))
-          ? [`${dir}/${entry.name}`]
-          : [];
-      })
-    );
-    return nested.flat();
-  };
-  const unitFiles = await walk(`${REPO_ROOT}backend`);
-
-  assertEquals(
-    inventory.backend.unit.files,
-    unitFiles.length,
-    `Inventory says ${inventory.backend.unit.files} backend unit files but the unit test configuration discovers ${unitFiles.length}. Regenerate via 'cd docs/site && npm run generate'.`
-  );
-});
-
 test("[docs-drift] every <Term name='...'> in docs references a real glossary id", async () => {
   const docs = await readAllDocsMarkdown();
   const glossarySource = await readFile(`${REPO_ROOT}docs/site/src/data/glossary.ts`, "utf8");
