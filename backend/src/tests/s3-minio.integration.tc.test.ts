@@ -5,7 +5,7 @@ import { createS3AnchorStore } from "../gateway/audit-anchor.ts";
 import { createS3Client } from "../lib/s3.ts";
 
 const SHOULD_RUN = process.env.RUN_TESTCONTAINERS === "1";
-const IMAGE = "minio/minio:RELEASE.2025-04-08T15-41-24Z";
+const IMAGE = "ghcr.io/milesburton/veta-trading-platform/minio:RELEASE.2025-04-08T15-41-24Z";
 
 test({
   name: "s3: the signed client stores and finds the newest anchor on a real MinIO",
