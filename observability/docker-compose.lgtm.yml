@@ -68,10 +68,12 @@ services:
       - ./tempo.yaml:/etc/tempo/tempo.yaml:ro
       - tempo-data:/var/tempo
     command: -config.file=/etc/tempo/tempo.yaml
+    environment:
+      GOMEMLIMIT: 1800MiB
     networks:
       - lgtm
     restart: unless-stopped
-    mem_limit: 512m
+    mem_limit: 2g
 
   grafana:
     cgroup_parent: ${VETA_CGROUP_PARENT:-}
