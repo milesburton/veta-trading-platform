@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.8](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.7...veta-trading-platform-v1.116.8) (2026-11-28)
+
+
+### Bug Fixes
+
+* **observability:** give Tempo 2 GB and a matching GOMEMLIMIT ([#1277](https://github.com/milesburton/veta-trading-platform/issues/1277)) ([34570fe](https://github.com/milesburton/veta-trading-platform/commit/34570febf545590e12abcaaf0ef1838774c76111))
+
 ## [1.116.7](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.6...veta-trading-platform-v1.116.7) (2026-11-28)
 
 
