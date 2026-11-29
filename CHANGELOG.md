@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.10](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.9...veta-trading-platform-v1.116.10) (2026-11-29)
+
+
+### Bug Fixes
+
+* **observability:** stop hard-coding a Discord webhook as the default ([#1283](https://github.com/milesburton/veta-trading-platform/issues/1283)) ([ceccca8](https://github.com/milesburton/veta-trading-platform/commit/ceccca8628aa066fb652b9e471d0633726b9c764))
+
 ## [1.116.9](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.8...veta-trading-platform-v1.116.9) (2026-11-28)
 
 
