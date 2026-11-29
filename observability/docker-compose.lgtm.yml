@@ -140,7 +140,7 @@ services:
       # its own dir (which is empty by default), and the sentinels
       # would win. The deploy script ensures the symlink exists.
       ALERT_WEBHOOK_URL: "${ALERT_WEBHOOK_URL:-http://alerts-not-configured.invalid/}"
-      DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL:-https://discord.com/api/webhooks/0/REPLACE_ME}"
+      DISCORD_WEBHOOK_URL: "${DISCORD_WEBHOOK_URL:-http://discord-not-configured.invalid/}"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
