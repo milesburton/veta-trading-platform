@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.14](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.13...veta-trading-platform-v1.116.14) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** override frontend tar to 8 and minimatch to 11.0.8+ (alerts 316, 318, 320) ([#1295](https://github.com/milesburton/veta-trading-platform/issues/1295)) ([7cf7b02](https://github.com/milesburton/veta-trading-platform/commit/7cf7b02e79e9adee291f068a3e0f11d69301fe15))
+
 ## [1.116.13](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.12...veta-trading-platform-v1.116.13) (2026-12-01)
 
 
