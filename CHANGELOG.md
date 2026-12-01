@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.116.10](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.9...veta-trading-platform-v1.116.10) (2026-11-29)
+
+
+### Bug Fixes
+
+* **observability:** stop hard-coding a Discord webhook as the default ([#1283](https://github.com/milesburton/veta-trading-platform/issues/1283)) ([ceccca8](https://github.com/milesburton/veta-trading-platform/commit/ceccca8628aa066fb652b9e471d0633726b9c764))
+
+## [1.116.9](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.8...veta-trading-platform-v1.116.9) (2026-11-28)
+
+
+### Bug Fixes
+
+* **deploy:** authenticate auto-pull's GitHub API calls when a token is in OpenBao ([#1281](https://github.com/milesburton/veta-trading-platform/issues/1281)) ([0c563b9](https://github.com/milesburton/veta-trading-platform/commit/0c563b9f7f9af5c1ee5556ad6a07b1796702b4d0))
+
 ## [1.116.8](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.7...veta-trading-platform-v1.116.8) (2026-11-28)
 
 
