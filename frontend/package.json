@@ -76,12 +76,13 @@
   "overrides": {
     "esbuild": "^0.28.1",
     "http-cache-semantics": "^4.3.0",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.8",
     "postcss-selector-parser": "^7.1.6",
     "source-map-js": "^1.2.2",
     "tmp": "^0.2.6",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "tar": "^8.0.4"
   },
   "lint-staged": {
     "src/**/*.{ts,tsx}": [
