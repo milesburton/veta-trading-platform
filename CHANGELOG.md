@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.12](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.11...veta-trading-platform-v1.116.12) (2026-12-01)
+
+
+### Bug Fixes
+
+* **frontend:** move the vite alias to vite-plus-core 1.5.1 ([#1288](https://github.com/milesburton/veta-trading-platform/issues/1288)) ([d8bdaba](https://github.com/milesburton/veta-trading-platform/commit/d8bdaba9e26aa160b8afcbd44541b6058810da56))
+
 ## [1.116.11](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.10...veta-trading-platform-v1.116.11) (2026-12-01)
 
 
