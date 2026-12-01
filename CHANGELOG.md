@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.11](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.10...veta-trading-platform-v1.116.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* **auth:** drop cached gateway sessions when a session is revoked ([#1251](https://github.com/milesburton/veta-trading-platform/issues/1251)) ([527031f](https://github.com/milesburton/veta-trading-platform/commit/527031f21fb948229c5ad6a665fb5ea9f5742d87))
+
 ## [1.116.10](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.9...veta-trading-platform-v1.116.10) (2026-11-29)
 
 
