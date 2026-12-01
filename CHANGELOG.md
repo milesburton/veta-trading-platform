@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.116.13](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.12...veta-trading-platform-v1.116.13) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** override glob to 14.0.6+ under test-exclude (GHSA alert 313) ([#1293](https://github.com/milesburton/veta-trading-platform/issues/1293)) ([3bf7935](https://github.com/milesburton/veta-trading-platform/commit/3bf793525ff80095a27a810bdc4c901f367c5e37))
+
 ## [1.116.12](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.11...veta-trading-platform-v1.116.12) (2026-12-01)
 
 
