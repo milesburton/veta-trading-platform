@@ -17,6 +17,7 @@ import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("../MarketHoursModeBadge.tsx", () => ({ MarketHoursModeBadge: () => null }));
+vi.mock("../MarketSessionBadge.tsx", () => ({ MarketSessionBadge: () => null }));
 
 vi.mock("../../store/servicesApi", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../store/servicesApi")>();

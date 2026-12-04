@@ -58,6 +58,15 @@ test("[market-hours-by-asset-class] buildMarketHoursPayload reflects real sessio
   assertEquals(payload.assetClasses.fx.isOpen, true);
 });
 
+test("[market-hours-by-asset-class] buildMarketHoursPayload carries the machine-readable phase code", () => {
+  const regular = buildMarketHoursPayload(allowNone(), new Date("2026-07-29T14:00:00Z"));
+  assertEquals(regular.assetClasses.equity.phaseCode, "CONTINUOUS");
+  const weekend = buildMarketHoursPayload(allowNone(), new Date("2026-08-01T15:00:00Z"));
+  assertEquals(weekend.assetClasses.equity.phaseCode, "CLOSED");
+  const preOpen = buildMarketHoursPayload(allowNone(), new Date("2026-07-29T13:32:00Z"));
+  assertEquals(preOpen.assetClasses.equity.phaseCode, "PRE_OPEN");
+});
+
 test("[market-hours-by-asset-class] buildMarketHoursPayload echoes back the override flags passed in", () => {
   const overrides: Record<AssetClass, boolean> = {
     equity: true,

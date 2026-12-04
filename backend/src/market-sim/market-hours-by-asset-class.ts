@@ -1,5 +1,5 @@
 import { calendarForOrder } from "#veta/market-calendars";
-import { resolveCurrentSession } from "#veta/trading-calendar";
+import { type MarketPhase, resolveCurrentSession } from "#veta/trading-calendar";
 
 export type AssetClass = "equity" | "fx" | "commodity" | "bond";
 export const ASSET_CLASSES: AssetClass[] = ["equity", "fx", "commodity", "bond"];
@@ -17,6 +17,7 @@ export interface AssetClassMarketHours {
   calendarLabel: string;
   isOpen: boolean;
   phase: string;
+  phaseCode: MarketPhase;
   allowOutOfHoursOverride: boolean;
 }
 
@@ -32,6 +33,7 @@ export function buildMarketHoursPayload(
       calendarLabel: calendar.exchangeMic,
       isOpen: session.allowsOrderEntry,
       phase: session.phaseLabel,
+      phaseCode: session.phase,
       allowOutOfHoursOverride: allowOutOfHours[assetClass],
     };
   }
