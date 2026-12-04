@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`224` components analysed.
+`226` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ graph TD
 | MarketHoursModeSwitch | `components/MarketHoursModeSwitch.tsx` | 0 (n/a) | 1 (AdminPanel) |
 | MarketLadder | `components/MarketLadder.tsx` | 3 (ContextMenu, panelRegistry, PopOutButton) | 1 (PopOutHost) |
 | MarketMatch | `components/MarketMatch.tsx` | 2 (ContextMenu, ResizableHeader) | 1 (PopOutHost) |
+| MarketSessionBadge | `components/MarketSessionBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MyPositionsPanel | `components/MyPositionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
 | NewsSourcesPanel | `components/NewsSourcesPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | ObservabilityPanel | `components/ObservabilityPanel.tsx` | 1 (PopOutButton) | 1 (PopOutHost) |
@@ -140,7 +141,7 @@ graph TD
 | SpreadAnalysisPanel | `components/SpreadAnalysisPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | StartupOverlay | `components/StartupOverlay.tsx` | 2 (BuildInfo, serviceCatalog) | 1 (App) |
 | serviceCatalog | `components/StartupOverlay/serviceCatalog.ts` | 0 (n/a) | 1 (StartupOverlay) |
-| StatusBar | `components/StatusBar.tsx` | 14 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +8 more) | 2 (App, LoginPage) |
+| StatusBar | `components/StatusBar.tsx` | 15 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +9 more) | 2 (App, LoginPage) |
 | StatusDot | `components/StatusDot.tsx` | 0 (n/a) | 2 (ServiceRow, ServiceStatus) |
 | StrategyParams | `components/StrategyParams.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | SymbolSearchBar | `components/SymbolSearchBar.tsx` | 0 (n/a) | 0 (n/a) |
@@ -160,6 +161,7 @@ graph TD
 | financialCenters | `domain/market/financialCenters.ts` | 0 (n/a) | 0 (n/a) |
 | marketHoursMode | `domain/market/marketHoursMode.ts` | 0 (n/a) | 0 (n/a) |
 | marketSession | `domain/market/marketSession.ts` | 0 (n/a) | 1 (tradingCalendar) |
+| marketSessionSummary | `domain/market/marketSessionSummary.ts` | 0 (n/a) | 0 (n/a) |
 | tradingCalendar | `domain/market/tradingCalendar.ts` | 1 (marketSession) | 0 (n/a) |
 | venueCapabilities | `domain/market/venueCapabilities.ts` | 0 (n/a) | 0 (n/a) |
 | sankeyData | `domain/orderRouting/sankeyData.ts` | 0 (n/a) | 0 (n/a) |
