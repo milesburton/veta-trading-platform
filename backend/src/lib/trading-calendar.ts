@@ -6,7 +6,9 @@ export type MarketPhase =
   | "CONTINUOUS"
   | "CLOSING_AUCTION"
   | "HALTED"
-  | "CLOSED";
+  | "CLOSED"
+  | "PRE_MARKET"
+  | "AFTER_HOURS";
 
 export interface SessionState {
   phase: MarketPhase;
@@ -94,6 +96,26 @@ export function resolveSession(phase: MarketPhase, nextTransitionAt?: number): S
         phaseLabel: "Market Closed",
         nextTransitionAt,
       };
+    case "PRE_MARKET":
+      return {
+        phase,
+        allowsOrderEntry: false,
+        allowsAmend: false,
+        allowsCancel: false,
+        supportedStrategies: [],
+        phaseLabel: "Pre-Market",
+        nextTransitionAt,
+      };
+    case "AFTER_HOURS":
+      return {
+        phase,
+        allowsOrderEntry: false,
+        allowsAmend: false,
+        allowsCancel: false,
+        supportedStrategies: [],
+        phaseLabel: "After Hours",
+        nextTransitionAt,
+      };
   }
 }
 
@@ -103,6 +125,11 @@ export interface MarketHours {
   continuousMinutes: number;
   closingAuctionMinutes: number;
   postCloseMinutes: number;
+}
+
+export interface ExtendedHours {
+  preMarketMinutes: number;
+  afterHoursMinutes: number;
 }
 
 export interface TradingCalendar {
@@ -120,6 +147,7 @@ export interface TradingCalendar {
    */
   dailyBreaks?: { startMinute: number; endMinute: number }[];
   tradeDateRollsAtOpen?: boolean;
+  extendedHours?: ExtendedHours;
 }
 
 export interface SessionScheduleEntry {
@@ -245,6 +273,23 @@ function tradeDateInstant(calendar: TradingCalendar, now: Date): Date {
   return new Date(now.getTime() + minutesToMidnight * 60_000);
 }
 
+const MINUTES_PER_DAY = 24 * 60;
+
+export function resolveExtendedPhase(
+  calendar: TradingCalendar,
+  schedule: SessionScheduleEntry[],
+  marketMinute: number
+): MarketPhase {
+  const extended = calendar.extendedHours;
+  if (!extended) return "CLOSED";
+  const close = schedule[schedule.length - 1].endMinute;
+  if (marketMinute >= close && marketMinute < close + extended.afterHoursMinutes) {
+    return "AFTER_HOURS";
+  }
+  if (marketMinute >= MINUTES_PER_DAY - extended.preMarketMinutes) return "PRE_MARKET";
+  return "CLOSED";
+}
+
 export function resolveCurrentSession(calendar: TradingCalendar, now: Date): SessionState {
   const tradeDate = tradeDateInstant(calendar, now);
   const dateStr = dateStringInTimezone(tradeDate, calendar.timezone);
@@ -257,11 +302,11 @@ export function resolveCurrentSession(calendar: TradingCalendar, now: Date): Ses
     calendar.openMinute
   );
   const schedule = buildSessionSchedule(calendar, dateStr);
-  const phase =
-    weekend || holiday
-      ? "CLOSED"
-      : resolvePhaseFromMinute(schedule, marketMinute, calendar.dailyBreaks);
-  return resolveSession(phase);
+  if (weekend || holiday) return resolveSession("CLOSED");
+  const phase = resolvePhaseFromMinute(schedule, marketMinute, calendar.dailyBreaks);
+  return resolveSession(
+    phase === "CLOSED" ? resolveExtendedPhase(calendar, schedule, marketMinute) : phase
+  );
 }
 
 export function isHoliday(calendar: TradingCalendar, dateStr: string): boolean {

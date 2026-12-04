@@ -7,6 +7,10 @@ import type { MarketSessionKind } from "@veta/frontend/types/marketHours.ts";
 const KIND_STYLES: Record<MarketSessionKind, string> = {
   regular:
     "bg-semantic-status-success/6 text-semantic-status-success border-semantic-status-success/30",
+  "pre-market":
+    "bg-semantic-status-info/6 text-semantic-status-info border-semantic-status-info/30",
+  "after-hours":
+    "bg-semantic-status-info/6 text-semantic-status-info border-semantic-status-info/30",
   "pre-open": "bg-semantic-status-info/6 text-semantic-status-info border-semantic-status-info/30",
   halted:
     "bg-semantic-status-warning/6 text-semantic-status-warning border-semantic-status-warning/30",

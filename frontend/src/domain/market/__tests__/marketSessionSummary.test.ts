@@ -28,6 +28,8 @@ describe("equitySession", () => {
     ["CLOSING_AUCTION", "Regular hours"],
     ["HALTED", "Halted"],
     ["CLOSED", "Closed"],
+    ["PRE_MARKET", "Pre-market"],
+    ["AFTER_HOURS", "After hours"],
   ])("labels %s as %s", (phaseCode, label) => {
     expect(equitySession(config({ phaseCode })).label).toBe(label);
   });

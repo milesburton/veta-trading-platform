@@ -14,7 +14,13 @@ export interface MarketHoursConfig {
   assetClasses: Record<MarketHoursAssetClass, AssetClassMarketHours>;
 }
 
-export type MarketSessionKind = "pre-open" | "regular" | "halted" | "closed";
+export type MarketSessionKind =
+  | "pre-market"
+  | "pre-open"
+  | "regular"
+  | "after-hours"
+  | "halted"
+  | "closed";
 
 export interface MarketSessionSummary {
   kind: MarketSessionKind;

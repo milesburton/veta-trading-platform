@@ -6,7 +6,9 @@ export type MarketPhase =
   | "CONTINUOUS"
   | "CLOSING_AUCTION"
   | "HALTED"
-  | "CLOSED";
+  | "CLOSED"
+  | "PRE_MARKET"
+  | "AFTER_HOURS";
 
 export interface SessionState {
   phase: MarketPhase;
@@ -95,6 +97,26 @@ export function resolveSession(phase: MarketPhase, nextTransitionAt?: number): S
         allowsCancel: false,
         supportedStrategies: [],
         phaseLabel: "Market Closed",
+        nextTransitionAt,
+      };
+    case "PRE_MARKET":
+      return {
+        phase,
+        allowsOrderEntry: false,
+        allowsAmend: false,
+        allowsCancel: false,
+        supportedStrategies: [],
+        phaseLabel: "Pre-Market",
+        nextTransitionAt,
+      };
+    case "AFTER_HOURS":
+      return {
+        phase,
+        allowsOrderEntry: false,
+        allowsAmend: false,
+        allowsCancel: false,
+        supportedStrategies: [],
+        phaseLabel: "After Hours",
         nextTransitionAt,
       };
   }

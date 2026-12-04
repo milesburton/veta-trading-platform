@@ -12,11 +12,15 @@ const KIND_BY_PHASE: Record<MarketPhase, MarketSessionKind> = {
   CLOSING_AUCTION: "regular",
   HALTED: "halted",
   CLOSED: "closed",
+  PRE_MARKET: "pre-market",
+  AFTER_HOURS: "after-hours",
 };
 
 const LABELS: Record<MarketSessionKind, string> = {
+  "pre-market": "Pre-market",
   "pre-open": "Pre-open",
   regular: "Regular hours",
+  "after-hours": "After hours",
   halted: "Halted",
   closed: "Closed",
 };

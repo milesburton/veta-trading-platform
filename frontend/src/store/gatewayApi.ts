@@ -63,6 +63,8 @@ const MARKET_PHASE_CODES = [
   "CLOSING_AUCTION",
   "HALTED",
   "CLOSED",
+  "PRE_MARKET",
+  "AFTER_HOURS",
 ] as const satisfies readonly MarketPhase[];
 
 const AssetClassMarketHoursSchema = z.object({

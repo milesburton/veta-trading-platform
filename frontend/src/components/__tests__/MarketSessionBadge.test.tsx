@@ -69,4 +69,12 @@ describe("MarketSessionBadge", () => {
     expect(badge).toHaveTextContent("Closed · sim ticking");
     expect(badge.getAttribute("title")).toContain("Equities (XNAS)");
   });
+
+  it("shows after hours once the regular session has closed", () => {
+    queryResult.mockReturnValue({ data: data("AFTER_HOURS") });
+    render(<MarketSessionBadge />);
+    const badge = screen.getByTestId("market-session-badge");
+    expect(badge).toHaveTextContent("After hours");
+    expect(badge.getAttribute("data-session")).toBe("after-hours");
+  });
 });
