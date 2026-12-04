@@ -1,5 +1,4 @@
 import { useSignal } from "@preact/signals-react";
-import type { MarketHoursAssetClass } from "@veta/frontend/store/gatewayApi.ts";
 import {
   useGetMarketHoursQuery,
   useUpdateMarketHoursMutation,
@@ -11,6 +10,7 @@ import {
   useGetUsersQuery,
   useUpdateUserLimitsMutation,
 } from "@veta/frontend/store/userApi.ts";
+import type { MarketHoursAssetClass } from "@veta/frontend/types/marketHours.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import { useEffect } from "react";
 import { MarketHoursModeSwitch } from "./MarketHoursModeSwitch.tsx";

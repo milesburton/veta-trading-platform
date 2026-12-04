@@ -1,6 +1,6 @@
 {
-  "totalComponents": 224,
-  "totalEdges": 222,
+  "totalComponents": 227,
+  "totalEdges": 223,
   "nodes": [
     {
       "name": "App",
@@ -303,6 +303,12 @@
       "importedByCount": 1
     },
     {
+      "name": "MarketSessionBadge",
+      "path": "components/MarketSessionBadge.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "MyPositionsPanel",
       "path": "components/MyPositionsPanel.tsx",
       "importCount": 1,
@@ -551,7 +557,7 @@
     {
       "name": "StatusBar",
       "path": "components/StatusBar.tsx",
-      "importCount": 14,
+      "importCount": 15,
       "importedByCount": 2
     },
     {
@@ -769,6 +775,12 @@
       "path": "domain/market/marketSession.ts",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "marketSessionSummary",
+      "path": "domain/market/marketSessionSummary.ts",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "tradingCalendar",
@@ -1283,6 +1295,12 @@
     {
       "name": "marketData",
       "path": "types/marketData.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "marketHours",
+      "path": "types/marketHours.ts",
       "importCount": 0,
       "importedByCount": 0
     },

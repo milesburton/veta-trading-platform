@@ -1,4 +1,4 @@
-import type { MarketHoursAssetClass, MarketHoursConfig } from "@veta/frontend/store/gatewayApi.ts";
+import type { MarketHoursAssetClass, MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 
 export type MarketHoursMode = "real" | "simulated" | "mixed";
 

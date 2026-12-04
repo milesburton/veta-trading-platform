@@ -1,4 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import type { MarketPhase } from "@veta/frontend/domain/market/marketSession.ts";
+import type { MarketHoursAssetClass, MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 import { z } from "zod";
 
 interface LoadTestRequest {
@@ -54,23 +56,20 @@ interface LoadGenStartRequest {
   strategyMix?: ReadonlyArray<{ strategy: string; weight: number }>;
 }
 
-export type MarketHoursAssetClass = "equity" | "fx" | "commodity" | "bond";
-
-export interface AssetClassMarketHours {
-  calendarLabel: string;
-  isOpen: boolean;
-  phase: string;
-  allowOutOfHoursOverride: boolean;
-}
-
-export interface MarketHoursConfig {
-  assetClasses: Record<MarketHoursAssetClass, AssetClassMarketHours>;
-}
+const MARKET_PHASE_CODES = [
+  "PRE_OPEN",
+  "OPENING_AUCTION",
+  "CONTINUOUS",
+  "CLOSING_AUCTION",
+  "HALTED",
+  "CLOSED",
+] as const satisfies readonly MarketPhase[];
 
 const AssetClassMarketHoursSchema = z.object({
   calendarLabel: z.string(),
   isOpen: z.boolean(),
   phase: z.string(),
+  phaseCode: z.enum(MARKET_PHASE_CODES).optional(),
   allowOutOfHoursOverride: z.boolean(),
 });
 
