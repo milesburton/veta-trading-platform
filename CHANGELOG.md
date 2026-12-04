@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.117.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.14...veta-trading-platform-v1.117.0) (2026-12-04)
+
+
+### Features
+
+* **ui:** header badge for the US equity session ([#1305](https://github.com/milesburton/veta-trading-platform/issues/1305)) ([e10a541](https://github.com/milesburton/veta-trading-platform/commit/e10a5417b9a874020abb76dad218967fda89268e))
+
 ## [1.116.14](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.13...veta-trading-platform-v1.116.14) (2026-12-01)
 
 
