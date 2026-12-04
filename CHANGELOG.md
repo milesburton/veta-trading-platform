@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.118.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.117.0...veta-trading-platform-v1.118.0) (2026-12-04)
+
+
+### Features
+
+* **market-hours:** pre-market and after-hours phases for US equities ([#1307](https://github.com/milesburton/veta-trading-platform/issues/1307)) ([65ba489](https://github.com/milesburton/veta-trading-platform/commit/65ba489f0550b642f7071dc6706cd3a9cc0f3ff8))
+
 ## [1.117.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.116.14...veta-trading-platform-v1.117.0) (2026-12-04)
 
 
