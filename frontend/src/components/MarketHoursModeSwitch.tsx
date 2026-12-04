@@ -1,5 +1,5 @@
 import { marketHoursMode } from "@veta/frontend/domain/market/marketHoursMode.ts";
-import type { MarketHoursConfig } from "@veta/frontend/store/gatewayApi.ts";
+import type { MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 
 interface MarketHoursModeSwitchProps {
   config: MarketHoursConfig | undefined;

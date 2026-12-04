@@ -1,5 +1,5 @@
 import { exchangeLabel, exchangeStatus } from "@veta/frontend/domain/market/exchangeStatus.ts";
-import type { MarketHoursConfig } from "@veta/frontend/store/gatewayApi.ts";
+import type { MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 import { describe, expect, it } from "vite-plus/test";
 
 function session(calendarLabel: string, isOpen: boolean, phase: string) {

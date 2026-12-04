@@ -1,5 +1,5 @@
-import type { MarketHoursConfig } from "@veta/frontend/store/gatewayApi.ts";
 import type { AssetDef } from "@veta/frontend/types.ts";
+import type { MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 
 const EXCHANGE_LABELS: Record<string, string> = {
   XNAS: "NASDAQ",

@@ -1,10 +1,8 @@
 import { marketHoursModeDetail } from "@veta/frontend/domain/market/marketHoursMode.ts";
-import {
-  type MarketSessionKind,
-  equitySession,
-} from "@veta/frontend/domain/market/marketSessionSummary.ts";
+import { equitySession } from "@veta/frontend/domain/market/marketSessionSummary.ts";
 import { useGetMarketHoursModeQuery } from "@veta/frontend/store/gatewayApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
+import type { MarketSessionKind } from "@veta/frontend/types/marketHours.ts";
 
 const KIND_STYLES: Record<MarketSessionKind, string> = {
   regular:

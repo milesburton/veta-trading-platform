@@ -2,7 +2,7 @@ import {
   marketHoursMode,
   marketHoursModeDetail,
 } from "@veta/frontend/domain/market/marketHoursMode";
-import type { MarketHoursConfig } from "@veta/frontend/store/gatewayApi";
+import type { MarketHoursConfig } from "@veta/frontend/types/marketHours";
 import { describe, expect, it } from "vite-plus/test";
 
 function config(overrides: [boolean, boolean, boolean, boolean]): MarketHoursConfig {

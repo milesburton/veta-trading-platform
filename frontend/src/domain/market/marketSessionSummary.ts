@@ -1,13 +1,9 @@
 import type { MarketPhase } from "@veta/frontend/domain/market/marketSession.ts";
-import type { MarketHoursConfig } from "@veta/frontend/store/gatewayApi.ts";
-
-export type MarketSessionKind = "pre-open" | "regular" | "halted" | "closed";
-
-export interface MarketSessionSummary {
-  kind: MarketSessionKind;
-  label: string;
-  simTicking: boolean;
-}
+import type {
+  MarketHoursConfig,
+  MarketSessionKind,
+  MarketSessionSummary,
+} from "@veta/frontend/types/marketHours.ts";
 
 const KIND_BY_PHASE: Record<MarketPhase, MarketSessionKind> = {
   PRE_OPEN: "pre-open",
@@ -25,7 +21,6 @@ const LABELS: Record<MarketSessionKind, string> = {
   closed: "Closed",
 };
 
-/** Session of the US equity market, the headline session for the header badge. */
 export function equitySession(config: MarketHoursConfig): MarketSessionSummary {
   const { phaseCode, isOpen, allowOutOfHoursOverride } = config.assetClasses.equity;
   const kind = phaseCode ? KIND_BY_PHASE[phaseCode] : isOpen ? "regular" : "closed";

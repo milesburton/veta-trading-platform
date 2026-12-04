@@ -1,6 +1,6 @@
 import type { MarketPhase } from "@veta/frontend/domain/market/marketSession";
 import { equitySession } from "@veta/frontend/domain/market/marketSessionSummary";
-import type { AssetClassMarketHours, MarketHoursConfig } from "@veta/frontend/store/gatewayApi";
+import type { AssetClassMarketHours, MarketHoursConfig } from "@veta/frontend/types/marketHours";
 import { describe, expect, it } from "vite-plus/test";
 
 function config(equity: Partial<AssetClassMarketHours>): MarketHoursConfig {
