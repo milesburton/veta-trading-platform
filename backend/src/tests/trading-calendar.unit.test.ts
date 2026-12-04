@@ -156,3 +156,40 @@ test("resolveCurrentSession runs FX from Sunday 22:00 UTC to Friday 22:00 UTC", 
   assertEquals(open("2026-10-11T21:30:00Z"), false);
   assertEquals(open("2026-10-11T22:30:00Z"), true);
 });
+
+const usEquityPhaseAt = (iso: string) =>
+  resolveCurrentSession(US_EQUITY_CALENDAR, new Date(iso)).phase;
+
+test("extended hours: US equity pre-market runs 04:00 to the open", () => {
+  assertEquals(usEquityPhaseAt("2026-07-29T07:59:00Z"), "CLOSED");
+  assertEquals(usEquityPhaseAt("2026-07-29T08:00:00Z"), "PRE_MARKET");
+  assertEquals(usEquityPhaseAt("2026-07-29T13:29:00Z"), "PRE_MARKET");
+  assertEquals(usEquityPhaseAt("2026-07-29T13:30:00Z"), "PRE_OPEN");
+});
+
+test("extended hours: US equity after hours runs four hours from the close", () => {
+  assertEquals(usEquityPhaseAt("2026-07-29T19:59:00Z"), "CLOSED");
+  assertEquals(usEquityPhaseAt("2026-07-29T20:00:00Z"), "AFTER_HOURS");
+  assertEquals(usEquityPhaseAt("2026-07-29T23:59:00Z"), "AFTER_HOURS");
+  assertEquals(usEquityPhaseAt("2026-07-30T00:00:00Z"), "CLOSED");
+});
+
+test("extended hours: after hours follows an early close", () => {
+  assertEquals(usEquityPhaseAt("2026-11-27T19:00:00Z"), "AFTER_HOURS");
+});
+
+test("extended hours: weekends and holidays stay closed", () => {
+  assertEquals(usEquityPhaseAt("2026-08-01T12:00:00Z"), "CLOSED");
+  assertEquals(usEquityPhaseAt("2026-07-03T12:00:00Z"), "CLOSED");
+});
+
+test("extended hours: phases block order entry like a closed market", () => {
+  const session = resolveCurrentSession(US_EQUITY_CALENDAR, new Date("2026-07-29T21:00:00Z"));
+  assertEquals(session.phaseLabel, "After Hours");
+  assertEquals(session.allowsOrderEntry, false);
+});
+
+test("extended hours: calendars without extended hours stay closed", () => {
+  const session = resolveCurrentSession(SIFMA_BOND_CALENDAR, new Date("2026-07-29T23:00:00Z"));
+  assertEquals(session.phase, "CLOSED");
+});

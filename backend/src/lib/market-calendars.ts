@@ -12,6 +12,10 @@ export const US_EQUITY_CALENDAR: TradingCalendar = {
     closingAuctionMinutes: 5,
     postCloseMinutes: 5,
   },
+  extendedHours: {
+    preMarketMinutes: 330,
+    afterHoursMinutes: 240,
+  },
   holidays: [
     "2026-01-01",
     "2026-01-19",

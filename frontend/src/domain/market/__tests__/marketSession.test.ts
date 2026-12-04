@@ -13,6 +13,8 @@ describe("resolveSession", () => {
     ["CLOSING_AUCTION", true, false, true, ["LIMIT"], "Closing Auction"],
     ["HALTED", false, false, true, [], "Trading Halted"],
     ["CLOSED", false, false, false, [], "Market Closed"],
+    ["PRE_MARKET", false, false, false, [], "Pre-Market"],
+    ["AFTER_HOURS", false, false, false, [], "After Hours"],
   ] as const)(
     "%s → entry=%s amend=%s cancel=%s",
     (phase, entry, amend, cancel, strategies, label) => {
