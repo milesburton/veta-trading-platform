@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.118.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.1...veta-trading-platform-v1.118.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **compose:** give ems, oms and fix-exchange the addresses they call ([#1314](https://github.com/milesburton/veta-trading-platform/issues/1314)) ([8035b8e](https://github.com/milesburton/veta-trading-platform/commit/8035b8ead88ecb1dac8b63ed8c7a1ee54719e6f1))
+
 ## [1.118.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.0...veta-trading-platform-v1.118.1) (2026-12-07)
 
 
