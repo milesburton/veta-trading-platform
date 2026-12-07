@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.119.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.2...veta-trading-platform-v1.119.0) (2026-12-07)
+
+
+### Features
+
+* **calendar:** add 2027 market holidays with a header warning and calendar panel ([#1315](https://github.com/milesburton/veta-trading-platform/issues/1315)) ([aa8f5b7](https://github.com/milesburton/veta-trading-platform/commit/aa8f5b73444b073b869c17f6af2f8eae743ac896))
+
 ## [1.118.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.1...veta-trading-platform-v1.118.2) (2026-12-07)
 
 
