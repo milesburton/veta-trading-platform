@@ -66,6 +66,19 @@ test("[synthetic-trader-payloads] cancelled and expired events terminate the ord
   }
 });
 
+test("[synthetic-trader-payloads] a risk rejection closes the order and keeps the reason", () => {
+  assertEquals(interpretOrderEvent("orders.rejected", { clientOrderId: "c3", reason: "limit" }), {
+    kind: "rejected",
+    clientOrderId: "c3",
+    reason: "limit",
+  });
+  assertEquals(interpretOrderEvent("orders.rejected", { clientOrderId: "c3" }), {
+    kind: "rejected",
+    clientOrderId: "c3",
+    reason: "unknown",
+  });
+});
+
 test("[synthetic-trader-payloads] unrelated topics are ignored even with malformed data", () => {
   assertEquals(interpretOrderEvent("orders.routed", { clientOrderId: 7 }), { kind: "ignored" });
   assertEquals(interpretOrderEvent("", {}), { kind: "ignored" });

@@ -580,6 +580,17 @@ test({
         }
         assert(mid > 0, "no live AAPL price within 20s");
 
+        // The fat-finger check passes any price until risk-engine has its own copy.
+        let pricesTracked = 0;
+        while (Date.now() < deadline && !pricesTracked) {
+          const res = await fetch(`${url(stack, "risk-engine")}/health`, {
+            signal: AbortSignal.timeout(5_000),
+          });
+          pricesTracked = ((await res.json()) as { pricesTracked: number }).pricesTracked;
+          if (!pricesTracked) await new Promise((r) => setTimeout(r, 500));
+        }
+        assert(pricesTracked > 0, "risk-engine has no prices within 20s");
+
         const conn = await connectTcp("127.0.0.1", FIX_EXCHANGE_TCP_PORT_RISK);
         const reader = new FixMessageReader(conn);
         try {
@@ -605,8 +616,8 @@ test({
           assertEquals(reply.get(Tag.MsgType), MsgType.ExecutionReport);
           assertEquals(reply.get(Tag.OrdStatus), OrdStatus.Rejected);
           assert(
-            (reply.get(Tag.Text) ?? "").toLowerCase().includes("risk"),
-            `expected a risk-check rejection reason, got: ${reply.get(Tag.Text)}`
+            (reply.get(Tag.Text) ?? "").includes("FAT_FINGER_PRICE"),
+            `expected a fat-finger rejection reason, got: ${reply.get(Tag.Text)}`
           );
         } finally {
           conn.destroy();

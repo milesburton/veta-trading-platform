@@ -290,11 +290,21 @@ export function resolveExtendedPhase(
   return "CLOSED";
 }
 
-export function resolveCurrentSession(calendar: TradingCalendar, now: Date): SessionState {
+export function resolveTradeDate(
+  calendar: TradingCalendar,
+  now: Date
+): { dateStr: string; weekend: boolean; holiday: boolean } {
   const tradeDate = tradeDateInstant(calendar, now);
   const dateStr = dateStringInTimezone(tradeDate, calendar.timezone);
-  const weekend = isWeekendInTimezone(tradeDate, calendar.timezone);
-  const holiday = calendar.holidays.includes(dateStr);
+  return {
+    dateStr,
+    weekend: isWeekendInTimezone(tradeDate, calendar.timezone),
+    holiday: calendar.holidays.includes(dateStr),
+  };
+}
+
+export function resolveCurrentSession(calendar: TradingCalendar, now: Date): SessionState {
+  const { dateStr, weekend, holiday } = resolveTradeDate(calendar, now);
   const marketMinute = minutesSinceOpenInTimezone(
     now,
     calendar.timezone,

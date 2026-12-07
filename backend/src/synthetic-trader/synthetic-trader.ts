@@ -70,6 +70,14 @@ function startTrading(): void {
   setInterval(refreshPrices, 15_000);
   refreshPrices();
 
+  function recordRejection(rejection: { clientOrderId?: string | null; reason: string }): void {
+    rejected += 1;
+    tracker.recordTerminal(rejection.clientOrderId);
+    logger.warn(`synthetic-trader: order rejected: ${rejection.reason}`, {
+      clientOrderId: rejection.clientOrderId,
+    });
+  }
+
   const socket = new GatewaySocket(GATEWAY_WS_URL, {
     onAuthIdentity: (identity) => {
       logger.info(`synthetic-trader: authenticated as ${identity.user.id} (${identity.user.role})`);
@@ -91,13 +99,7 @@ function startTrading(): void {
         strategy: ack.strategy,
       });
     },
-    onOrderRejected: (rejection) => {
-      rejected += 1;
-      tracker.recordTerminal(rejection.clientOrderId);
-      logger.warn(`synthetic-trader: order rejected: ${rejection.reason}`, {
-        clientOrderId: rejection.clientOrderId,
-      });
-    },
+    onOrderRejected: recordRejection,
     onOrderEvent: (event) => {
       const interpreted = interpretOrderEvent(event.topic, event.data);
       switch (interpreted.kind) {
@@ -107,6 +109,9 @@ function startTrading(): void {
           break;
         case "terminated":
           tracker.recordTerminal(interpreted.clientOrderId);
+          break;
+        case "rejected":
+          recordRejection(interpreted);
           break;
         case "malformed":
           logger.warn("synthetic-trader: ignoring malformed order event", {

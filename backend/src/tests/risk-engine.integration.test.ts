@@ -444,7 +444,7 @@ test("[risk-engine] concentration: allow diverse book", async () => {
 
 test("[risk-engine] concentration: reject when single symbol > pct", async () => {
   await resetTestState();
-  await setConfig({ maxConcentrationPct: 25, maxGrossNotional: 5_000_000 });
+  await setConfig({ maxConcentrationPct: 25, maxGrossNotional: 30_000 });
   await seedPosition({ userId: "test-conc-fail", symbol: "MSFT", netQty: 10, avgPrice: 10 });
   const result = await check({
     userId: "test-conc-fail",
@@ -453,7 +453,7 @@ test("[risk-engine] concentration: reject when single symbol > pct", async () =>
     quantity: 100,
     limitPrice: 100,
   });
-  await setConfig({ maxConcentrationPct: 25 });
+  await setConfig({ maxConcentrationPct: 25, maxGrossNotional: 5_000_000 });
   const r = result.reasons.find((x) => x.includes("CONCENTRATION_LIMIT"));
   assert(r !== undefined, "expected CONCENTRATION_LIMIT rejection");
   assertEquals(result.allowed, false);

@@ -1,10 +1,6 @@
 import { calendarForOrder } from "#veta/market-calendars";
 import type { CheckRequest, CheckResult, RiskConfig } from "#veta/schemas/risk";
-import {
-  buildSessionSchedule,
-  resolvePhaseFromMinute,
-  resolveSession,
-} from "#veta/trading-calendar";
+import { resolveCurrentSession, resolveTradeDate } from "#veta/trading-calendar";
 
 export interface Position {
   symbol: string;
@@ -123,49 +119,6 @@ export function checkFatFingerPrice(state: RiskState, req: CheckRequest): CheckH
   return null;
 }
 
-function dateStringInTimezone(date: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === "year")?.value ?? "1970";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
-}
-
-function minutesSinceOpenInTimezone(
-  date: Date,
-  timezone: string,
-  openHour: number,
-  openMinute: number
-): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
-  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-  const nowMinutes = hour * 60 + minute;
-  const openMinutes = openHour * 60 + openMinute;
-  const delta = nowMinutes - openMinutes;
-  // Negative delta (before today's open) rolls into the previous day's
-  // post-close window rather than going negative, matching how
-  // buildSessionSchedule treats a single day as [0, totalTradingMinutes).
-  return delta < 0 ? delta + 24 * 60 : delta;
-}
-
-function isWeekendInTimezone(date: Date, timezone: string): boolean {
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "short" }).format(
-    date
-  );
-  return day === "Sat" || day === "Sun";
-}
-
 export function checkMarketHours(state: RiskState, req: CheckRequest): CheckHit {
   if (state.config.marketHoursEnforced === false) return null;
 
@@ -177,24 +130,10 @@ export function checkMarketHours(state: RiskState, req: CheckRequest): CheckHit 
   });
 
   const nowDate = new Date(now(state));
-  const dateStr = dateStringInTimezone(nowDate, calendar.timezone);
-  const weekend = isWeekendInTimezone(nowDate, calendar.timezone);
-  const holiday = calendar.holidays.includes(dateStr);
-
-  const marketMinute = minutesSinceOpenInTimezone(
-    nowDate,
-    calendar.timezone,
-    calendar.openHour,
-    calendar.openMinute
-  );
-  const schedule = buildSessionSchedule(calendar, dateStr);
-  const phase =
-    weekend || holiday
-      ? "CLOSED"
-      : resolvePhaseFromMinute(schedule, marketMinute, calendar.dailyBreaks);
-  const session = resolveSession(phase);
+  const session = resolveCurrentSession(calendar, nowDate);
 
   if (!session.allowsOrderEntry) {
+    const { dateStr, weekend, holiday } = resolveTradeDate(calendar, nowDate);
     const reason = weekend ? "weekend" : holiday ? `holiday (${dateStr})` : session.phaseLabel;
     return {
       code: "MARKET_CLOSED",
@@ -321,18 +260,17 @@ export function checkDailyPnlStop(state: RiskState, req: CheckRequest): CheckHit
   return null;
 }
 
+// Measured against the gross limit, not the current book: the first order in an
+// empty book is always 100% of it, so no trader could ever open a position.
 export function checkConcentration(state: RiskState, req: CheckRequest): CheckHit {
-  const proposed = orderNotional(req);
-  const currentSymbol = userSymbolNotional(state, req.userId, req.symbol);
-  const currentGross = userGrossNotional(state, req.userId);
-  const postSymbol = currentSymbol + proposed;
-  const postGross = currentGross + proposed;
-  if (postGross <= 0) return null;
-  const pct = (postSymbol / postGross) * 100;
+  const limit = state.config.maxGrossNotional;
+  if (limit <= 0) return null;
+  const postSymbol = userSymbolNotional(state, req.userId, req.symbol) + orderNotional(req);
+  const pct = (postSymbol / limit) * 100;
   if (pct > state.config.maxConcentrationPct) {
     return {
       code: "CONCENTRATION_LIMIT",
-      message: `Post-trade concentration in ${req.symbol} would be ${pct.toFixed(1)}% (limit ${state.config.maxConcentrationPct}%)`,
+      message: `Post-trade position in ${req.symbol} would be ${pct.toFixed(1)}% of the gross limit (max ${state.config.maxConcentrationPct}%)`,
     };
   }
   return null;

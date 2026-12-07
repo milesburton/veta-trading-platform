@@ -24,7 +24,7 @@ The <Svc name="oms" /> calls `POST /check` on the <Svc name="risk-engine" /> syn
 | 7 | Market hours | `MARKET_CLOSED` | Enforced | Orders outside the trading session |
 | 8 | Gross notional limit | `POSITION_NOTIONAL_LIMIT` | $5,000,000 post-trade | Oversized books |
 | 9 | Daily loss stop | `DAILY_LOSS_STOP` | -$50,000 | Runaway losses |
-| 10 | Concentration limit | `CONCENTRATION_LIMIT` | 25% of gross | Single-name concentration |
+| 10 | Concentration limit | `CONCENTRATION_LIMIT` | 25% of `maxGrossNotional` | Single-name concentration |
 | 11 | Max position size | `MAX_POSITION_SIZE` | $5,000,000 per symbol | Oversized single positions |
 
 ### Configuration

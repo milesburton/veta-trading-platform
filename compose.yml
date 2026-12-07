@@ -1145,8 +1145,8 @@ services:
       MARKET_SIM_HOST: market-sim
       MARKET_SIM_PORT: "5000"
       REDPANDA_BROKERS: redpanda:9092
-      DATABASE_URL: postgres://veta:veta@postgres:5432/veta
-      RISK_DATABASE_URL: postgres://veta:veta@postgres:5432/veta
+      DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:-veta}@postgres:5432/${POSTGRES_DB:-veta}
+      RISK_DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:-veta}@postgres:5432/${POSTGRES_DB:-veta}
     healthcheck:
       test: ["CMD-SHELL", "curl -sf -m 3 http://localhost:5032/health || exit 1"]
       interval: 15s
@@ -1857,8 +1857,8 @@ services:
       NTP_SERVER: egress-proxy
       GATEWAY_PORT: "5011"
       QUICK_TRADE_LLM_ENABLED: ${QUICK_TRADE_LLM_ENABLED:-false}
-      DATABASE_URL: postgres://veta:veta@postgres:5432/veta
-      SCENARIOS_DATABASE_URL: postgres://veta:veta@postgres:5432/veta
+      DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:-veta}@postgres:5432/${POSTGRES_DB:-veta}
+      SCENARIOS_DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:-veta}@postgres:5432/${POSTGRES_DB:-veta}
       LOAD_TEST_USER_IDS: ${LOAD_TEST_USER_IDS:-alice,amelia,bob,dave}
       PUBLIC_GUEST_TRADING: ${PUBLIC_GUEST_TRADING:-false}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}

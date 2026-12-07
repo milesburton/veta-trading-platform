@@ -63,7 +63,7 @@ export function createConfigStore(initial: RiskConfig): ConfigStore {
           client.release();
         }
       } catch (err) {
-        logger.warn("risk config load failed; using in-memory defaults", {
+        logger.error("risk config load failed; using in-memory defaults", {
           ...LOG,
           err: err as Error,
         });
