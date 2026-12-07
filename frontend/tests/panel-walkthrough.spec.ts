@@ -89,6 +89,7 @@ const ALL_PANEL_IDS = [
   "platform-status",
   "order-routing-sankey",
   "world-clocks",
+  "market-calendar",
   "fix-sessions",
 ] as const;
 

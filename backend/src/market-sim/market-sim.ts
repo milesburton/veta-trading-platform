@@ -9,6 +9,7 @@ import { intradayVolumeFactor } from "#veta/time-scale";
 import { BOND_ASSET_MAP, BOND_ASSETS } from "./bond-assets.ts";
 import { COMMODITY_ASSET_MAP, COMMODITY_ASSETS } from "./commodity-assets.ts";
 import { FX_ASSET_MAP, FX_ASSETS } from "./fx-assets.ts";
+import { buildMarketCalendarPayload } from "./market-calendar.ts";
 import {
   ASSET_CLASSES,
   type AssetClass,
@@ -452,6 +453,12 @@ serveFetch({ port: PORT }, async (req) => {
 
   if (url.pathname === "/prices" && req.method === "GET") {
     return new Response(JSON.stringify({ ...marketData }), {
+      headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+    });
+  }
+
+  if (url.pathname === "/market-calendar" && req.method === "GET") {
+    return new Response(JSON.stringify(buildMarketCalendarPayload()), {
       headers: { "Content-Type": "application/json", ...CORS_HEADERS },
     });
   }

@@ -577,6 +577,23 @@ async function handleMarketHoursRead(req: Request, ctx: GatewayContext): Promise
   return proxyMarketHours(req, ctx, auth.user.id);
 }
 
+async function handleMarketCalendar(req: Request, ctx: GatewayContext): Promise<Response> {
+  const auth = await ctx.requireAuth(req);
+  if (isResponse(auth)) return auth;
+  const headers = { "Content-Type": "application/json", ...CORS_HEADERS };
+  try {
+    const upstream = await fetch(`${ctx.urls.marketSim}/market-calendar`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch {
+    return new Response(JSON.stringify({ error: "Market simulator unavailable" }), {
+      status: 502,
+      headers,
+    });
+  }
+}
+
 async function proxyMarketHours(
   req: Request,
   ctx: GatewayContext,
@@ -618,6 +635,9 @@ export function handleAdminRoute(
   }
   if (path === "/market-hours" && req.method === "GET") {
     return handleMarketHoursRead(req, ctx);
+  }
+  if (path === "/market-calendar" && req.method === "GET") {
+    return handleMarketCalendar(req, ctx);
   }
   if (path === "/load-test" && req.method === "POST") {
     return handleLoadTest(req, ctx);

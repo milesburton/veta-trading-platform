@@ -20,6 +20,7 @@ import { InstrumentAnalysisPanel } from "@veta/frontend/components/InstrumentAna
 import { LlmSubsystemPanel } from "@veta/frontend/components/LlmSubsystemPanel.tsx";
 import { LoadGenPanel } from "@veta/frontend/components/LoadGenPanel.tsx";
 import { LoadTestPanel } from "@veta/frontend/components/LoadTestPanel.tsx";
+import { MarketCalendarPanel } from "@veta/frontend/components/MarketCalendarPanel.tsx";
 import { MarketDataSourcesPanel } from "@veta/frontend/components/MarketDataSourcesPanel.tsx";
 import { MarketDepthPanel } from "@veta/frontend/components/MarketDepth.tsx";
 import { MarketFeedControlPanel } from "@veta/frontend/components/MarketFeedControlPanel.tsx";
@@ -124,6 +125,7 @@ registerPanel("dev-tools", DevToolsPanel);
 registerPanel("data-depth", DataDepthPanel);
 registerPanel("scenarios", ScenariosPanel);
 registerPanel("order-routing-sankey", OrderRoutingSankeyPanel);
+registerPanel("market-calendar", MarketCalendarPanel);
 registerPanel("world-clocks", WorldClocksPanel);
 registerPanel("fix-sessions", FixSessionsPanel);
 registerPanel("regulatory-reports", RegulatoryReportsPanel);

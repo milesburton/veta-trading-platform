@@ -51,6 +51,9 @@ surface found the session concept stops there:
   setting is switchable at runtime and persisted. Out of hours the simulator no longer ticks
   unless simulated hours are enabled. See [Real and simulated hours](/platform/market-simulator/#real-and-simulated-hours).
 
+  *Update, December 2026:* the unused frontend calendar was removed. The backend calendars are
+  the only copy, and the frontend reads holidays from `GET /market-calendar`.
+
 None of this was previously documented as scoped work, no ADR, backlog item, or roadmap
 entry mentioned it before this one.
 

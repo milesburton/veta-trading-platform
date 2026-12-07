@@ -81,6 +81,7 @@
       "sales",
       "trader"
     ],
+    "GET /market-calendar": "all",
     "GET /market-data/overrides": "all",
     "GET /market-data/sources": "all",
     "GET /market-hours": "all",

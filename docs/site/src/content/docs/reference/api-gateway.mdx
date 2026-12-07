@@ -32,6 +32,7 @@ The <Svc name="gateway" /> (port 5011) is the sole entry point for all browser t
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/market-hours` | Any role | Per asset class: calendar, real session state and whether the out-of-hours override is on. Drives the header badge that shows real or simulated hours |
+| GET | `/market-calendar` | Any role | Upcoming holidays and early closes per market, with the last date the data covers. Drives the holiday warning in the header and the Market Calendar panel |
 | GET, PUT | `/admin/market-hours` | Admin | Same payload; PUT toggles the out-of-hours override for one asset class |
 
 ## Proxy routes

@@ -69,6 +69,7 @@ export const PANEL_IDS = [
   "platform-status",
   "order-routing-sankey",
   "world-clocks",
+  "market-calendar",
   "fix-sessions",
   "regulatory-reports",
 ] as const;
@@ -78,6 +79,7 @@ export type PanelId = (typeof PANEL_IDS)[number];
 export const PANEL_TITLES: Record<PanelId, string> = {
   "regulatory-reports": "Regulatory Reports",
   "fix-sessions": "FIX Sessions",
+  "market-calendar": "Market Calendar (holidays)",
   "world-clocks": "World Clocks",
   "order-routing-sankey": "Order Routing Flow",
   "market-ladder": "Market Ladder (live quotes)",
@@ -138,6 +140,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
 export const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
   "regulatory-reports": "Download RTS 22 style transaction reports for a trading day",
   "fix-sessions": "Live FIX counterparty sessions and recent execution reports",
+  "market-calendar": "Upcoming market holidays and early closes for every venue",
   "world-clocks": "Live clocks for major trading market timezones",
   "order-routing-sankey":
     "Sankey diagram showing order flow from strategy through to execution venue",
@@ -276,6 +279,7 @@ export interface TabChannelConfig {
 export const PANEL_CHANNEL_CAPS: Record<PanelId, { out: boolean; in: boolean }> = {
   "regulatory-reports": { out: false, in: false },
   "fix-sessions": { out: false, in: false },
+  "market-calendar": { out: false, in: false },
   "world-clocks": { out: false, in: false },
   "order-routing-sankey": { out: false, in: false },
   "market-ladder": { out: true, in: false },
@@ -350,6 +354,7 @@ const DESK_ROLES: AuthRole[] = ["trader", "desk-head", "risk-manager", "admin", 
 export const PANEL_PERMISSIONS: Record<PanelId, ReadonlySet<AuthRole>> = {
   "regulatory-reports": new Set<AuthRole>(["compliance", "admin"]),
   "fix-sessions": new Set<AuthRole>(["risk-manager", "compliance", "oncall", "admin"]),
+  "market-calendar": new Set<AuthRole>(ALL_READ_ROLES),
   "world-clocks": new Set<AuthRole>(ALL_READ_ROLES),
   "order-routing-sankey": new Set<AuthRole>(ALL_READ_ROLES),
   "market-ladder": new Set<AuthRole>(ALL_READ_ROLES),

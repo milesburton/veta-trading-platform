@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`227` components analysed.
+`230` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -88,11 +88,13 @@ graph TD
 | LoadTestPanel | `components/LoadTestPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | LoginPage | `components/LoginPage.tsx` | 4 (BuildInfo, DemoPersonas, SingleSignOn, StatusBar) | 1 (App) |
 | SingleSignOn | `components/LoginPage/SingleSignOn.tsx` | 0 (n/a) | 1 (LoginPage) |
+| MarketCalendarPanel | `components/MarketCalendarPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | MarketDataSourcesPanel | `components/MarketDataSourcesPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | MarketDepth | `components/MarketDepth.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | MarketFeedControlPanel | `components/MarketFeedControlPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | MarketHeatmap | `components/MarketHeatmap.tsx` | 1 (Tooltip) | 1 (PopOutHost) |
 | Tooltip | `components/MarketHeatmap/Tooltip.tsx` | 0 (n/a) | 1 (MarketHeatmap) |
+| MarketHolidayBadge | `components/MarketHolidayBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MarketHoursModeBadge | `components/MarketHoursModeBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MarketHoursModeSwitch | `components/MarketHoursModeSwitch.tsx` | 0 (n/a) | 1 (AdminPanel) |
 | MarketLadder | `components/MarketLadder.tsx` | 3 (ContextMenu, panelRegistry, PopOutButton) | 1 (PopOutHost) |
@@ -141,7 +143,7 @@ graph TD
 | SpreadAnalysisPanel | `components/SpreadAnalysisPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | StartupOverlay | `components/StartupOverlay.tsx` | 2 (BuildInfo, serviceCatalog) | 1 (App) |
 | serviceCatalog | `components/StartupOverlay/serviceCatalog.ts` | 0 (n/a) | 1 (StartupOverlay) |
-| StatusBar | `components/StatusBar.tsx` | 15 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +9 more) | 2 (App, LoginPage) |
+| StatusBar | `components/StatusBar.tsx` | 16 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +10 more) | 2 (App, LoginPage) |
 | StatusDot | `components/StatusDot.tsx` | 0 (n/a) | 2 (ServiceRow, ServiceStatus) |
 | StrategyParams | `components/StrategyParams.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | SymbolSearchBar | `components/SymbolSearchBar.tsx` | 0 (n/a) | 0 (n/a) |
@@ -159,10 +161,10 @@ graph TD
 | bondUniverse | `data/bondUniverse.ts` | 0 (n/a) | 0 (n/a) |
 | exchangeStatus | `domain/market/exchangeStatus.ts` | 0 (n/a) | 0 (n/a) |
 | financialCenters | `domain/market/financialCenters.ts` | 0 (n/a) | 0 (n/a) |
+| marketCalendar | `domain/market/marketCalendar.ts` | 0 (n/a) | 0 (n/a) |
 | marketHoursMode | `domain/market/marketHoursMode.ts` | 0 (n/a) | 0 (n/a) |
-| marketSession | `domain/market/marketSession.ts` | 0 (n/a) | 1 (tradingCalendar) |
+| marketSession | `domain/market/marketSession.ts` | 0 (n/a) | 0 (n/a) |
 | marketSessionSummary | `domain/market/marketSessionSummary.ts` | 0 (n/a) | 0 (n/a) |
-| tradingCalendar | `domain/market/tradingCalendar.ts` | 1 (marketSession) | 0 (n/a) |
 | venueCapabilities | `domain/market/venueCapabilities.ts` | 0 (n/a) | 0 (n/a) |
 | sankeyData | `domain/orderRouting/sankeyData.ts` | 0 (n/a) | 0 (n/a) |
 | parse | `domain/quickTrade/parse.ts` | 0 (n/a) | 0 (n/a) |
@@ -248,6 +250,7 @@ graph TD
 | analytics | `types/analytics.ts` | 0 (n/a) | 0 (n/a) |
 | gridPrefs | `types/gridPrefs.ts` | 0 (n/a) | 1 (gridQuery) |
 | gridQuery | `types/gridQuery.ts` | 1 (gridPrefs) | 0 (n/a) |
+| marketCalendar | `types/marketCalendar.ts` | 0 (n/a) | 0 (n/a) |
 | marketData | `types/marketData.ts` | 0 (n/a) | 0 (n/a) |
 | marketHours | `types/marketHours.ts` | 0 (n/a) | 0 (n/a) |
 | clock | `utils/clock.ts` | 0 (n/a) | 0 (n/a) |
