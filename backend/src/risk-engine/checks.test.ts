@@ -253,22 +253,18 @@ test("[risk-engine] checkConcentration: allows diverse book", () => {
   assertEquals(result, null);
 });
 
-test("[risk-engine] checkConcentration: rejects when single symbol > pct", () => {
+test("[risk-engine] checkConcentration: allows the first order in an empty book", () => {
   const state = createTestState({ maxConcentrationPct: 25 });
-  const userPositions = new Map();
-  userPositions.set("MSFT", {
-    symbol: "MSFT",
-    netQty: 10,
-    avgPrice: 10,
-    costBasis: 100,
-    realisedPnl: 0,
-    fillCount: 0,
-  });
-  state.positions.set("test-user", userPositions);
   const req = createTestRequest({ symbol: "AAPL", quantity: 100, limitPrice: 100 });
-  const result = checkConcentration(state, req);
-  assert(result !== null);
-  assert(result?.code === "CONCENTRATION_LIMIT");
+  assertEquals(checkConcentration(state, req), null);
+});
+
+test("[risk-engine] checkConcentration: rejects when a symbol exceeds its share of the gross limit", () => {
+  const state = createTestState({ maxConcentrationPct: 25, maxGrossNotional: 100_000 });
+  const atLimit = createTestRequest({ symbol: "AAPL", quantity: 250, limitPrice: 100 });
+  assertEquals(checkConcentration(state, atLimit), null);
+  const overLimit = createTestRequest({ symbol: "AAPL", quantity: 251, limitPrice: 100 });
+  assertEquals(checkConcentration(state, overLimit)?.code, "CONCENTRATION_LIMIT");
 });
 
 test("[risk-engine] checkMaxPositionSize: allows small positions", () => {

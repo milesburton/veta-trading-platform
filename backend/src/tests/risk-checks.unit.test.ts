@@ -461,6 +461,7 @@ test("[risk-checks] concentration: single symbol exceeds pct rejected", () => {
     fillCount: 1,
   });
   state.config.maxConcentrationPct = 50;
+  state.config.maxGrossNotional = 30_000;
   const hit = checkConcentration(state, makeRequest({ quantity: 100, limitPrice: 100 }));
   assert(hit);
   assertEquals(hit?.code, "CONCENTRATION_LIMIT");
@@ -634,6 +635,22 @@ test("[risk-checks] market hours: FX order is NOT gated by the US equity calenda
   });
   const equityHit = checkMarketHours(equityState, makeRequest({ symbol: "AAPL" }));
   assertHitCode(equityHit, "MARKET_CLOSED");
+});
+
+test("[risk-checks] market hours: FX follows its Sunday 22:00 to Friday 22:00 UTC week", () => {
+  const codeAt = (iso: string) =>
+    checkMarketHours(
+      makeState({
+        config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
+        assetMeta: new Map([["EUR/USD", { assetClass: "fx" }]]),
+        now: () => new Date(iso).getTime(),
+      }),
+      makeRequest({ symbol: "EUR/USD" })
+    )?.code;
+  assertEquals(codeAt("2026-12-06T21:59:00Z"), "MARKET_CLOSED");
+  assertEquals(codeAt("2026-12-06T22:00:00Z"), undefined);
+  assertEquals(codeAt("2026-12-11T21:59:00Z"), undefined);
+  assertEquals(codeAt("2026-12-11T22:00:00Z"), "MARKET_CLOSED");
 });
 
 test("[risk-checks] market hours: commodity order is halted during the daily maintenance window", () => {

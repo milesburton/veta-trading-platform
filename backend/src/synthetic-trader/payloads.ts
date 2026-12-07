@@ -5,11 +5,13 @@ export const PricesSchema = z.record(z.string(), z.number());
 export const OrderEventDataSchema = z.object({
   clientOrderId: z.string().nullish(),
   remainingQty: z.number().optional(),
+  reason: z.string().optional(),
 });
 
 type OrderEventInterpretation =
   | { kind: "filled"; clientOrderId: string | null | undefined; terminal: boolean }
   | { kind: "terminated"; clientOrderId: string | null | undefined }
+  | { kind: "rejected"; clientOrderId: string | null | undefined; reason: string }
   | { kind: "ignored" }
   | { kind: "malformed"; issues: z.ZodIssue[] };
 
@@ -17,12 +19,14 @@ const TERMINATING_TOPICS: ReadonlySet<string> = new Set(["orders.cancelled", "or
 
 export function interpretOrderEvent(topic: string, data: unknown): OrderEventInterpretation {
   const isFill = topic === "orders.filled";
-  if (!isFill && !TERMINATING_TOPICS.has(topic)) return { kind: "ignored" };
+  const isRejection = topic === "orders.rejected";
+  if (!isFill && !isRejection && !TERMINATING_TOPICS.has(topic)) return { kind: "ignored" };
 
   const parsed = OrderEventDataSchema.safeParse(data);
   if (!parsed.success) return { kind: "malformed", issues: parsed.error.issues };
 
-  const { clientOrderId, remainingQty } = parsed.data;
+  const { clientOrderId, remainingQty, reason } = parsed.data;
+  if (isRejection) return { kind: "rejected", clientOrderId, reason: reason ?? "unknown" };
   return isFill
     ? {
         kind: "filled",
