@@ -1170,6 +1170,15 @@ export function makeMarketFeedsModel(): IJsonModel {
                     panelType: "world-clocks",
                   } satisfies TabChannelConfig,
                 },
+                {
+                  type: "tab",
+                  id: "market-calendar",
+                  name: PANEL_TITLES["market-calendar"],
+                  component: "market-calendar",
+                  config: {
+                    panelType: "market-calendar",
+                  } satisfies TabChannelConfig,
+                },
               ],
             },
             {

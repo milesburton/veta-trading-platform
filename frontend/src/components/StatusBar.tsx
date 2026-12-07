@@ -30,6 +30,7 @@ import { DATA_DEPTH_DRAWER_ID, DataDepthDrawer } from "./drawers/DataDepthDrawer
 import { useDrawers } from "./drawers/DrawersContext.tsx";
 import { LOGS_DRAWER_ID, LogsDrawer } from "./drawers/LogsDrawer.tsx";
 import { KillSwitchButton } from "./KillSwitchButton.tsx";
+import { MarketHolidayBadge } from "./MarketHolidayBadge.tsx";
 import { MarketHoursModeBadge } from "./MarketHoursModeBadge.tsx";
 import { MarketSessionBadge } from "./MarketSessionBadge.tsx";
 import { OverflowBar } from "./OverflowBar.tsx";
@@ -555,6 +556,7 @@ export function AppHeader() {
           />
           <MarketHoursModeBadge />
           <MarketSessionBadge />
+          <MarketHolidayBadge />
         </div>
 
         <div className="w-px self-stretch my-2 bg-panel shrink-0" />

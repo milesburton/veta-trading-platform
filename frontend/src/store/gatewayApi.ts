@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type { MarketPhase } from "@veta/frontend/domain/market/marketSession.ts";
+import type { MarketCalendar } from "@veta/frontend/types/marketCalendar.ts";
 import type { MarketHoursAssetClass, MarketHoursConfig } from "@veta/frontend/types/marketHours.ts";
 import { z } from "zod";
 
@@ -84,6 +85,21 @@ const MarketHoursConfigSchema = z.object({
   }),
 });
 
+const MarketCalendarSchema = z.object({
+  venues: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      timezone: z.string(),
+      today: z.iso.date(),
+      coveredThrough: z.iso.date(),
+      closures: z.array(
+        z.object({ date: z.iso.date(), name: z.string(), closesAt: z.string().optional() })
+      ),
+    })
+  ),
+});
+
 interface UpdateMarketHoursRequest {
   assetClass?: MarketHoursAssetClass;
   allowOutOfHours: boolean;
@@ -144,6 +160,10 @@ export const gatewayApi = createApi({
       transformResponse: (body: unknown) => MarketHoursConfigSchema.parse(body),
       providesTags: ["MarketHours"],
     }),
+    getMarketCalendar: builder.query<MarketCalendar, void>({
+      query: () => "/market-calendar",
+      transformResponse: (body: unknown) => MarketCalendarSchema.parse(body),
+    }),
     updateMarketHours: builder.mutation<MarketHoursConfig, UpdateMarketHoursRequest>({
       query: (body) => ({
         url: "/admin/market-hours",
@@ -201,6 +221,7 @@ export const gatewayApi = createApi({
 
 export const {
   useGetMarketHoursQuery,
+  useGetMarketCalendarQuery,
   useGetMarketHoursModeQuery,
   useUpdateMarketHoursMutation,
   useRunLoadTestMutation,

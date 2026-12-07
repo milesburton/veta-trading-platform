@@ -132,6 +132,12 @@ export interface ExtendedHours {
   afterHoursMinutes: number;
 }
 
+export interface MarketClosure {
+  readonly date: string;
+  readonly name: string;
+  readonly closesAt?: string;
+}
+
 export interface TradingCalendar {
   exchangeMic: string;
   timezone: string;
@@ -148,6 +154,31 @@ export interface TradingCalendar {
   dailyBreaks?: { startMinute: number; endMinute: number }[];
   tradeDateRollsAtOpen?: boolean;
   extendedHours?: ExtendedHours;
+  closures?: readonly MarketClosure[];
+}
+
+export function withClosures(
+  base: Omit<TradingCalendar, "holidays" | "earlyCloses" | "closures">,
+  closures: readonly MarketClosure[]
+): TradingCalendar {
+  const openAt = base.openHour * 60 + base.openMinute;
+  const closingAuctionStartMinute = (closesAt: string) => {
+    const [hour, minute] = closesAt.split(":").map(Number);
+    const sinceOpen = (hour * 60 + minute - openAt + 24 * 60) % (24 * 60);
+    return sinceOpen - base.hours.closingAuctionMinutes;
+  };
+  return {
+    ...base,
+    closures,
+    holidays: closures.filter((c) => !c.closesAt).map((c) => c.date),
+    earlyCloses: Object.fromEntries(
+      closures.flatMap((c) =>
+        c.closesAt
+          ? [[c.date, { closingAuctionStartMinute: closingAuctionStartMinute(c.closesAt) }]]
+          : []
+      )
+    ),
+  };
 }
 
 export interface SessionScheduleEntry {

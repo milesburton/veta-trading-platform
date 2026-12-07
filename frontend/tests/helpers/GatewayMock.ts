@@ -6,6 +6,7 @@ import {
   DEFAULT_LIMITS,
   DEFAULT_READY_BODY,
   DEFAULT_TRADER,
+  MARKET_CALENDAR_BODY,
   MARKET_HOURS_BODY,
   MOCK_BOND_PRICE_RESPONSE,
   MOCK_DURATION_LADDER_RESPONSE,
@@ -141,6 +142,14 @@ export class GatewayMock {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(MARKET_HOURS_BODY),
+      })
+    );
+
+    await page.route("/api/gateway/market-calendar", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(MARKET_CALENDAR_BODY),
       })
     );
 

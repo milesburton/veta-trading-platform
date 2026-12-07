@@ -69,6 +69,15 @@ By default the simulator follows real market hours: it only generates prices for
 
 Generating prices for closed markets costs CPU in the simulator and in every downstream consumer, so leave simulated hours off unless something needs them.
 
+## Market holidays
+
+Holidays and early closes for every market are listed in `backend/src/lib/market-closures.ts`, currently for 2026 and 2027. Session state, risk checks and settlement dates all read them from there.
+
+- **Header warning**: appears when any market closes or finishes early within seven days, and when a market's dates run out within 45 days.
+- **Market Calendar panel**: lists every upcoming closure and can be filtered by market.
+
+The dates are entered by hand, so add the next year when the exchanges publish it. After the last listed year, holidays are treated as trading days. CME confirms its holiday hours about two weeks ahead, so check the commodity early closes nearer the time.
+
 ## Session timing
 
 <CodeBlock

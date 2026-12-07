@@ -248,3 +248,221 @@ export const MARKET_HOURS_BODY = {
     },
   },
 };
+
+export const MARKET_CALENDAR_BODY = {
+  venues: [
+    {
+      id: "XNAS",
+      label: "US equities (NYSE, Nasdaq)",
+      timezone: "America/New_York",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-24",
+          name: "Christmas Eve",
+          closesAt: "13:00",
+        },
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+        {
+          date: "2027-01-18",
+          name: "Martin Luther King Jr. Day",
+        },
+        {
+          date: "2027-02-15",
+          name: "Presidents Day",
+        },
+      ],
+    },
+    {
+      id: "SIFMA",
+      label: "US bonds (SIFMA)",
+      timezone: "America/New_York",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-24",
+          name: "Christmas Eve",
+          closesAt: "14:00",
+        },
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2026-12-31",
+          name: "New Year's Eve",
+          closesAt: "14:00",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+        {
+          date: "2027-01-18",
+          name: "Martin Luther King Jr. Day",
+        },
+      ],
+    },
+    {
+      id: "XCME",
+      label: "Commodities (CME, NYMEX)",
+      timezone: "America/Chicago",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+        {
+          date: "2027-01-18",
+          name: "Martin Luther King Jr. Day",
+          closesAt: "13:30",
+        },
+        {
+          date: "2027-02-15",
+          name: "Presidents Day",
+          closesAt: "13:30",
+        },
+        {
+          date: "2027-03-26",
+          name: "Good Friday",
+        },
+      ],
+    },
+    {
+      id: "XLON",
+      label: "London",
+      timezone: "Europe/London",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-24",
+          name: "Christmas Eve",
+          closesAt: "12:30",
+        },
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2026-12-28",
+          name: "Boxing Day (substitute)",
+        },
+        {
+          date: "2026-12-31",
+          name: "New Year's Eve",
+          closesAt: "12:30",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+      ],
+    },
+    {
+      id: "XPAR",
+      label: "Paris, Amsterdam",
+      timezone: "Europe/Paris",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-24",
+          name: "Christmas Eve",
+          closesAt: "14:00",
+        },
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2026-12-31",
+          name: "New Year's Eve",
+          closesAt: "14:00",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+        {
+          date: "2027-03-26",
+          name: "Good Friday",
+        },
+      ],
+    },
+    {
+      id: "XETR",
+      label: "Frankfurt (Xetra)",
+      timezone: "Europe/Berlin",
+      today: "2026-12-07",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-24",
+          name: "Christmas Eve",
+        },
+        {
+          date: "2026-12-25",
+          name: "Christmas Day",
+        },
+        {
+          date: "2026-12-30",
+          name: "Final session of the year",
+          closesAt: "14:00",
+        },
+        {
+          date: "2026-12-31",
+          name: "New Year's Eve",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+      ],
+    },
+    {
+      id: "XTKS",
+      label: "Tokyo",
+      timezone: "Asia/Tokyo",
+      today: "2026-12-08",
+      coveredThrough: "2027-12-31",
+      closures: [
+        {
+          date: "2026-12-31",
+          name: "Year-end closure",
+        },
+        {
+          date: "2027-01-01",
+          name: "New Year's Day",
+        },
+        {
+          date: "2027-01-11",
+          name: "Coming of Age Day",
+        },
+        {
+          date: "2027-02-11",
+          name: "National Foundation Day",
+        },
+        {
+          date: "2027-02-23",
+          name: "Emperor's Birthday",
+        },
+      ],
+    },
+  ],
+};
