@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.118.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.0...veta-trading-platform-v1.118.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **risk:** let traders open positions again ([#1312](https://github.com/milesburton/veta-trading-platform/issues/1312)) ([3563c43](https://github.com/milesburton/veta-trading-platform/commit/3563c4399f0dc88f6fc1e91c3d71bdef5a3c2b1f))
+
 ## [1.118.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.117.0...veta-trading-platform-v1.118.0) (2026-12-06)
 
 
