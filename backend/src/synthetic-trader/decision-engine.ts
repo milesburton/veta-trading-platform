@@ -1,3 +1,4 @@
+import { priceDecimals, roundHalfEven } from "#veta/rounding";
 import type { OrderNew } from "#veta/schemas/orders";
 import { getTraderArchetype, STARTER_MAX_ORDER_QTY } from "#veta/trader-archetypes";
 import type { PositionTracker, Side } from "./position-tracker.ts";
@@ -161,7 +162,7 @@ export class DecisionEngine {
     const strategy = this.#pickStrategy();
     const quantity = this.#pickQuantity();
     const drift = (this.#random() * 2 - 1) * FAT_FINGER_SAFE_PCT;
-    const limitPrice = Math.round(mid * (1 + drift) * 100) / 100;
+    const limitPrice = roundHalfEven(mid * (1 + drift), priceDecimals(symbol));
 
     const order: OrderNew = {
       clientOrderId: this.#nextClientOrderId(),

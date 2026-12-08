@@ -70,6 +70,7 @@
     "#veta/trading-calendar": "./backend/src/lib/trading-calendar.ts",
     "#veta/market-calendars": "./backend/src/lib/market-calendars.ts",
     "#veta/grid-query": "./backend/src/lib/grid-query.ts",
+    "#veta/rounding": "./backend/src/lib/rounding.ts",
     "#veta/settlement": "./backend/src/lib/settlement.ts",
     "#veta/time-scale": "./backend/src/lib/time-scale.ts",
     "#veta/rate-limit": "./backend/src/lib/rate-limit.ts",
