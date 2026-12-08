@@ -57,13 +57,18 @@ will be misleading.
 
 All nine algo strategies in flight simultaneously, weighted to mimic
 buy-side trading distribution: 30% LIMIT, 20% TWAP, 15% VWAP, 12% POV,
-8% Iceberg, 5% Sniper, 5% Arrival-Price, 3% Momentum, 2% IS. Ramps to
-50 VUs and holds for 3 minutes.
+8% Iceberg, 5% Sniper, 5% Arrival-Price, 3% Momentum, 2% IS. Sends a
+steady 10 requests a second for 5 minutes. Change it with `RATE_PER_SECOND`.
+
+In CI the test accounts' limits and the risk limits are raised first, in the
+throwaway stack only, so that the run measures trading and not rejections.
+While US shares are open, the run fails if more than 10% of orders are
+rejected or none fill. `risk-stress.js` keeps the normal limits.
 
 | Property      | Value                                                                |
 | --- | --- |
 | Strategies    | All nine, weighted                                                   |
-| Pattern       | Ramp 1→20→50, hold 3min, drop                                        |
+| Pattern       | Steady 10 requests a second for 5 min                                |
 | Threshold     | submit_ok rate > 95%, http p99 < 800ms                               |
 | What it tests | Cross-strategy contention on shared services (risk-engine, OMS, EMS) |
 

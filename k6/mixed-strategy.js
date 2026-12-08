@@ -6,6 +6,7 @@ const BASE_URL = __ENV.BASE_URL || "http://gateway:5011";
 const TOKEN = __ENV.K6_TOKEN || "";
 const RUN_LABEL = __ENV.RUN_LABEL || "mixed-strategy";
 const ORDER_COUNT = Math.max(1, Number(__ENV.ORDER_COUNT || "1"));
+const RATE_PER_SECOND = Math.max(1, Number(__ENV.RATE_PER_SECOND || "10"));
 
 const submitDuration = new Trend("veta_loadtest_submit_duration_ms", true);
 const submitOk = new Rate("veta_loadtest_submit_ok");
@@ -38,14 +39,12 @@ function pickStrategy() {
 export const options = {
   scenarios: {
     mixed: {
-      executor: "ramping-vus",
-      startVUs: 1,
-      stages: [
-        { duration: "1m", target: 20 },
-        { duration: "3m", target: 50 },
-        { duration: "1m", target: 0 },
-      ],
-      gracefulRampDown: "10s",
+      executor: "constant-arrival-rate",
+      rate: RATE_PER_SECOND,
+      timeUnit: "1s",
+      duration: "5m",
+      preAllocatedVUs: 20,
+      maxVUs: 100,
     },
   },
   thresholds: {

@@ -88,6 +88,20 @@ jobs:
           docker compose --profile trading up -d
           BASE_URL=http://localhost TIMEOUT=240 ./scripts/wait-for-stack.sh
 
+      - name: Raise trading limits in the throwaway stack
+        if: steps.cfg.outputs.scenario != 'risk-stress.js'
+        run: |
+          set -euo pipefail
+          docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+          UPDATE users.trading_limits
+          SET max_daily_notional = 1000000000,
+              allowed_strategies = 'LIMIT,TWAP,POV,VWAP,ICEBERG,SNIPER,ARRIVAL_PRICE,IS,MOMENTUM'
+          WHERE user_id IN ('alice', 'amelia', 'bob', 'dave');
+          SQL
+          docker compose exec -T risk-engine curl -sf -X PUT -H 'Content-Type: application/json' \
+            -d '{"maxOrdersPerSecond":100,"maxOpenOrders":5000,"maxGrossNotional":1000000000,"maxConcentrationPct":100,"maxDailyLoss":-100000000,"selfCrossEnabled":false}' \
+            'http://localhost:5032/config?by=ci&reason=throwaway-load-test'
+
       - name: Run k6 scenario
         id: run
         env:
@@ -127,6 +141,8 @@ jobs:
       - name: Check that orders filled
         id: fills
         if: steps.run.outputs.ran == 'true'
+        env:
+          SCENARIO: ${{ steps.cfg.outputs.scenario }}
         run: |
           set -euo pipefail
           OPEN=$(docker compose exec -T market-sim curl -sf http://localhost:5000/admin/market-hours \
@@ -137,7 +153,12 @@ jobs:
           echo "$COUNTS"
           { echo "### Orders in the journal"; echo '```'; echo "$COUNTS"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           FILLS=$(awk '$1 == "orders.filled" { print $2 }' <<<"$COUNTS")
-          if [ "${FILLS:-0}" -gt 0 ]; then
+          REJECTED=$(awk '$1 == "orders.rejected" { print $2 }' <<<"$COUNTS")
+          SUBMITTED=$(awk '$1 == "orders.submitted" { print $2 }' <<<"$COUNTS")
+          if [ "$OPEN" = "true" ] && [ "$SCENARIO" != "risk-stress.js" ] && [ $((${REJECTED:-0} * 10)) -gt $((${REJECTED:-0} + ${SUBMITTED:-0})) ]; then
+            echo "::error::${REJECTED} orders were rejected and ${SUBMITTED:-0} accepted; the limit is 10% rejected"
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          elif [ "${FILLS:-0}" -gt 0 ]; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           elif [ "$OPEN" = "false" ]; then
             echo "::warning::US equities are closed, so no fills were expected"
@@ -311,7 +332,7 @@ jobs:
 
           if [ "${FILLS_FAILED:-true}" = "true" ]; then
             FAILED=true
-            REASON="no orders filled"
+            REASON="no orders filled, or more than 10% were rejected"
           fi
 
           if [ "${THRESHOLD_FAILED:-false}" = "true" ]; then
