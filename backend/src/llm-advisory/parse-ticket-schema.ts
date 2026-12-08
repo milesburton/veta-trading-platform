@@ -2,10 +2,7 @@ import { z } from "zod";
 
 export const ParseTicketRequestSchema = z.object({
   input: z.string().min(1).max(200),
-  symbols: z
-    .array(z.string().min(1).max(32))
-    .max(10_000)
-    .optional(),
+  symbols: z.array(z.string().min(1).max(32)).max(10_000).optional(),
 });
 
 export type ParseTicketRequest = z.infer<typeof ParseTicketRequestSchema>;

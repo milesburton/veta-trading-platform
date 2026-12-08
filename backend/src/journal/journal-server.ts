@@ -6,6 +6,7 @@ import { logger } from "#veta/logger";
 import { createConsumer, createProducer } from "#veta/messaging";
 import type { GridQueryRequest, GridQueryResponse } from "#veta/types/grid-query";
 import { appendAudit, auditHead, firstBrokenSeq, listAudit } from "../lib/audit.ts";
+import { isPivotField, pivotOrders, summariseOrders } from "../lib/grid-summary.ts";
 import {
   appendRegulatoryEvent,
   firstBrokenRegulatorySeq,
@@ -746,6 +747,15 @@ async function handle(req: Request): Promise<Response> {
       return json({ error: "gridId and filterExpr are required" }, 400);
     }
 
+    const { summary, pivot } = body;
+    if (
+      pivot &&
+      (!isPivotField(pivot.rowField) ||
+        (pivot.columnField !== null && !isPivotField(pivot.columnField)))
+    ) {
+      return json({ error: "unknown pivot field" }, 400);
+    }
+
     const safeLimit = Math.min(Number(limit) || 200, 500);
     const safeOffset = Math.max(Number(offset) || 0, 0);
     const allOrders = await reconstructOrders();
@@ -767,6 +777,11 @@ async function handle(req: Request): Promise<Response> {
     const sorted = applySort(filtered, sortField ?? null, sortDir ?? null);
     const total = sorted.length;
     const rows = sorted.slice(safeOffset, safeOffset + safeLimit);
+    const isOrders = gridId === "orderBlotter";
+    const totals = {
+      ...(isOrders && summary ? { summary: summariseOrders(filtered) } : {}),
+      ...(isOrders && pivot ? { pivot: pivotOrders(filtered, pivot) } : {}),
+    };
     const evalMs = Number((performance.now() - t0).toFixed(3));
 
     obsProducer
@@ -779,7 +794,7 @@ async function handle(req: Request): Promise<Response> {
       })
       .catch(() => {});
 
-    const response: GridQueryResponse = { rows, total, evalMs };
+    const response: GridQueryResponse = { rows, total, evalMs, ...totals };
     return json(response);
   }
 

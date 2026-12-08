@@ -1,6 +1,6 @@
 {
-  "totalComponents": 231,
-  "totalEdges": 224,
+  "totalComponents": 234,
+  "totalEdges": 226,
   "nodes": [
     {
       "name": "App",
@@ -347,7 +347,7 @@
     {
       "name": "OrderBlotter",
       "path": "components/OrderBlotter.tsx",
-      "importCount": 6,
+      "importCount": 8,
       "importedByCount": 1
     },
     {
@@ -727,6 +727,18 @@
       "path": "components/grid/FilterBar.tsx",
       "importCount": 1,
       "importedByCount": 2
+    },
+    {
+      "name": "OrderPivotTable",
+      "path": "components/grid/OrderPivotTable.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
+      "name": "OrderSummaryBar",
+      "path": "components/grid/OrderSummaryBar.tsx",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "ResizableHeader",
@@ -1367,6 +1379,12 @@
     {
       "name": "gridFilter",
       "path": "utils/gridFilter.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "orderPivot",
+      "path": "utils/orderPivot.ts",
       "importCount": 0,
       "importedByCount": 0
     },

@@ -15,6 +15,36 @@ export interface GridQueryRequest {
   sortDir: "asc" | "desc" | null;
   offset: number;
   limit: number;
+  /** Order blotter only: totals for every matching order, not just this page. */
+  summary?: boolean;
+  /** Order blotter only. */
+  pivot?: GridPivotRequest;
+}
+
+export type PivotField = "asset" | "side" | "strategy" | "status" | "desk" | "userId";
+
+export interface GridPivotRequest {
+  rowField: PivotField;
+  columnField: PivotField | null;
+}
+
+export interface GridSummary {
+  orders: number;
+  quantity: number;
+  filled: number;
+  fillPct: number;
+  avgQuantity: number;
+  /** Null when the orders are in more than one currency. */
+  filledValue: number | null;
+  currency: string | null;
+  /** Null when the orders cover more than one instrument, or nothing filled. */
+  avgFillPrice: number | null;
+}
+
+export interface GridPivotResult {
+  columns: string[];
+  columnTotals: Record<string, GridSummary>;
+  rows: { key: string; total: GridSummary; cells: Record<string, GridSummary> }[];
 }
 
 export interface GridQueryResponse<T = Record<string, unknown>> {
@@ -23,4 +53,6 @@ export interface GridQueryResponse<T = Record<string, unknown>> {
   total: number;
   /** Server-side eval time in milliseconds (feeds observability). */
   evalMs: number;
+  summary?: GridSummary;
+  pivot?: GridPivotResult;
 }

@@ -240,6 +240,23 @@ test("[journal] runs grid queries over orders and executions", async () => {
     })
   );
   assertEquals(orders.total, 1);
+  assertEquals(orders.summary, undefined);
+  const pivoted = await json(
+    await post({
+      gridId: "orderBlotter",
+      filterExpr: group,
+      limit: 1,
+      summary: true,
+      pivot: { rowField: "side", columnField: null },
+    })
+  );
+  assertEquals(pivoted.summary.orders, 1);
+  assertEquals(pivoted.pivot.rows.length, 1);
+  const badPivot = { rowField: "children", columnField: null };
+  assertEquals(
+    (await post({ gridId: "orderBlotter", filterExpr: group, pivot: badPivot })).status,
+    400
+  );
   const executions = await json(await post({ gridId: "executions", filterExpr: group }));
   assertEquals(executions.rows, []);
   assertEquals(h.send.mock.calls.at(-1)?.[0], "grid.query");

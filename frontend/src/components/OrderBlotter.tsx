@@ -4,7 +4,12 @@ import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useColumnLayout } from "@veta/frontend/hooks/useColumnLayout.ts";
 import { useContainerLimit, useGridQuery } from "@veta/frontend/hooks/useGridQuery.ts";
-import { saveGridPrefs, setSort } from "@veta/frontend/store/gridPrefsSlice.ts";
+import {
+  saveGridPrefs,
+  setPivot,
+  setShowSummary,
+  setSort,
+} from "@veta/frontend/store/gridPrefsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import {
   cancelOrdersThunk,
@@ -19,6 +24,7 @@ import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { fillPct } from "@veta/frontend/utils/fillPct.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
 import { applyCfRules } from "@veta/frontend/utils/gridFilter.ts";
+import { DEFAULT_PIVOT, type PivotPrefs } from "@veta/frontend/utils/orderPivot.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
 import {
   openOrderTicketWindow,
@@ -30,6 +36,8 @@ import { ContextMenu } from "./ContextMenu.tsx";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
 import { CfRuleEditor } from "./grid/CfRuleEditor.tsx";
 import { FilterBar } from "./grid/FilterBar.tsx";
+import { OrderPivotControls, OrderPivotTable } from "./grid/OrderPivotTable.tsx";
+import { OrderSummaryBar } from "./grid/OrderSummaryBar.tsx";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 import { PopOutButton } from "./PopOutButton.tsx";
 
@@ -144,7 +152,11 @@ function totalCommission(children: ChildOrder[]): string {
 }
 
 export function OrderBlotter() {
-  const { cfRules } = useAppSelector((s) => s.gridPrefs.orderBlotter);
+  const {
+    cfRules,
+    showSummary = false,
+    pivot: pivotPrefs = DEFAULT_PIVOT,
+  } = useAppSelector((s) => s.gridPrefs.orderBlotter);
   const lastSubmittedOrderId = useAppSelector((s) => s.orders.lastSubmittedOrderId);
   const userRole = useAppSelector((s) => s.auth.user?.role);
   const userId = useAppSelector((s) => s.auth.user?.id);
@@ -154,7 +166,14 @@ export function OrderBlotter() {
     rows: displayOrders,
     total,
     isLoading,
-  } = useGridQuery<OrderRecord>("orderBlotter", 0, limit);
+    summary,
+    pivot,
+  } = useGridQuery<OrderRecord>("orderBlotter", 0, limit, {
+    ...(showSummary || pivotPrefs.enabled ? { summary: true } : {}),
+    ...(pivotPrefs.enabled
+      ? { pivot: { rowField: pivotPrefs.rowField, columnField: pivotPrefs.columnField } }
+      : {}),
+  });
   const selectedOrderId = useSignal<string | null>(null);
   const selectedIds = useSignal<Set<string>>(new Set());
   const lastClickedId = useSignal<string | null>(null);
@@ -197,6 +216,17 @@ export function OrderBlotter() {
     userPinnedId.value = null;
     broadcast({ selectedOrderId: lastSubmittedOrderId });
   }, [lastSubmittedOrderId, broadcast, selectedOrderId, userPinnedId]);
+
+  function updatePivot(next: PivotPrefs) {
+    selectedIds.value = new Set();
+    dispatch(setPivot({ gridId: "orderBlotter", pivot: next }));
+    dispatch(saveGridPrefs());
+  }
+
+  function toggleSummary() {
+    dispatch(setShowSummary({ gridId: "orderBlotter", show: !showSummary }));
+    dispatch(saveGridPrefs());
+  }
 
   function selectOrder(id: string, e?: React.MouseEvent) {
     if (e?.shiftKey && lastClickedId.value) {
@@ -432,10 +462,38 @@ export function OrderBlotter() {
         <span className="text-[10px] text-muted ml-auto">
           {isLoading
             ? "…"
-            : displayOrders.length !== total
+            : displayOrders.length !== total && !pivotPrefs.enabled
               ? `${displayOrders.length} / ${total}`
               : `${total} order${total !== 1 ? "s" : ""}`}
         </span>
+        <button
+          type="button"
+          data-testid="toggle-summary"
+          aria-pressed={showSummary}
+          onClick={toggleSummary}
+          title="Show totals and averages for all matching orders"
+          className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+            showSummary
+              ? "bg-sky-900/50 text-sky-400"
+              : "text-muted hover:text-label hover:bg-panel"
+          }`}
+        >
+          Summary Σ
+        </button>
+        <button
+          type="button"
+          data-testid="toggle-pivot"
+          aria-pressed={pivotPrefs.enabled}
+          onClick={() => updatePivot({ ...pivotPrefs, enabled: !pivotPrefs.enabled })}
+          title="Group orders into a pivot table"
+          className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
+            pivotPrefs.enabled
+              ? "bg-sky-900/50 text-sky-400"
+              : "text-muted hover:text-label hover:bg-panel"
+          }`}
+        >
+          Pivot ⊞
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -454,6 +512,8 @@ export function OrderBlotter() {
       </div>
 
       <FilterBar gridId="orderBlotter" fields={BLOTTER_FIELDS} openFieldSignal={filterField} />
+
+      {pivotPrefs.enabled && <OrderPivotControls prefs={pivotPrefs} onChange={updatePivot} />}
 
       {selectedIds.value.size > 1 && (
         <div
@@ -484,6 +544,12 @@ export function OrderBlotter() {
           <div className="flex items-center justify-center h-24 text-muted text-xs">
             No orders match the active filters
           </div>
+        ) : pivotPrefs.enabled ? (
+          pivot ? (
+            <OrderPivotTable pivot={pivot} summary={summary} prefs={pivotPrefs} />
+          ) : (
+            <div className="flex items-center justify-center h-24 text-muted text-xs">Loading…</div>
+          )
         ) : (
           <table className="w-full min-w-max text-xs" data-testid="orders-table">
             <thead>
@@ -800,6 +866,8 @@ export function OrderBlotter() {
           </table>
         )}
       </div>
+
+      {showSummary && <OrderSummaryBar summary={summary} />}
 
       {showCfEditor.value && (
         <CfRuleEditor

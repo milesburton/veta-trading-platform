@@ -1,3 +1,5 @@
+import type { PivotPrefs } from "@veta/frontend/utils/orderPivot.ts";
+
 export type FilterOp = "=" | "!=" | ">" | "<" | ">=" | "<=" | "contains" | "between" | "in";
 
 export interface FilterCriteria {
@@ -85,6 +87,8 @@ export interface GridPrefs {
   columnWidths: Record<string, number>;
   columnOrder: string[];
   frozenColumns: string[];
+  showSummary?: boolean;
+  pivot?: PivotPrefs;
 }
 
 export interface AllGridPrefs {
