@@ -12,6 +12,7 @@ import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
+import { sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -111,21 +112,19 @@ async function sendTriggeredChild(order: PendingLimit, marketPrice: number): Pro
     `Triggered ${order.orderId}: ${order.side} ${budget.remaining} ${order.asset} @ mkt ${marketPrice}`
   );
 
-  await producer
-    ?.send("orders.child", {
-      childId,
-      parentOrderId: order.orderId,
-      clientOrderId: order.clientOrderId,
-      userId: order.userId,
-      algo: "LIMIT",
-      asset: order.asset,
-      side: order.side,
-      quantity: budget.remaining,
-      limitPrice: order.limitPrice,
-      marketPrice,
-      ts: now,
-    })
-    .catch(() => {});
+  await sendChildOrder(producer, {
+    childId,
+    parentOrderId: order.orderId,
+    clientOrderId: order.clientOrderId,
+    userId: order.userId,
+    algo: "LIMIT",
+    asset: order.asset,
+    side: order.side,
+    quantity: budget.remaining,
+    limitPrice: order.limitPrice,
+    marketPrice,
+    ts: now,
+  });
   setInFlight(order.orderId, { childId, quantity: budget.remaining, sentAt: now });
 }
 

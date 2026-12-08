@@ -30,6 +30,7 @@ import {
   type RoutedOrder,
   RoutedOrderSchema,
 } from "#veta/schemas/orders";
+import { roundTo, sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -265,7 +266,7 @@ marketClient.onTick(async (tick) => {
         marketPrice,
         shortEma: order.shortEma.toFixed(4),
         longEma: order.longEma.toFixed(4),
-        signalBps: signal.toFixed(2),
+        signalBps: roundTo(signal, 2),
         warmedUp,
         signalFavourable,
         cooldownRemaining: order.cooldownRemaining,
@@ -298,24 +299,22 @@ marketClient.onTick(async (tick) => {
       )} signal=${signal.toFixed(2)}bps`
     );
 
-    await producer
-      ?.send("orders.child", {
-        childId,
-        parentOrderId: order.orderId,
-        clientOrderId: order.clientOrderId,
-        userId: order.userId,
-        algo: ALGO,
-        asset: order.asset,
-        side: order.side,
-        quantity: qty,
-        limitPrice: order.limitPrice,
-        marketPrice,
-        entryPrice: order.entryPrice,
-        signalBps: signal.toFixed(2),
-        trancheIndex: order.tranchesRouted,
-        ts: now,
-      })
-      .catch(() => {});
+    await sendChildOrder(producer, {
+      childId,
+      parentOrderId: order.orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: ALGO,
+      asset: order.asset,
+      side: order.side,
+      quantity: qty,
+      limitPrice: order.limitPrice,
+      marketPrice,
+      entryPrice: order.entryPrice,
+      signalBps: roundTo(signal, 2),
+      trancheIndex: order.tranchesRouted,
+      ts: now,
+    });
 
     await producer
       ?.send("algo.heartbeat", {
@@ -326,7 +325,7 @@ marketClient.onTick(async (tick) => {
         trancheIndex: order.tranchesRouted,
         qty,
         marketPrice,
-        signalBps: signal.toFixed(2),
+        signalBps: roundTo(signal, 2),
         remainingQty: order.remainingQty,
         filledQty: order.filledQty,
         ts: now,

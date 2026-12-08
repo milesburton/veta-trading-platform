@@ -9,6 +9,7 @@ import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { FillEvent, RoutedOrder } from "#veta/schemas/orders";
 import { FillEventSchema, RoutedOrderSchema } from "#veta/schemas/orders";
+import type { ChildOrderInput } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -263,7 +264,7 @@ marketClient.onTick(async (tick) => {
           effectivePrice,
           sliceIndex: order.sliceCount,
           ts: now,
-        });
+        } satisfies ChildOrderInput);
       } catch (err) {
         order.inFlightQty = Math.max(0, order.inFlightQty - qty);
         logger.warn(`Failed to route ${childId}`, { err });

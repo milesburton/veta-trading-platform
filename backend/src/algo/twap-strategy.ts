@@ -11,6 +11,7 @@ import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
+import { sendChildOrder } from "./child-order.ts";
 import { armAlgoIdleExit, serveAlgoHealth, subscribeNewsSignals } from "./common-http.ts";
 import { capToDepth } from "./depth-cap.ts";
 import {
@@ -100,27 +101,29 @@ async function executeTWAP(order: RoutedOrder): Promise<void> {
     if (inFlight || budget.remaining <= 0) continue;
 
     const tick = marketClient.getLatest();
+    const marketPrice = tick.prices[order.asset];
+    if (!marketPrice) {
+      logger.warn(`Slice ${i + 1}/${numSlices} skipped for ${order.orderId}: no price yet`);
+      continue;
+    }
     const sliceQty = capToDepth(twapSliceQty(budget.remaining, numSlices - i), tick, order.asset);
-    const marketPrice = tick.prices[order.asset] ?? 0;
     const childId = `${order.orderId}-twap-${i + 1}`;
 
-    await producer
-      ?.send("orders.child", {
-        childId,
-        parentOrderId: order.orderId,
-        clientOrderId: order.clientOrderId,
-        userId: order.userId,
-        algo: "TWAP",
-        asset: order.asset,
-        side: order.side,
-        quantity: sliceQty,
-        limitPrice: order.limitPrice,
-        marketPrice,
-        sliceIndex: i,
-        numSlices,
-        ts: now,
-      })
-      .catch(() => {});
+    await sendChildOrder(producer, {
+      childId,
+      parentOrderId: order.orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: "TWAP",
+      asset: order.asset,
+      side: order.side,
+      quantity: sliceQty,
+      limitPrice: order.limitPrice,
+      marketPrice,
+      sliceIndex: i,
+      numSlices,
+      ts: now,
+    });
     inFlight = { childId, quantity: sliceQty, sentAt: now };
 
     logger.info(`Slice ${i + 1}/${numSlices}: ${sliceQty} ${order.asset} @ mkt ${marketPrice}`);
