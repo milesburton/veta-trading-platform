@@ -25,6 +25,31 @@ services:
     restart: unless-stopped
     mem_limit: 512m
 
+  # Separate from alloy so a collector fault cannot stop logs and traces.
+  host-metrics:
+    cgroup_parent: ${VETA_CGROUP_PARENT:-}
+    image: grafana/alloy:v1.7.0
+    container_name: lgtm-host-metrics
+    # Without this, lxcfs reports this container's memory limit as the server's.
+    pid: host
+    command: run /etc/alloy/config.alloy --storage.path=/tmp/alloy --disable-reporting
+    volumes:
+      - ./host-metrics.alloy:/etc/alloy/config.alloy:ro
+      - /proc:/host/proc:ro
+      - /sys:/sys:ro
+      - /:/rootfs:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    tmpfs:
+      - /tmp
+    networks:
+      - lgtm
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 512m
+
   loki:
     cgroup_parent: ${VETA_CGROUP_PARENT:-}
     image: grafana/loki:3.3.2
@@ -50,7 +75,8 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --web.enable-remote-write-receiver
-      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.time=90d
+      - --storage.tsdb.retention.size=20GB
     networks:
       - lgtm
       - veta_trading-net

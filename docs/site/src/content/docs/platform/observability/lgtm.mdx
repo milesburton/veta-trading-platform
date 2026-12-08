@@ -16,6 +16,7 @@ A separate Compose stack at [`observability/docker-compose.lgtm.yml`](https://gi
 | `lgtm-loki` | `grafana/loki:3.3.2` | 3100 | Log aggregation |
 | `lgtm-tempo` | `grafana/tempo:2.7.1` | 3200 / 4319 | Distributed traces |
 | `lgtm-alloy` | `grafana/alloy:v1.7.0` | 4317 / 4318 / 12345 | Log + metric collector; tails service stdout and receives OTLP (gRPC on 4317, HTTP on 4318); joins `trading-net` so services reach it as `lgtm-alloy:4318` |
+| `lgtm-host-metrics` | `grafana/alloy:v1.7.0` | none | Collects server and container CPU and memory |
 | `lgtm-renderer` | `grafana/grafana-image-renderer:3.12.5` | none | Renders Grafana panels to images for the docs screenshots and alert attachments |
 
 Grafana is provisioned with the three datasources and a `Trading` folder containing both the project-specific dashboards and the official k6 Prometheus dashboard.
@@ -37,9 +38,25 @@ Grafana is auto-provisioned with the following dashboards under the **Trading** 
 | **Trading Overview** | Loki via kafka-relay | Order pipeline counters, fill rate, algo heartbeat, service versions, live event feeds. Works without OTel. |
 | **Service Performance (OTel)** | Tempo span-metrics + Loki | Request/error rate and p50/p95/p99 latency per service, Top-N slowest/busiest spans, scoped log panel. |
 | **Order Pipeline (Traces)** | Tempo + Loki | Order lifecycle trace view: per-stage p95 latency, live service-graph nodeGraph, recent error/slow-trace tables. |
+| **Server and Container Resources** | Prometheus | CPU, memory and load for the server, the busiest containers, and containers held back by their CPU cap. |
 | **k6 Prometheus** | Prometheus | Bundled k6 dashboard for load-test runs. |
 
 The two OTel dashboards depend on the `compose.observability.yml` overlay being active. Without it there are no spans to render.
+
+## Host and container metrics
+
+`lgtm-host-metrics` reads the server's CPU, memory and load, and the CPU and memory of every container, every 30 seconds. It keeps only the metrics the dashboard and alerts use, listed in `observability/host-metrics.alloy`. It runs apart from `lgtm-alloy` so that a fault in it cannot stop logs and traces.
+
+It mounts the server's filesystem and the Docker socket read-only, and publishes no ports. It also shares the server's process list (`pid: host`). Without that, LXC answers with the collector's own 512 MB limit instead of the server's memory.
+
+Prometheus keeps 90 days of data, up to 20 GB, and deletes the oldest first when it reaches either limit.
+
+Two Prometheus rules cover this data. They show in Grafana and do not post to Discord:
+
+- `HostCpuHigh`: CPU above 85% for 30 minutes.
+- `HostMetricsDown`: no server or container metrics for 10 minutes.
+
+In production the server is an LXC container, so these figures cover that container and not the whole physical machine.
 
 ## Live snapshots
 

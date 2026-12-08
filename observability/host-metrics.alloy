@@ -1,0 +1,59 @@
+// docs: /platform/observability/lgtm/#host-and-container-metrics
+
+prometheus.exporter.unix "host" {
+  procfs_path    = "/host/proc"
+  sysfs_path     = "/sys"
+  rootfs_path    = "/rootfs"
+  set_collectors = ["cpu", "loadavg", "meminfo", "pressure"]
+}
+
+prometheus.exporter.cadvisor "containers" {
+  docker_host            = "unix:///var/run/docker.sock"
+  docker_only            = true
+  store_container_labels = false
+  enabled_metrics        = ["cpu", "memory"]
+  storage_duration       = "2m"
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  job_name        = "host"
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.keep.receiver]
+}
+
+prometheus.scrape "containers" {
+  targets         = prometheus.exporter.cadvisor.containers.targets
+  job_name        = "containers"
+  scrape_interval = "30s"
+  forward_to      = [prometheus.relabel.keep.receiver]
+}
+
+prometheus.relabel "keep" {
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|node_cpu_seconds_total|node_load(1|5|15)|node_memory_(MemTotal|MemAvailable|SwapTotal|SwapFree)_bytes|node_pressure_cpu_waiting_seconds_total|container_cpu_usage_seconds_total|container_cpu_cfs_(throttled_)?periods_total|container_memory_working_set_bytes|container_spec_memory_limit_bytes"
+    action        = "keep"
+  }
+  rule {
+    target_label = "job"
+    source_labels = ["job"]
+    regex         = "integrations/(unix|cadvisor)"
+    replacement   = "$1"
+  }
+  rule {
+    regex  = "id|image"
+    action = "labeldrop"
+  }
+  rule {
+    target_label = "instance"
+    replacement  = "veta"
+  }
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}

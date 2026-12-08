@@ -35,6 +35,7 @@ export function QuickTradeBar() {
 
   const input = useSignal("");
   const flash = useSignal<{ kind: "ok" | "err"; msg: string } | null>(null);
+  const aiOrder = useSignal<{ intent: QuickTradeIntent; text: string } | null>(null);
 
   const knownSymbols = useMemo(() => new Set(assets.map((a) => a.symbol)), [assets]);
   const symbolList = useMemo(() => assets.map((a) => a.symbol), [assets]);
@@ -59,6 +60,7 @@ export function QuickTradeBar() {
     const text = input.value.trim();
     if (text.length === 0) return;
     flash.value = { kind: "ok", msg: "Asking AI…" };
+    aiOrder.value = null;
     try {
       const result = await parseTicket({ input: text, symbols: symbolList }).unwrap();
       if ("intent" in result) {
@@ -67,9 +69,12 @@ export function QuickTradeBar() {
           flash.value = { kind: "err", msg: "AI response failed validation" };
           return;
         }
-        openOrderTicketWindow(ticketSize, parsed.data);
-        flash.value = { kind: "ok", msg: `Opened ticket → ${formatIntent(parsed.data)}` };
-        input.value = "";
+        if (input.value.trim() !== text) {
+          flash.value = null;
+          return;
+        }
+        aiOrder.value = { intent: parsed.data, text };
+        flash.value = null;
         return;
       }
       flash.value = { kind: "err", msg: `AI: ${result.error}` };
@@ -87,14 +92,25 @@ export function QuickTradeBar() {
     }
   }
 
+  function openAiTicket() {
+    if (!aiOrder.value) return;
+    const { intent, text } = aiOrder.value;
+    openOrderTicketWindow(ticketSize, intent, text);
+    flash.value = { kind: "ok", msg: "Opened ticket, check it before sending" };
+    aiOrder.value = null;
+    input.value = "";
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter") {
       e.preventDefault();
       if (regexIntent) send();
+      else if (aiOrder.value) openAiTicket();
       else if (canAskAi) askAi();
     } else if (e.key === "Escape") {
       input.value = "";
       flash.value = null;
+      aiOrder.value = null;
     }
   }
 
@@ -126,6 +142,7 @@ export function QuickTradeBar() {
         onChange={(e) => {
           input.value = e.target.value;
           if (flash.value) flash.value = null;
+          if (aiOrder.value) aiOrder.value = null;
         }}
         onKeyDown={onKeyDown}
         placeholder={
@@ -151,7 +168,9 @@ export function QuickTradeBar() {
           ? `→ ${formatIntent(regexIntent)}`
           : input.value.length === 0
             ? ""
-            : "no match"}
+            : aiOrder.value
+              ? ""
+              : "no match"}
       </span>
       <button
         type="button"
@@ -173,6 +192,26 @@ export function QuickTradeBar() {
         >
           {parseTicketState.isLoading ? "Asking…" : "Ask AI"}
         </button>
+      )}
+      {aiOrder.value && (
+        <span
+          data-testid="quick-trade-ai-order"
+          role="alert"
+          className="shrink-0 flex items-center gap-2 text-[11px] text-semantic-status-warning"
+        >
+          <span>
+            ⚠ AI may be wrong:{" "}
+            <span className="font-mono font-semibold">{formatIntent(aiOrder.value.intent)}</span>
+          </span>
+          <button
+            type="button"
+            data-testid="quick-trade-ai-open"
+            onClick={openAiTicket}
+            className="px-2 py-0.5 rounded border border-semantic-status-warning/40 hover:bg-semantic-status-warning/6 font-semibold uppercase tracking-wide transition-colors"
+          >
+            Check in ticket
+          </button>
+        </span>
       )}
       {flash.value && (
         <span

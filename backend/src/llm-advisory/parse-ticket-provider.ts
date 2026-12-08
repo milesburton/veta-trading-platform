@@ -7,6 +7,7 @@ const DEFAULT_OLLAMA_MODEL = "qwen2.5:3b";
 const DEFAULT_CHAIN = "ollama";
 export const DEFAULT_TIMEOUT_MS = 45_000;
 export const MAX_TIMEOUT_MS = 55_000;
+const MAX_REPLY_TOKENS = 120;
 
 export interface ParseTicketProviderConfig {
   enabled: boolean;
@@ -67,7 +68,11 @@ export function buildParseTicketProvider(
   const providers = config.chain.map((name) =>
     name === "anthropic"
       ? createAnthropicProvider(config.anthropicModelId)
-      : createOllamaProvider(config.ollamaModelId, config.ollamaBaseUrl)
+      : createOllamaProvider(config.ollamaModelId, config.ollamaBaseUrl, {
+          json: true,
+          maxTokens: MAX_REPLY_TOKENS,
+          timeoutMs: config.timeoutMs,
+        })
   );
   return createFallbackProvider(providers);
 }

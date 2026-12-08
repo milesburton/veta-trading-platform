@@ -50,7 +50,8 @@ export function orderToTicketPrefill(order: OrderRecord): QuickTradeIntent {
 
 export function openOrderTicketWindow(
   size: WindowSize = DEFAULT_SIZE,
-  prefill?: QuickTradeIntent
+  prefill?: QuickTradeIntent,
+  aiText?: string
 ): void {
   const params = new URLSearchParams({
     panel: "order-ticket",
@@ -59,6 +60,7 @@ export function openOrderTicketWindow(
   });
   if (prefill) {
     params.set("prefill", encodeURIComponent(JSON.stringify(prefill)));
+    if (aiText) params.set("aiText", aiText);
   }
   globalThis.open(
     `${globalThis.location.origin}${globalThis.location.pathname}?${params}`,

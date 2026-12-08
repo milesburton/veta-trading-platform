@@ -572,3 +572,42 @@ tests:
                 Likely a leak similar to the Firefox/Redux .push case on
                 2026-05-18. Check unbounded slice growth, missing
                 clearInterval / clearTimeout, or accumulating event handlers.
+
+  - name: HostCpuHigh fires after 30 minutes above 85%
+    interval: 1m
+    input_series:
+      - series: 'node_cpu_seconds_total{job="unix",instance="veta",cpu="0",mode="idle"}'
+        values: '0+6x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HostCpuHigh
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: HostCpuHigh
+        exp_alerts:
+          - exp_labels:
+              alertname: HostCpuHigh
+              severity: warning
+            exp_annotations:
+              summary: Server CPU above 85% for 30m
+              runbook_url: https://github.com/milesburton/veta-trading-platform/blob/main/docs/incidents/runbooks/host-resources.md
+              description: |
+                CPU is at 90%. The Server and Container
+                Resources dashboard shows which containers are using it.
+
+  - name: HostMetricsDown fires when the container collector stops
+    interval: 1m
+    input_series:
+      - series: 'up{job="unix",instance="veta"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HostMetricsDown
+        exp_alerts:
+          - exp_labels:
+              alertname: HostMetricsDown
+              severity: warning
+            exp_annotations:
+              summary: Server or container metrics missing for 10m
+              runbook_url: https://github.com/milesburton/veta-trading-platform/blob/main/docs/incidents/runbooks/host-resources.md
+              description: Check the lgtm-host-metrics container.

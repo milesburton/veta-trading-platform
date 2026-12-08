@@ -231,7 +231,7 @@ describe("QuickTradeBar, LLM fallback", () => {
     expect(screen.getByTestId("quick-trade-ask-ai")).toBeEnabled();
   });
 
-  it("Ask AI click opens ticket with LLM-returned intent", async () => {
+  it("shows the AI order with a warning and opens the ticket only when asked", async () => {
     setMutationResult({
       result: {
         intent: { side: "BUY", symbol: "AAPL", quantity: 300, strategy: "TWAP" },
@@ -243,8 +243,14 @@ describe("QuickTradeBar, LLM fallback", () => {
       target: { value: "twap into aapl over the day" },
     });
     fireEvent.click(screen.getByTestId("quick-trade-ask-ai"));
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    const order = await screen.findByTestId("quick-trade-ai-order");
+    expect(order).toHaveTextContent("AI may be wrong: 300 BUY AAPL TWAP");
+    expect(spy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("quick-trade-ai-open"));
     expect(spy.mock.calls[0][1]).toMatchObject({ side: "BUY", symbol: "AAPL", strategy: "TWAP" });
+    expect(spy.mock.calls[0][2]).toBe("twap into aapl over the day");
+    expect(screen.queryByTestId("quick-trade-ai-order")).toBeNull();
     spy.mockRestore();
   });
 
@@ -293,9 +299,22 @@ describe("QuickTradeBar, LLM fallback", () => {
     const input = screen.getByTestId("quick-trade-input");
     fireEvent.change(input, { target: { value: "trim half my microsoft position" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    await screen.findByTestId("quick-trade-ai-order");
+    expect(spy).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
     expect(spy.mock.calls[0][1]).toMatchObject({ symbol: "MSFT", quantity: 50 });
     spy.mockRestore();
+  });
+
+  it("drops the AI order when the text changes", async () => {
+    setMutationResult({ result: { intent: { side: "SELL", symbol: "MSFT", quantity: 50 } } });
+    renderBar(makeStore());
+    const input = screen.getByTestId("quick-trade-input");
+    fireEvent.change(input, { target: { value: "trim half my microsoft position" } });
+    fireEvent.click(screen.getByTestId("quick-trade-ask-ai"));
+    await screen.findByTestId("quick-trade-ai-order");
+    fireEvent.change(input, { target: { value: "trim half my apple position" } });
+    expect(screen.queryByTestId("quick-trade-ai-order")).toBeNull();
   });
 
   it("rejects LLM response that fails schema validation", async () => {
