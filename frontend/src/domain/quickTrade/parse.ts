@@ -6,7 +6,7 @@ export const QuickTradeIntentSchema = z.object({
     .string()
     .min(1)
     .max(16)
-    .regex(/^[A-Z][A-Z0-9._-]*$/),
+    .regex(/^[A-Z][A-Z0-9._/-]*$/),
   quantity: z.number().int().positive().max(100_000_000).optional(),
   limitPrice: z.number().positive().max(1_000_000_000).optional(),
   strategy: z

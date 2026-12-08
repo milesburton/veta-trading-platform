@@ -1252,6 +1252,33 @@ describe("OrderTicket – URL prefill", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it("blocks an AI-filled order until the trader confirms it", () => {
+    const params = new URLSearchParams({
+      prefill: JSON.stringify({ side: "BUY", symbol: "AAPL", quantity: 100 }),
+      aiText: "get me a hundred apple",
+    });
+    window.history.replaceState({}, "", `/?${params}`);
+    renderTicket();
+
+    expect(screen.getByTestId("ai-order-notice")).toHaveTextContent("get me a hundred apple");
+    expect(screen.getByTestId("submit-order-btn")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("ai-order-confirm"));
+    expect(screen.getByTestId("submit-order-btn")).toBeEnabled();
+
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("leaves the quantity empty when the AI found none", () => {
+    const params = new URLSearchParams({
+      prefill: JSON.stringify({ side: "BUY", symbol: "AAPL" }),
+      aiText: "buy some apple",
+    });
+    window.history.replaceState({}, "", `/?${params}`);
+    renderTicket();
+    expect((screen.getByLabelText(/Quantity/i) as HTMLInputElement).value).toBe("");
+    window.history.replaceState({}, "", "/");
+  });
+
   it("ignores an unparseable ?prefill query parameter", () => {
     window.history.replaceState({}, "", "/?prefill=%7Bnot-json");
     renderTicket();

@@ -1,6 +1,6 @@
 {
-  "totalComponents": 230,
-  "totalEdges": 223,
+  "totalComponents": 231,
+  "totalEdges": 224,
   "nodes": [
     {
       "name": "App",
@@ -363,6 +363,12 @@
       "importedByCount": 0
     },
     {
+      "name": "AiOrderNotice",
+      "path": "components/OrderTicket/AiOrderNotice.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "AssetInfoBar",
       "path": "components/OrderTicket/AssetInfoBar.tsx",
       "importCount": 0,
@@ -401,7 +407,7 @@
     {
       "name": "OrderTicket",
       "path": "components/OrderTicket.tsx",
-      "importCount": 8,
+      "importCount": 9,
       "importedByCount": 1
     },
     {
