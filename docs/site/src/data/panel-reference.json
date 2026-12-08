@@ -1,7 +1,7 @@
 {
   "totalPanels": 58,
-  "rendered": 56,
-  "skipped": 2,
+  "rendered": 57,
+  "skipped": 1,
   "panels": [
     {
       "panelId": "market-ladder",
@@ -447,9 +447,9 @@
       "panelId": "market-calendar",
       "title": "Market Calendar (holidays)",
       "description": "Upcoming market holidays and early closes for every venue",
-      "rendered": false,
-      "notes": "not yet captured by walkthrough",
-      "screenshot": null
+      "rendered": true,
+      "notes": null,
+      "screenshot": "screenshots/panels/market-calendar.png"
     },
     {
       "panelId": "fix-sessions",

@@ -11,6 +11,7 @@ import "#veta/bootstrap";
  * HTTP surface (internal only): GET /health
  */
 import { algoIdentifiers } from "#veta/algo-registry";
+import { createExecIdGenerator } from "#veta/exec-id";
 import { CORS_HEADERS, corsOptions, json, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
@@ -24,7 +25,6 @@ import {
   computeFees,
   computeFill,
   computeImpactBps,
-  execId as makeExecId,
   IMPACT_PER_1000_DEFAULT,
   PARTICIPATION_CAP_DEFAULT,
   pickWeightedVenue,
@@ -90,7 +90,7 @@ const producer = await createProducer("ems").catch((err) => {
 
 type ChildOrder = OrderChild;
 
-let fillSeq = 1;
+const nextExecId = createExecIdGenerator("EX");
 
 const cancellations = createCancellationTracker();
 
@@ -208,7 +208,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
     liquidityFlag
   );
 
-  const execId = makeExecId(fillSeq++);
+  const execId = nextExecId();
 
   logger.info(
     `Fill ${execId}: ${child.side} ${filledQty}/${child.quantity} ${child.asset} ` +

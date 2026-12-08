@@ -1,4 +1,5 @@
 import "#veta/bootstrap";
+import { createExecIdGenerator } from "#veta/exec-id";
 /**
  * Dark Pool ATS (Alternative Trading System).
  * See platform/dark-pool for midpoint matching, residual handling, and
@@ -47,14 +48,10 @@ interface RoutedOrder {
 }
 
 const orderBook = new Map<string, SymbolPool>();
-let darkExecSeq = 1;
+const nextExecId = createExecIdGenerator("DX");
 let totalMatchedToday = 0;
 let totalMatchedAllTime = 0;
 let todayDateUtc = new Date().toISOString().slice(0, 10);
-
-function nextExecId(): string {
-  return `DX${String(darkExecSeq++).padStart(8, "0")}`;
-}
 
 function getOrCreatePool(asset: string): SymbolPool {
   let pool = orderBook.get(asset);
