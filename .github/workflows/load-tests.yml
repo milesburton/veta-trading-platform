@@ -107,6 +107,8 @@ jobs:
           echo "ran=true" >> "$GITHUB_OUTPUT"
           # k6 exits non-zero on a breached threshold. Later steps report it.
           set +e
+          vmstat -n 10 > /tmp/vmstat.txt &
+          SAMPLER=$!
           docker run --rm --network "$NETWORK" --user "$(id -u):$(id -g)" \
             -e BASE_URL -e K6_TOKEN -e ORDER_COUNT -e RUN_LABEL \
             -v "$PWD/k6:/scripts:ro" \
@@ -115,6 +117,12 @@ jobs:
             "--summary-trend-stats=p(50),p(95),p(99),avg,max,min,med" \
             "/scripts/$K6_SCRIPT"
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          kill "$SAMPLER"
+          {
+            echo "### Runner during k6"
+            echo "$(nproc) cores, $(free -h | awk '/^Mem:/ { print $2 " memory, " $7 " available after the run" }')"
+            awk 'NR > 3 { n++; idle += $15; run += $1; swap += $7 + $8 } END { if (n) printf "CPU busy %.0f%%, %.1f runnable processes on average, swap traffic %d\n", 100 - idle / n, run / n, swap }' /tmp/vmstat.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Check that orders filled
         id: fills
