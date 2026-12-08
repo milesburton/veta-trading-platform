@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.119.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.0...veta-trading-platform-v1.119.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ems:** stop reusing execution IDs after a restart ([#1320](https://github.com/milesburton/veta-trading-platform/issues/1320)) ([a08da37](https://github.com/milesburton/veta-trading-platform/commit/a08da378e8a7f5a56aaea03075877b0108dd2fe6))
+
 ## [1.119.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.118.2...veta-trading-platform-v1.119.0) (2026-12-07)
 
 
