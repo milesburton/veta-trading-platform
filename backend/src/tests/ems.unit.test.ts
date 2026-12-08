@@ -6,7 +6,6 @@ import {
   computeFill,
   computeImpact,
   computeUnfilledImpactBps,
-  execId,
   FINRA_TAF_PER_SHARE,
   PARTICIPATION_CAP_DEFAULT as PARTICIPATION_CAP,
   pickWeightedVenue,
@@ -179,20 +178,4 @@ test("[ems/venue] XNAS selected more often than MEMX (30 vs 4 weight)", () => {
 test("[ems/venue] deterministic at boundary: rand=0 selects first venue after weight depletion", () => {
   const v = pickWeightedVenue(0);
   assertEquals(v, "XNAS");
-});
-
-// ── exec ID sequencing ────────────────────────────────────────────────────────
-
-test("[ems/execId] format is EX followed by 8 zero-padded digits", () => {
-  assertEquals(execId(1), "EX00000001");
-  assertEquals(execId(99_999_999), "EX99999999");
-});
-
-test("[ems/execId] sequential IDs are unique and increasing", () => {
-  const ids = [1, 2, 3, 100, 999].map(execId);
-  const unique = new Set(ids);
-  assertEquals(unique.size, ids.length);
-  for (let i = 1; i < ids.length; i++) {
-    assert(ids[i] > ids[i - 1], `${ids[i]} should sort after ${ids[i - 1]}`);
-  }
 });

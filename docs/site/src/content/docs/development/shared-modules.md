@@ -28,6 +28,7 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/trading-calendar` | `lib/trading-calendar.ts` | `resolveSession()`, `isAuction()`, `TradingCalendar` |
 | `#veta/market-calendars` | `lib/market-calendars.ts` | Per-venue calendars such as `US_EQUITY_CALENDAR` |
 | `#veta/grid-query` | `lib/grid-query.ts` | `applyExprGroup()`, `applySort()` |
+| `#veta/exec-id` | `lib/exec-id.ts` | `createExecIdGenerator()`, execution IDs that stay unique across restarts |
 | `#veta/settlement` | `lib/settlement.ts` | `settlementDate()`, `Desk` type |
 | `#veta/time-scale` | `lib/time-scale.ts` | Time conversion utilities |
 | `#veta/test` | `test-support/test.ts` | `test()`, a Vitest wrapper that accepts a name and function or an options object and provides `t.step()` |

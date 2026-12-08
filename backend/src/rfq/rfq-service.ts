@@ -1,4 +1,5 @@
 import "#veta/bootstrap";
+import { createExecIdGenerator } from "#veta/exec-id";
 /**
  * Fixed Income RFQ (Request for Quote) Service.
  * See platform/post-trade-rfq for the dealer-driven workflow details.
@@ -203,13 +204,10 @@ interface RfqRecord {
 
 const rfqStore = new Map<string, RfqRecord>();
 let rfqSeq = 1;
-let execSeq = 1;
+const nextExecId = createExecIdGenerator("FI");
 
 function nextRfqId(): string {
   return `RFQ${String(rfqSeq++).padStart(8, "0")}`;
-}
-function nextExecId(): string {
-  return `FI${String(execSeq++).padStart(8, "0")}`;
 }
 
 const producer = await createProducer("rfq-service").catch((err) => {

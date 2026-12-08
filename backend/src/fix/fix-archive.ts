@@ -75,7 +75,8 @@ async function flushWriteQueue() {
            avg_px     = EXCLUDED.avg_px,
            last_qty   = EXCLUDED.last_qty,
            last_px    = EXCLUDED.last_px,
-           ts         = EXCLUDED.ts`,
+           ts         = EXCLUDED.ts
+         WHERE fix_archive.executions.cl_ord_id = EXCLUDED.cl_ord_id`,
         row
       );
     }

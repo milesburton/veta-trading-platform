@@ -269,6 +269,14 @@ send the same flat shape, including a nullable `account` field (migration
 `0024_fix_archive_account.sql`) carrying through a NewOrderSingle's `Account` tag when
 present.
 
+Execution IDs are the archive's primary key, so they must never repeat. EMS, the dark pool and the
+RFQ service include a per-run ID in each one (`EX-<run>-<sequence>`). If an ID does arrive again for
+a different child order, the archive keeps the original row.
+
+Older rows can hold one order's details with a later trade's price and quantity, because IDs used to
+restart from 1. Their `ts` no longer matches `transact_time`. The journal skips these rows when it
+recovers missing fills at startup.
+
 ## Known gaps and not-yet-implemented
 
 This is an honest list, not aspirational, each item below is confirmed absent from the

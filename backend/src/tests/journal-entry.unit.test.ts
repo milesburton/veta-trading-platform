@@ -269,6 +269,7 @@ test("[journal] reconciles missing executions with per-execution quantities", as
     lastPx: 10 + cumQty,
     leavesQty: 0,
     commission: 1,
+    transactTime: new Date(5).toISOString(),
     ts: 5,
   });
   fetchMock.mockResolvedValueOnce(

@@ -126,7 +126,3 @@ export function pickWeightedVenue(rand: number = Math.random()): VenueMIC {
   }
   return VENUES[0].mic;
 }
-
-export function execId(seq: number): string {
-  return `EX${String(seq).padStart(8, "0")}`;
-}
