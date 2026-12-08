@@ -468,6 +468,7 @@ services:
     environment:
       LLM_ENABLED: "false"
       LLM_WORKER_ENABLED: "false"
+      QUICK_TRADE_LLM_ENABLED: "true"
       DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must come from OpenBao}@postgres:5432/${POSTGRES_DB:-veta}
     labels:
       - "traefik.enable=false"
@@ -593,6 +594,7 @@ services:
     profiles: !reset []
     environment:
       GITHUB_TICKETING_TOKEN_FILE: /run/secrets/github_ticketing_token
+      QUICK_TRADE_LLM_ENABLED: "true"
     secrets:
       - github_ticketing_token
     labels:
