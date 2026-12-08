@@ -47,7 +47,7 @@ The two OTel dashboards depend on the `compose.observability.yml` overlay being 
 
 `lgtm-host-metrics` reads the server's CPU, memory and load, and the CPU and memory of every container, every 30 seconds. It keeps only the metrics the dashboard and alerts use, listed in `observability/host-metrics.alloy`. It runs apart from `lgtm-alloy` so that a fault in it cannot stop logs and traces.
 
-It mounts the server's filesystem and the Docker socket read-only, and publishes no ports.
+It mounts the server's filesystem and the Docker socket read-only, and publishes no ports. It also shares the server's process list (`pid: host`). Without that, LXC answers with the collector's own 512 MB limit instead of the server's memory.
 
 Prometheus keeps 90 days of data, up to 20 GB, and deletes the oldest first when it reaches either limit.
 

@@ -30,6 +30,8 @@ services:
     cgroup_parent: ${VETA_CGROUP_PARENT:-}
     image: grafana/alloy:v1.7.0
     container_name: lgtm-host-metrics
+    # Without this, lxcfs reports this container's memory limit as the server's.
+    pid: host
     command: run /etc/alloy/config.alloy --storage.path=/tmp/alloy --disable-reporting
     volumes:
       - ./host-metrics.alloy:/etc/alloy/config.alloy:ro
