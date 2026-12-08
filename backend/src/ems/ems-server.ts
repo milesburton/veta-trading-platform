@@ -17,7 +17,11 @@ import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { OrderCancelled, OrderChild } from "#veta/schemas/orders";
-import { OrderCancelledSchema, OrderChildSchema } from "#veta/schemas/orders";
+import {
+  ActiveOrderResponseSchema,
+  OrderCancelledSchema,
+  OrderChildSchema,
+} from "#veta/schemas/orders";
 import { type Desk, settlementDate } from "#veta/settlement";
 import { nowMicros } from "../lib/clock.ts";
 import { cancellationApplies, createCancellationTracker } from "./cancellation-tracker.ts";
@@ -28,6 +32,7 @@ import {
   IMPACT_PER_1000_DEFAULT,
   PARTICIPATION_CAP_DEFAULT,
   pickWeightedVenue,
+  reportedVenue,
   VALID_VENUES,
   type VenueMIC,
 } from "./fill-math.ts";
@@ -107,7 +112,7 @@ async function handleCancelled(cancelled: OrderCancelled): Promise<void> {
   }
 }
 
-async function parentOrderIsActive(child: ChildOrder): Promise<boolean> {
+async function activeParent(child: ChildOrder): Promise<{ desk?: Desk } | null> {
   try {
     const params = new URLSearchParams();
     params.set("orderId", child.parentOrderId);
@@ -120,15 +125,15 @@ async function parentOrderIsActive(child: ChildOrder): Promise<boolean> {
       logger.warn(
         `OMS active-order gate check failed with status ${res.status} for ${child.childId}`
       );
-      return false;
+      return null;
     }
-    const body = (await res.json()) as { active?: boolean };
-    return body.active === true;
+    const body = ActiveOrderResponseSchema.parse(await res.json());
+    return body.active ? { desk: body.desk } : null;
   } catch (err) {
     logger.warn(`OMS active-order gate check failed for ${child.childId}`, {
       err,
     });
-    return false;
+    return null;
   }
 }
 
@@ -143,12 +148,14 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
       `Ignored cancellation of ${child.parentOrderId} issued by ${cancellation.issuedBy ?? "unknown"}: not the owner`
     );
   }
-  if (!(await parentOrderIsActive(child))) {
+  const parent = await activeParent(child);
+  if (!parent) {
     logger.info(
       `Suppressed child ${child.childId}: parent ${child.parentOrderId} is not active in OMS`
     );
     return;
   }
+  const desk = child.desk ?? parent.desk ?? deskFromOrder(child);
   const tick = marketClient.getLatest();
   const midPrice = tick.prices[child.asset];
 
@@ -175,7 +182,8 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
     candidates: directedVenue ? [directedVenue] : ALL_VENUES,
     now: Date.now(),
   });
-  const venue = route?.venue ?? directedVenue ?? pickWeightedVenue();
+  const executionVenue = route?.venue ?? directedVenue ?? pickWeightedVenue();
+  const venue = reportedVenue(desk, executionVenue);
 
   let filledQty: number;
   let remainingQty: number;
@@ -189,23 +197,24 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
     impactBps = route.match.impactBps + route.match.unfilledImpactBps;
   } else {
     const tickVolume = tick.volumes[child.asset] ?? 1_000;
-    const fallback = computeFill(child.quantity, tickVolume, venue, PARTICIPATION_CAP);
+    const fallback = computeFill(child.quantity, tickVolume, executionVenue, PARTICIPATION_CAP);
     filledQty = fallback.filledQty;
     remainingQty = fallback.remainingQty;
-    impactBps = computeImpactBps(filledQty, venue, IMPACT_PER_1000);
+    impactBps = computeImpactBps(filledQty, executionVenue, IMPACT_PER_1000);
     const impactFactor = child.side === "BUY" ? 1 + impactBps / 10_000 : 1 - impactBps / 10_000;
     avgFillPrice = child.effectivePrice ?? midPrice * impactFactor;
   }
   avgFillPrice = parseFloat(avgFillPrice.toFixed(4));
 
   const counterparty = pickCounterparty();
-  const liquidityFlag = pickLiquidityFlag(venue);
-  const sd = settlementDate(deskFromOrder(child));
+  const liquidityFlag = pickLiquidityFlag(executionVenue);
+  const sd = settlementDate(desk);
   const { commissionUSD, secFeeUSD, finraTafUSD, totalFeeUSD } = computeFees(
     filledQty,
     avgFillPrice,
     child.side,
-    liquidityFlag
+    liquidityFlag,
+    desk
   );
 
   const execId = nextExecId();
@@ -239,7 +248,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
       finraTafUSD,
       totalFeeUSD,
       settlementDate: sd,
-      desk: child.desk ?? deskFromOrder(child),
+      desk,
       marketType: child.marketType ?? "lit",
       ...algoIdentifiers(child.algo),
       ts: Date.now(),

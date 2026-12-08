@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   handlers: {} as Record<string, TopicHandler>,
   sent: [] as Array<{ topic: string; payload: Record<string, unknown> }>,
   omsActiveByOrderId: {} as Record<string, boolean>,
+  omsDesk: undefined as string | undefined,
   gateRequests: [] as string[],
   gateFails: false,
 }));
@@ -21,8 +22,8 @@ vi.mock("#veta/market-client", () => ({
   createMarketSimClient: () => ({
     start: () => {},
     getLatest: () => ({
-      prices: { AAPL: 190 },
-      volumes: { AAPL: 50_000 },
+      prices: { AAPL: 190, "EUR/USD": 1.0864 },
+      volumes: { AAPL: 50_000, "EUR/USD": 50_000 },
       venueBooks: undefined,
     }),
   }),
@@ -54,7 +55,9 @@ function gateFetch(input: string | URL): Promise<Response> {
   if (url.pathname === "/orders/active") {
     const orderId = url.searchParams.get("orderId") ?? "";
     const active = h.omsActiveByOrderId[orderId] ?? false;
-    return Promise.resolve(new Response(JSON.stringify({ active }), { status: 200 }));
+    return Promise.resolve(
+      new Response(JSON.stringify({ active, desk: h.omsDesk }), { status: 200 })
+    );
   }
   return Promise.resolve(new Response("{}", { status: 404 }));
 }
@@ -64,6 +67,7 @@ async function load() {
   h.handlers = {};
   h.sent = [];
   h.omsActiveByOrderId = {};
+  h.omsDesk = undefined;
   h.gateRequests = [];
   h.gateFails = false;
   await import("../ems/ems-server.ts");
@@ -134,4 +138,15 @@ test("[ems] fails closed when the OMS active-order gate is unavailable", async (
   await h.handlers["orders.child"](child({ childId: "c-3", parentOrderId: "oms-3" }));
   assertEquals(topics().includes("orders.filled"), false);
   assertEquals(topics().includes("fix.execution"), false);
+});
+
+test("[ems] records FX fills under the parent order's desk and venue without share-trading fees", async () => {
+  h.omsActiveByOrderId["oms-fx"] = true;
+  h.omsDesk = "fx";
+  await h.handlers["orders.child"](
+    child({ parentOrderId: "oms-fx", asset: "EUR/USD", side: "SELL", limitPrice: 1.08 })
+  );
+  const fill = h.sent.find((s) => s.topic === "orders.filled")?.payload;
+  assertEquals([fill?.desk, fill?.venue, fill?.secFeeUSD, fill?.finraTafUSD], ["fx", "EBS", 0, 0]);
+  assertEquals(h.sent.find((s) => s.topic === "fix.execution")?.payload.venue, "EBS");
 });
