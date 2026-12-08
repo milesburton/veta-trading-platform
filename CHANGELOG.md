@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.120.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.3...veta-trading-platform-v1.120.0) (2026-12-08)
+
+
+### Features
+
+* **observability:** keep CPU and memory history for the server and containers ([#1329](https://github.com/milesburton/veta-trading-platform/issues/1329)) ([d170577](https://github.com/milesburton/veta-trading-platform/commit/d17057705da4befe510fdb56172c1681e4c50da6))
+
 ## [1.119.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.2...veta-trading-platform-v1.119.3) (2026-12-08)
 
 
