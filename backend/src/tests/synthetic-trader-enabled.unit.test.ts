@@ -179,6 +179,13 @@ test("[synthetic-trader] the daily notional cap accumulates and resets the next 
   assertEquals(h.submitted.length, 2);
 });
 
+test("[synthetic-trader] the daily notional cap can be raised", async () => {
+  await load({ ...ENABLED, SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP: "900000" });
+  h.decide.mockReturnValue({ kind: "order", order: { ...ORDER, quantity: 3_000 } });
+  await vi.advanceTimersByTimeAsync(4_000);
+  assertEquals(h.submitted.length, 3);
+});
+
 test("[synthetic-trader] refreshes prices and keeps the last good ones on bad payloads", async () => {
   await load(ENABLED);
   const priceNow = async () => {
