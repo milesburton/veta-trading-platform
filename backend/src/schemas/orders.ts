@@ -133,6 +133,11 @@ export const OrderChildSchema = z.object({
 });
 export type OrderChild = z.infer<typeof OrderChildSchema>;
 
+export const ActiveOrderResponseSchema = z.object({
+  active: z.boolean(),
+  desk: DeskSchema.optional(),
+});
+
 export const FillEventSchema = z.object({
   tsMicros: z.number().int().positive().optional(),
   execId: z.string().min(1).optional(),

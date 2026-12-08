@@ -241,18 +241,18 @@ const killConsumer = await createConsumer("oms-kill-orders", [
 
 const activeOrders = new Map<string, ActiveOrder>();
 
-function isActiveOrder(
+function findActiveOrder(
   orderId: string | null,
   clientOrderId: string | null,
   userId: string | null
-): boolean {
+): ActiveOrder | undefined {
   for (const order of activeOrders.values()) {
     if (orderId !== null && order.orderId !== orderId) continue;
     if (clientOrderId !== null && order.clientOrderId !== clientOrderId) continue;
     if (userId !== null && order.userId !== userId) continue;
-    return true;
+    return order;
   }
-  return false;
+  return undefined;
 }
 
 consumer?.onMessage(async (_topic, raw) => {
@@ -775,7 +775,8 @@ serveFetch({ port: PORT }, (req) => {
     if (orderId === null && clientOrderId === null) {
       return json({ error: "orderId or clientOrderId is required" }, 400);
     }
-    return json({ active: isActiveOrder(orderId, clientOrderId, userId) });
+    const order = findActiveOrder(orderId, clientOrderId, userId);
+    return json(order ? { active: true, desk: order.desk } : { active: false });
   }
   if (url.pathname === "/health" && req.method === "GET") {
     return json({

@@ -159,10 +159,11 @@ test("[oms] /orders/active reports whether an order is still active", async () =
     await (
       await call(`/orders/active?orderId=${encodeURIComponent(orderId)}&userId=trader-1`)
     ).json(),
-    { active: true }
+    { active: true, desk: "equity" }
   );
   assertEquals(await (await call("/orders/active?clientOrderId=active-1&userId=trader-1")).json(), {
     active: true,
+    desk: "equity",
   });
   assertEquals(
     await (await call("/orders/active?clientOrderId=active-1&userId=someone-else")).json(),

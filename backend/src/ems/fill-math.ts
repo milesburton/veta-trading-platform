@@ -1,3 +1,5 @@
+import type { Desk } from "#veta/primitives";
+
 export const VENUES = [
   { mic: "XNAS", weight: 30 },
   { mic: "XNYS", weight: 25 },
@@ -7,6 +9,12 @@ export const VENUES = [
   { mic: "IEX", weight: 6 },
   { mic: "MEMX", weight: 4 },
 ] as const;
+
+const DESK_VENUES: Partial<Record<Desk, string>> = { fx: "EBS", commodities: "XCME" };
+
+export function reportedVenue(desk: Desk, executionVenue: VenueMIC): string {
+  return DESK_VENUES[desk] ?? executionVenue;
+}
 
 export type VenueMIC = (typeof VENUES)[number]["mic"];
 
@@ -97,7 +105,8 @@ export function computeFees(
   filledQty: number,
   avgFillPrice: number,
   side: "BUY" | "SELL",
-  liquidityFlag: "MAKER" | "TAKER" | "CROSS"
+  liquidityFlag: "MAKER" | "TAKER" | "CROSS",
+  desk: Desk = "equity"
 ): {
   commissionUSD: number;
   secFeeUSD: number;
@@ -108,11 +117,11 @@ export function computeFees(
     liquidityFlag === "MAKER" ? MAKER_REBATE_PER_SHARE : COMMISSION_PER_SHARE;
   const commissionUSD = parseFloat((filledQty * commissionPerShare).toFixed(2));
   const notional = filledQty * avgFillPrice;
-  const secFeeUSD = side === "SELL" ? parseFloat((notional * SEC_FEE_RATE).toFixed(4)) : 0;
-  const finraTafUSD =
-    side === "SELL"
-      ? parseFloat(Math.min(filledQty * FINRA_TAF_PER_SHARE, FINRA_TAF_CAP_USD).toFixed(4))
-      : 0;
+  const paysEquityFees = side === "SELL" && !(desk in DESK_VENUES);
+  const secFeeUSD = paysEquityFees ? parseFloat((notional * SEC_FEE_RATE).toFixed(4)) : 0;
+  const finraTafUSD = paysEquityFees
+    ? parseFloat(Math.min(filledQty * FINRA_TAF_PER_SHARE, FINRA_TAF_CAP_USD).toFixed(4))
+    : 0;
   const totalFeeUSD = parseFloat((commissionUSD + secFeeUSD + finraTafUSD).toFixed(4));
   return { commissionUSD, secFeeUSD, finraTafUSD, totalFeeUSD };
 }
