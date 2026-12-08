@@ -1,25 +1,24 @@
 import { DEFAULT_TIMEOUT_MS } from "./parse-ticket-provider.ts";
+import { asksForBothSides, withoutTimeInForce, withStatedTerms } from "./parse-ticket-rules.ts";
 import { ParseTicketRequestSchema, QuickTradeIntentSchema } from "./parse-ticket-schema.ts";
 import type { ILlmProvider } from "./providers/interface.ts";
 
-const PARSE_TICKET_SYSTEM_PROMPT = `You convert short trading instructions into JSON. Respond with a single JSON object and nothing else, no prose, no markdown fences.
+const PARSE_TICKET_SYSTEM_PROMPT = `You convert a trading instruction into one JSON order. Reply with JSON only.
 
-Schema:
-{
-  "side": "BUY" | "SELL",
-  "symbol": "<uppercase ticker, must be in allowed list when provided>",
-  "quantity": <positive integer>,        // optional
-  "limitPrice": <positive number>,        // optional
-  "strategy": "LIMIT" | "TWAP" | "POV" | "VWAP" | "ICEBERG" | "SNIPER" | "ARRIVAL_PRICE" | "IS" | "MOMENTUM",  // optional
-  "tif": "DAY" | "IOC" | "GTC" | "FOK",   // optional
-  "twapDurationMinutes": <positive number>,  // optional, only when strategy is TWAP
-  "povRatePercent": <0-100>,                 // optional, only when strategy is POV
-  "icebergVisibleQty": <positive integer>    // optional, only when strategy is ICEBERG
-}
+Fields:
+side: "BUY" or "SELL" (required)
+symbol: the uppercase US ticker, or a currency pair such as EUR/USD (required). Turn company names into tickers: apple is AAPL, microsoft is MSFT, google is GOOGL.
+quantity: whole number. "2k" is 2000, "five hundred" is 500.
+limitPrice: number, only when a price is given.
+strategy: LIMIT, TWAP, POV, VWAP, ICEBERG, SNIPER, ARRIVAL_PRICE, IS or MOMENTUM. Spread over a time is TWAP. A percentage of volume is POV.
+twapDurationMinutes: number, only with TWAP.
+povRatePercent: number, only with POV.
+icebergVisibleQty: number, only with ICEBERG.
 
-If the instruction cannot be expressed as a single order, respond with {"error": "unparseable"} and nothing else.
-If the symbol is not in the allowed list (when provided), respond with {"error": "unknown symbol"}.
-Never invent fields beyond the schema. Never include explanations.`;
+Leave out any field the instruction does not mention. If it is not a single order, reply {"error":"unparseable"}.
+
+Example: "work 2k msft at 15% of volume"
+{"side":"BUY","symbol":"MSFT","quantity":2000,"strategy":"POV","povRatePercent":15}`;
 
 function stripControlChars(raw: string): string {
   let out = "";
@@ -30,13 +29,8 @@ function stripControlChars(raw: string): string {
   return out;
 }
 
-function buildUserPrompt(input: string, symbols: readonly string[] | undefined): string {
-  const safeInput = stripControlChars(input).slice(0, 200);
-  if (symbols && symbols.length > 0) {
-    const sample = symbols.slice(0, 200).join(", ");
-    return `Allowed symbols (subset): ${sample}\n\nInstruction: ${safeInput}`;
-  }
-  return `Instruction: ${safeInput}`;
+function buildUserPrompt(input: string): string {
+  return `Instruction: ${withoutTimeInForce(stripControlChars(input).slice(0, 200))}`;
 }
 
 function stripFences(s: string): string {
@@ -95,12 +89,16 @@ export async function handleParseTicket(req: Request, deps: ParseTicketDeps): Pr
     return jsonResponse({ error: "validation_failed", issues: parsed.error.issues }, 400);
   }
 
+  if (asksForBothSides(parsed.data.input)) {
+    return jsonResponse({ error: "unparseable" }, 422);
+  }
+
   const available = await deps.provider.isAvailable();
   if (!available) {
     return jsonResponse({ error: "llm_unavailable" }, 503);
   }
 
-  const userPrompt = buildUserPrompt(parsed.data.input, parsed.data.symbols);
+  const userPrompt = buildUserPrompt(parsed.data.input);
 
   let responseText: string;
   try {
@@ -135,7 +133,7 @@ export async function handleParseTicket(req: Request, deps: ParseTicketDeps): Pr
     return jsonResponse({ error: (obj as { error: string }).error }, 422);
   }
 
-  const intent = QuickTradeIntentSchema.safeParse(obj);
+  const intent = QuickTradeIntentSchema.safeParse(withStatedTerms(obj, parsed.data.input));
   if (!intent.success) {
     return jsonResponse({ error: "schema_mismatch", issues: intent.error.issues }, 422);
   }

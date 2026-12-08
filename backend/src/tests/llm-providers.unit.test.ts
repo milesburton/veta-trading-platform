@@ -63,6 +63,25 @@ test("[ollama] generate posts the prompt to /api/generate and maps token counts"
   }
 });
 
+test("[ollama] generate sends JSON mode, the reply limit and the thread count", async () => {
+  const stub = stubFetch(() => new Response(JSON.stringify({ response: "{}" }), { status: 200 }));
+  process.env.LLM_OLLAMA_NUM_THREADS = "4";
+  try {
+    await createOllamaProvider("m", "http://o", { json: true, maxTokens: 120 }).generate("p", "s");
+    assertEquals(stub.captured[0].body, {
+      model: "m",
+      prompt: "p",
+      system: "s",
+      stream: false,
+      format: "json",
+      options: { num_thread: 4, num_predict: 120, temperature: 0 },
+    });
+  } finally {
+    delete process.env.LLM_OLLAMA_NUM_THREADS;
+    stub.restore();
+  }
+});
+
 test("[ollama] generate defaults missing token counts to zero", async () => {
   const stub = stubFetch(() => new Response(JSON.stringify({ response: "x" }), { status: 200 }));
   try {

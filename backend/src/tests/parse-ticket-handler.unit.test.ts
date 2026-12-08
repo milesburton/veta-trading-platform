@@ -228,3 +228,39 @@ test("handleParseTicket, a throwing provider yields 503 llm_generate_failed", as
   assertEquals(res.status, 503);
   assertEquals((await res.json()).error, "llm_generate_failed");
 });
+
+test("handleParseTicket, accepts the full asset list including currency pairs", async () => {
+  let prompt = "";
+  const symbols = ["EUR/USD", ...Array.from({ length: 2_500 }, (_, i) => `SYM${i}`)];
+  const res = await handle(jsonRequest({ input: "buy 50000 euro dollar at 1.085", symbols }), {
+    provider: makeProvider({
+      generate: (p) => {
+        prompt = p;
+        return Promise.resolve({
+          text: '{"side":"BUY","symbol":"EUR/USD","quantity":50000,"limitPrice":1.085}',
+          promptTokens: 0,
+          completionTokens: 0,
+          latencyMs: 1,
+          rawResponse: "",
+        });
+      },
+    }),
+  });
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).intent.symbol, "EUR/USD");
+  assertEquals(prompt, "Instruction: buy 50000 euro dollar at 1.085");
+});
+
+test("handleParseTicket, refuses a buy and a sell together without asking the model", async () => {
+  let asked = false;
+  const res = await handle(jsonRequest({ input: "buy some apple and sell some tesla" }), {
+    provider: makeProvider({
+      generate: () => {
+        asked = true;
+        return Promise.reject(new Error("should not be called"));
+      },
+    }),
+  });
+  assertEquals(res.status, 422);
+  assertEquals(asked, false);
+});

@@ -3,8 +3,8 @@ import { z } from "zod";
 export const ParseTicketRequestSchema = z.object({
   input: z.string().min(1).max(200),
   symbols: z
-    .array(z.string().regex(/^[A-Z][A-Z0-9._-]{0,15}$/))
-    .max(2000)
+    .array(z.string().min(1).max(32))
+    .max(10_000)
     .optional(),
 });
 
@@ -16,7 +16,7 @@ export const QuickTradeIntentSchema = z.object({
     .string()
     .min(1)
     .max(16)
-    .regex(/^[A-Z][A-Z0-9._-]*$/),
+    .regex(/^[A-Z][A-Z0-9._/-]*$/),
   quantity: z.number().int().positive().max(100_000_000).optional(),
   limitPrice: z.number().positive().max(1_000_000_000).optional(),
   strategy: z

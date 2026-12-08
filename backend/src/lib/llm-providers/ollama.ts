@@ -6,7 +6,25 @@ interface OllamaGenerateResponse {
   eval_count?: number;
 }
 
-export function createOllamaProvider(modelId: string, baseUrl: string): ILlmProvider {
+export interface OllamaOptions {
+  json?: boolean;
+  maxTokens?: number;
+  timeoutMs?: number;
+}
+
+function modelOptions(maxTokens: number | undefined): Record<string, number> {
+  const threads = Number(process.env.LLM_OLLAMA_NUM_THREADS) || undefined;
+  return {
+    ...(threads ? { num_thread: threads } : {}),
+    ...(maxTokens ? { num_predict: maxTokens } : {}),
+  };
+}
+
+export function createOllamaProvider(
+  modelId: string,
+  baseUrl: string,
+  { json = false, maxTokens, timeoutMs = 120_000 }: OllamaOptions = {}
+): ILlmProvider {
   const base = baseUrl.replace(/\/$/, "");
 
   return {
@@ -15,6 +33,7 @@ export function createOllamaProvider(modelId: string, baseUrl: string): ILlmProv
 
     async generate(prompt: string, systemPrompt: string): Promise<LlmProviderResponse> {
       const start = Date.now();
+      const options = { ...modelOptions(maxTokens), ...(json ? { temperature: 0 } : {}) };
       const res = await fetch(`${base}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -23,8 +42,10 @@ export function createOllamaProvider(modelId: string, baseUrl: string): ILlmProv
           prompt,
           system: systemPrompt,
           stream: false,
+          ...(json ? { format: "json" } : {}),
+          ...(Object.keys(options).length > 0 ? { options } : {}),
         }),
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
         const msg = await res.text();

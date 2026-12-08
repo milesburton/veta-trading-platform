@@ -71,6 +71,7 @@ The cap is a compile-time constant. Tune in [`backend/src/llm-advisory/orchestra
 | `QUICK_TRADE_LLM_PROVIDERS` | orchestrator | `ollama` | Ordered provider chain for quick-trade parsing (`ollama`, `anthropic`); independent of `LLM_ENABLED`. Add `anthropic` first only once `ANTHROPIC_API_KEY` is provisioned |
 | `QUICK_TRADE_ANTHROPIC_MODEL_ID` | orchestrator | `claude-haiku-5-5` | Model used for quick-trade parsing when Anthropic is in the chain |
 | `QUICK_TRADE_TIMEOUT_MS` | orchestrator | `45000` | Time allowed for the whole provider chain before the route answers `504`. Capped at `55000` so it stays inside the gateway's 60 second proxy limit for this route |
+| `LLM_OLLAMA_NUM_THREADS` | orchestrator, worker, discord-bot | `4` in compose | Threads Ollama uses. Keep it equal to the `ollama` container's `cpus` limit, and the same on every service, or the model reloads between callers |
 | `QUICK_TRADE_OLLAMA_MODEL_ID` | orchestrator | `LLM_MODEL_ID`, else `qwen2.5:3b` | Ollama model used for quick-trade parsing |
 | `ANTHROPIC_API_KEY` | orchestrator | unset | Anthropic credential, injected from the vault and never committed |
 
@@ -79,6 +80,16 @@ Runtime policy is also stored in postgres (`llm_advisory.runtime_config`) and ov
 ## Quick-trade parsing
 
 The orchestrator serves `POST /parse-ticket`, reached through the gateway as `/api/llm-advisory/parse-ticket`. It turns free text from the quick trade bar into an order intent that pre-fills the ticket. It does not use the job queue, the worker, or the advisory switches, so it works when `LLM_ENABLED` is false, but it is off unless `QUICK_TRADE_LLM_ENABLED=true`. The gateway reports the switch at `GET /api/gateway/features` so the bar can hide Ask AI and show shorthand-only guidance when it is off. Providers are tried in the order set by `QUICK_TRADE_LLM_PROVIDERS`. See [ADR 0014](../decisions/0014-quick-trade-parsing-in-llm-advisory/).
+
+The model only works out the side, symbol, size, price and strategy. The code sets the rest, because the 3B model guesses:
+
+- **Time in force** comes from words in the text, such as "good till cancelled". If none are there, it is left out. The phrase is removed before the text goes to the model.
+- **Quantity** is dropped when the text has no number in it.
+- **A buy and a sell in one instruction** is refused without asking the model.
+
+The symbol is checked against the full asset list afterwards. The list is not sent to the model, because reading it made the first request too slow.
+
+Ollama starts one thread per host core unless told otherwise. On the 16-core host with a 4-core limit, that cut output to about 0.2 tokens a second. With 4 threads it is about 3.5.
 
 | Status | Error | Meaning |
 | --- | --- | --- |
