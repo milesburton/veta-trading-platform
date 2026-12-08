@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.119.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.2...veta-trading-platform-v1.119.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **risk:** count algo fills against the trader who placed the order ([#1324](https://github.com/milesburton/veta-trading-platform/issues/1324)) ([eea6afb](https://github.com/milesburton/veta-trading-platform/commit/eea6afbd7b207788df4d773e84101c944a4999e4))
+
 ## [1.119.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.1...veta-trading-platform-v1.119.2) (2026-12-08)
 
 
