@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.119.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.1...veta-trading-platform-v1.119.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ems:** record FX and commodity fills under the right desk and venue ([#1323](https://github.com/milesburton/veta-trading-platform/issues/1323)) ([c4e699a](https://github.com/milesburton/veta-trading-platform/commit/c4e699aa6173d65e4e646a59e208c6d81411f5c2))
+* **synthetic-trader:** keep four decimals on FX limit prices ([#1321](https://github.com/milesburton/veta-trading-platform/issues/1321)) ([98866e1](https://github.com/milesburton/veta-trading-platform/commit/98866e1a15facaad3b6a2c6838941a08ce7f3bb0))
+
 ## [1.119.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.0...veta-trading-platform-v1.119.1) (2026-12-08)
 
 
