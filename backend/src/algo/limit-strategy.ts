@@ -74,6 +74,7 @@ await createTypedConsumer("limit-algo-routed", [
       const pending: PendingLimit = {
         orderId: order.orderId,
         clientOrderId: order.clientOrderId,
+        userId: order.userId,
         asset: order.asset,
         side: order.side,
         quantity: order.quantity,
@@ -115,6 +116,7 @@ async function sendTriggeredChild(order: PendingLimit, marketPrice: number): Pro
       childId,
       parentOrderId: order.orderId,
       clientOrderId: order.clientOrderId,
+      userId: order.userId,
       algo: "LIMIT",
       asset: order.asset,
       side: order.side,

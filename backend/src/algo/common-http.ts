@@ -73,6 +73,7 @@ export function serveAlgoHealth(
 interface ExpirableOrder {
   orderId: string;
   clientOrderId?: string;
+  userId?: string;
   expiresAt: number;
   filledQty: number;
   costBasis: number;
@@ -95,6 +96,7 @@ export function startExpirySweep<T extends ExpirableOrder>(
           ?.send("orders.expired", {
             orderId: order.orderId,
             clientOrderId: order.clientOrderId,
+            userId: order.userId,
             algo,
             filledQty: order.filledQty,
             avgFillPrice: order.filledQty > 0 ? avgFill : 0,
@@ -123,6 +125,7 @@ export function startExpirySweepIndexed<T extends Omit<ExpirableOrder, never>>(
           ?.send("orders.expired", {
             orderId: order.orderId,
             clientOrderId: order.clientOrderId,
+            userId: order.userId,
             algo,
             filledQty: order.filledQty,
             avgFillPrice: order.filledQty > 0 ? avgFill : 0,

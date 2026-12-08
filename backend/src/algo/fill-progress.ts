@@ -26,6 +26,7 @@ export interface SliceBudget {
 export interface TrackedOrder {
   readonly orderId: string;
   readonly clientOrderId?: string;
+  readonly userId?: string;
   readonly asset: string;
   readonly side: "BUY" | "SELL";
   readonly quantity: number;
@@ -115,6 +116,7 @@ export function expiredEvent(
   return {
     orderId: order.orderId,
     clientOrderId: order.clientOrderId,
+    userId: order.userId,
     algo,
     asset: order.asset,
     side: order.side,

@@ -52,6 +52,7 @@ function bestVenuePrice(
 interface ActiveSniper {
   orderId: string;
   clientOrderId?: string;
+  userId?: string;
   asset: string;
   side: "BUY" | "SELL";
   limitPrice: number;
@@ -92,6 +93,7 @@ await createTypedConsumer("sniper-algo-routed", [
       const sniper: ActiveSniper = {
         orderId: order.orderId,
         clientOrderId: order.clientOrderId,
+        userId: order.userId,
         asset: order.asset,
         side: order.side,
         limitPrice: order.limitPrice,
@@ -193,6 +195,7 @@ marketClient.onTick(async (tick) => {
         ?.send("orders.expired", {
           orderId: order.orderId,
           clientOrderId: order.clientOrderId,
+          userId: order.userId,
           algo: ALGO,
           filledQty: order.filledQty,
           avgFillPrice: order.filledQty > 0 ? avgFill : 0,
@@ -249,6 +252,7 @@ marketClient.onTick(async (tick) => {
           childId,
           parentOrderId: order.orderId,
           clientOrderId: order.clientOrderId,
+          userId: order.userId,
           algo: ALGO,
           asset: order.asset,
           side: order.side,

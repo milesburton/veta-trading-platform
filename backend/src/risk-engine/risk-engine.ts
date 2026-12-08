@@ -20,6 +20,7 @@ import {
   type WorkingOrder,
 } from "./checks.ts";
 import { createConfigStore } from "./config-store.ts";
+import { createOpenOrderTracker, type OrderEvent } from "./open-orders.ts";
 
 const PORT = Number(process.env.RISK_ENGINE_PORT) || 5_032;
 const VERSION = process.env.COMMIT_SHA || "dev";
@@ -77,6 +78,7 @@ let breakerProducer: MsgProducer | null = null;
 
 const activeOrderCounts: Map<string, number> = new Map();
 const workingOrders: WorkingOrder[] = [];
+const trackOpenOrder = createOpenOrderTracker(activeOrderCounts, workingOrders);
 const rateBuckets: Map<string, { tokens: number; lastRefill: number }> = new Map();
 const positions: Map<string, Map<string, Position>> = new Map();
 const recentOrders: RecentOrder[] = [];
@@ -161,45 +163,10 @@ function trackOrderCounts() {
   ])
     .then((consumer) => {
       consumer.onMessage((topic, raw) => {
-        const msg = raw as {
-          userId?: string;
-          clientOrderId?: string;
-          orderId?: string;
-          asset?: string;
-          symbol?: string;
-          side?: string;
-          filledQty?: number;
-          avgFillPrice?: number;
-          quantity?: number;
-        };
-        const userId = msg.userId;
-        if (!userId) return;
+        const msg = raw as OrderEvent & { avgFillPrice?: number };
+        const userId = trackOpenOrder(topic, msg);
         const symbol = msg.asset ?? msg.symbol;
-        const orderId = msg.orderId ?? msg.clientOrderId ?? "";
-
-        if (topic === "orders.submitted") {
-          activeOrderCounts.set(userId, (activeOrderCounts.get(userId) ?? 0) + 1);
-        } else if (
-          topic === "orders.filled" ||
-          topic === "orders.expired" ||
-          topic === "orders.rejected" ||
-          topic === "orders.cancelled"
-        ) {
-          const count = activeOrderCounts.get(userId) ?? 0;
-          if (count > 0) activeOrderCounts.set(userId, count - 1);
-
-          const idx = workingOrders.findIndex((o) => o.userId === userId && o.orderId === orderId);
-          if (idx >= 0) workingOrders.splice(idx, 1);
-        }
-
-        if (topic === "orders.routed" && symbol && msg.side) {
-          workingOrders.push({
-            userId,
-            symbol,
-            side: msg.side as "BUY" | "SELL",
-            orderId,
-          });
-        }
+        if (!userId) return;
 
         if (topic === "orders.filled" && symbol && msg.filledQty && msg.avgFillPrice) {
           updatePosition(

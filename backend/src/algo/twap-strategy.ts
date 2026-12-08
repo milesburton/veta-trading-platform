@@ -55,6 +55,7 @@ async function executeTWAP(order: RoutedOrder): Promise<void> {
   const tracked = {
     orderId: order.orderId,
     clientOrderId: order.clientOrderId,
+    userId: order.userId,
     asset: order.asset,
     side: order.side,
     quantity: order.quantity,
@@ -108,6 +109,7 @@ async function executeTWAP(order: RoutedOrder): Promise<void> {
         childId,
         parentOrderId: order.orderId,
         clientOrderId: order.clientOrderId,
+        userId: order.userId,
         algo: "TWAP",
         asset: order.asset,
         side: order.side,
