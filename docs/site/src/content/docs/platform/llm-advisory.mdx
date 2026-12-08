@@ -87,6 +87,13 @@ The model only works out the side, symbol, size, price and strategy. The code se
 - **Quantity** is dropped when the text has no number in it.
 - **A buy and a sell in one instruction** is refused without asking the model.
 
+The trader confirms twice before anything is sent:
+
+1. The bar shows the order with "AI may be wrong". Nothing opens until they choose **Check in ticket** or press Enter again.
+2. The ticket shows what they typed next to a warning. The submit button stays off until they tick "I have checked every field in this order".
+
+A quantity the model did not give is left empty in the ticket. Shorthand orders do not use the model and skip both steps.
+
 The symbol is checked against the full asset list afterwards. The list is not sent to the model, because reading it made the first request too slow.
 
 Ollama starts one thread per host core unless told otherwise. On the 16-core host with a 4-core limit, that cut output to about 0.2 tokens a second. With 4 threads it is about 3.5.

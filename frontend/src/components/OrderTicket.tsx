@@ -19,6 +19,7 @@ import { formatPrice } from "@veta/frontend/utils/formatPrice.ts";
 import { useEffect, useRef } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { AssetSelector } from "./AssetSelector";
+import { AiOrderNotice } from "./OrderTicket/AiOrderNotice";
 import { AssetInfoBar } from "./OrderTicket/AssetInfoBar";
 import { buildAlgoParams } from "./OrderTicket/buildAlgoParams";
 import { buildTrade } from "./OrderTicket/buildTrade";
@@ -48,6 +49,8 @@ export function OrderTicket() {
   const assetSearch = useSignal("AAPL");
   const quantity = useSignal("100");
   const submitting = useSignal(false);
+  const aiText = useSignal<string | null>(null);
+  const aiConfirmed = useSignal(false);
   const feedback = useSignal<{ ok: boolean; msg: string } | null>(null);
 
   const limitPrice = useSignal("");
@@ -109,15 +112,19 @@ export function OrderTicket() {
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- one-shot mount-time prefill from URL
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const raw = new URLSearchParams(globalThis.location.search).get("prefill");
+    const search = new URLSearchParams(globalThis.location.search);
+    const raw = search.get("prefill");
     if (!raw) return;
     try {
       const intent = QuickTradeIntentSchema.parse(JSON.parse(decodeURIComponent(raw)));
+      aiText.value = search.get("aiText")?.slice(0, 200) || null;
       assetSearch.value = intent.symbol;
       dispatch(setActiveSide(intent.side));
       if (intent.quantity !== undefined) quantity.value = String(intent.quantity);
+      else if (aiText.value) quantity.value = "";
       if (intent.limitPrice !== undefined) limitPrice.value = String(intent.limitPrice);
       if (intent.strategy) dispatch(setActiveStrategy(intent.strategy));
+      else if (aiText.value) dispatch(setActiveStrategy("LIMIT"));
       if (intent.tif) tif.value = intent.tif;
       if (intent.twapDurationMinutes !== undefined) {
         twapSlices.value = String(Math.max(1, Math.round(intent.twapDurationMinutes / 3)));
@@ -303,7 +310,8 @@ export function OrderTicket() {
     ...resolution.warnings.map((d) => d.message),
     ...resolution.errors.map((d) => d.message),
   ];
-  const isValid = resolution.canSubmit;
+  const needsAiConfirm = aiText.value !== null && !aiConfirmed.value;
+  const isValid = resolution.canSubmit && !needsAiConfirm;
 
   function currentAlgoParams() {
     return buildAlgoParams(activeStrategy, {
@@ -360,6 +368,8 @@ export function OrderTicket() {
 
     try {
       await dispatch(submitOrderThunk(trade)).unwrap();
+      aiText.value = null;
+      aiConfirmed.value = false;
       if (isOptions) {
         feedback.value = {
           ok: false,
@@ -1172,6 +1182,16 @@ export function OrderTicket() {
           </div>
         )}
 
+        {aiText.value !== null && (
+          <AiOrderNotice
+            text={aiText.value}
+            confirmed={aiConfirmed.value}
+            onConfirm={(confirmed) => {
+              aiConfirmed.value = confirmed;
+            }}
+          />
+        )}
+
         <button
           type="submit"
           data-testid="submit-order-btn"
@@ -1183,9 +1203,11 @@ export function OrderTicket() {
                 ? "Select a bond and wait for the price to load"
                 : limitWarnings.length > 0
                   ? `Order blocked: ${limitWarnings[0]}`
-                  : isValid
-                    ? `Submit order, keyboard shortcut: Ctrl+Enter`
-                    : "Fill in all required fields to submit"
+                  : needsAiConfirm
+                    ? "Tick the box to confirm you have checked this order"
+                    : isValid
+                      ? `Submit order, keyboard shortcut: Ctrl+Enter`
+                      : "Fill in all required fields to submit"
           }
           aria-label={
             isValid
