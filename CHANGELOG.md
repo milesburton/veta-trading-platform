@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.122.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.121.0...veta-trading-platform-v1.122.0) (2026-12-08)
+
+
+### Features
+
+* **quick-trade:** turn on natural-language orders in production ([#1338](https://github.com/milesburton/veta-trading-platform/issues/1338)) ([5957426](https://github.com/milesburton/veta-trading-platform/commit/5957426c36d24b385e7bed7fc0ed8069a34b372a))
+
+
+### Bug Fixes
+
+* **algo:** stop the EMS dropping child orders from five strategies ([47c1420](https://github.com/milesburton/veta-trading-platform/commit/47c1420a0396c91fbd6062b7f0e10f1a34f2b9d9))
+
 ## [1.121.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.120.0...veta-trading-platform-v1.121.0) (2026-12-08)
 
 
