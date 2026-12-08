@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.121.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.120.0...veta-trading-platform-v1.121.0) (2026-12-08)
+
+
+### Features
+
+* **quick-trade:** make natural-language orders fast, and confirm them before sending ([#1328](https://github.com/milesburton/veta-trading-platform/issues/1328)) ([26eeb32](https://github.com/milesburton/veta-trading-platform/commit/26eeb3271184a75ef3e0d597059f7dbdcb7401b5))
+* **synthetic-trader:** raise the share trader's daily cap to $5 million ([#1335](https://github.com/milesburton/veta-trading-platform/issues/1335)) ([00c91b0](https://github.com/milesburton/veta-trading-platform/commit/00c91b0deaa450e57af5249aba8fdf145d60153e))
+
+
+### Bug Fixes
+
+* **observability:** report the server's memory, not the collector's limit ([#1332](https://github.com/milesburton/veta-trading-platform/issues/1332)) ([34ec1dd](https://github.com/milesburton/veta-trading-platform/commit/34ec1dd52b6be5061e9768fd467d674e30d17354))
+
 ## [1.120.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.119.3...veta-trading-platform-v1.120.0) (2026-12-08)
 
 
