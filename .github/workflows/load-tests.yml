@@ -68,11 +68,13 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
         run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Pull published service images
+      - name: Pull images
         run: |
           set -euo pipefail
           grep -v '^\s*$' scripts/gate-services.txt \
             | xargs -P 4 -I{} sh -c 'for n in 1 2 3; do docker pull -q "ghcr.io/milesburton/veta-trading-platform/{}:latest" && exit 0; sleep 5; done; exit 1'
+          docker pull -q curlimages/curl:8.10.1
+          docker pull -q grafana/k6:0.55.0
 
       - name: Start a throwaway stack
         env:
