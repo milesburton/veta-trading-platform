@@ -27,7 +27,7 @@ const DRY_RUN = process.env.SYNTHETIC_TRADER_DRY_RUN !== "false";
 const MIN_PACE_MS = Number(process.env.SYNTHETIC_TRADER_MIN_PACE_MS) || 30_000;
 const MAX_PACE_MS = Number(process.env.SYNTHETIC_TRADER_MAX_PACE_MS) || 480_000;
 const SYMBOLS = process.env.SYNTHETIC_TRADER_SYMBOLS?.split(",").map((s) => s.trim());
-const MAX_DAILY_NOTIONAL_FRACTION = 0.5;
+const DAILY_NOTIONAL_CAP = Number(process.env.SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP) || 500_000;
 
 if (ENABLED && !PASSWORD) {
   logger.error("synthetic-trader: SYNTHETIC_TRADER_PASSWORD is required when enabled, exiting");
@@ -164,8 +164,7 @@ function startTrading(): void {
       return;
     }
     const notional = order.quantity * (order.limitPrice ?? 0);
-    const dailyCap = 1_000_000 * MAX_DAILY_NOTIONAL_FRACTION;
-    if (dailyNotional + notional > dailyCap) {
+    if (dailyNotional + notional > DAILY_NOTIONAL_CAP) {
       logger.info("synthetic-trader: tick skipped, self-imposed daily notional cap reached");
       return;
     }
@@ -186,6 +185,7 @@ function startTrading(): void {
     dryRun: DRY_RUN,
     minPaceMs: MIN_PACE_MS,
     maxPaceMs: MAX_PACE_MS,
+    dailyNotionalCap: DAILY_NOTIONAL_CAP,
     symbols: SYMBOLS,
   });
 

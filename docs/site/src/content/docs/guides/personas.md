@@ -98,4 +98,6 @@ Nine `synthetic-trader-*` accounts with `role='trader'` generate realistic order
 
 One synthetic account is deliberately visible. `synthetic-trader-1-viewer` has `role='viewer'` and appears in the picker as "Synthetic Trader", so a person can watch the bot at work without being able to submit orders as it. The gateway and OMS already reject orders from the `viewer` role.
 
+Each trader stops sending orders once their value reaches its daily cap, set with `SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP`. The default is $500,000. The equity high-touch trader has $5 million, because one of its share orders can be worth hundreds of thousands of dollars. Its account limit (`max_daily_notional`) is also $5 million, and the risk engine limits still apply.
+
 Each desk runs in its own container and is switched on with `SYNTHETIC_TRADER_<DESK>_ENABLED`. A desk that is not enabled does not connect to the gateway, request tokens or poll prices. It serves only its `/health` endpoint, so it costs almost no CPU while remaining visible in the service status view.
