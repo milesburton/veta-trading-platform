@@ -163,3 +163,15 @@ test("[synthetic-trader-decision] every FX desk symbol is in the market-sim FX u
     []
   );
 });
+
+test("[synthetic-trader-decision] FX limit prices keep four decimals", () => {
+  const engine = new DecisionEngine({
+    archetypeId: "fx-electronic",
+    userId: "u1",
+    symbols: ["EUR/USD"],
+    random: () => 0.5,
+  });
+  const decision = engine.decide(new PositionTracker(), () => 1.08643);
+  assertEquals(decision.kind, "order");
+  if (decision.kind === "order") assertEquals(decision.order.limitPrice, 1.0864);
+});

@@ -58,6 +58,7 @@
     "#veta/algo-registry": "./shared/algoRegistry.ts",
     "#veta/trader-archetypes": "./shared/traderArchetypes.ts",
     "#veta/http": "./backend/src/lib/http.ts",
+    "#veta/rounding": "./backend/src/lib/rounding.ts",
     "#veta/auth": "./backend/src/lib/auth.ts",
     "#veta/db": "./backend/src/lib/db.ts",
     "#veta/logger": "./backend/src/lib/logger.ts",

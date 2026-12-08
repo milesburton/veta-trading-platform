@@ -16,6 +16,7 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/algo-registry` | `shared/algoRegistry.ts` | `ALGO_REGISTRY`, `algoRegistration`, `algoIdentifiers`, `isAlgorithmicStrategy` |
 | `#veta/trader-archetypes` | `shared/traderArchetypes.ts` | `TRADER_ARCHETYPES`, `getTraderArchetype()`, starter limits |
 | `#veta/http` | `lib/http.ts` | `CORS_HEADERS`, `json()`, `jsonError()`, `corsOptions()`, `parseBody()`, `parseQuery()`, `serveFetch()`, `upgradeWebSocket()` |
+| `#veta/rounding` | `lib/rounding.ts` | `roundHalfEven()` (accounting rounding), `priceDecimals()` |
 | `#veta/auth` | `lib/auth.ts` | `getCookieToken()`, `hasValidServiceToken()` |
 | `#veta/db` | `lib/db.ts` | `Pool`, `journalPool`, `usersPool`, `replayPool`, etc. |
 | `#veta/logger` | `lib/logger.ts` | `logger`, `registerLogSink()` |
