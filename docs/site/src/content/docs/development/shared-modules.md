@@ -16,6 +16,7 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/algo-registry` | `shared/algoRegistry.ts` | `ALGO_REGISTRY`, `algoRegistration`, `algoIdentifiers`, `isAlgorithmicStrategy` |
 | `#veta/trader-archetypes` | `shared/traderArchetypes.ts` | `TRADER_ARCHETYPES`, `getTraderArchetype()`, starter limits |
 | `#veta/http` | `lib/http.ts` | `CORS_HEADERS`, `json()`, `jsonError()`, `corsOptions()`, `parseBody()`, `parseQuery()`, `serveFetch()`, `upgradeWebSocket()` |
+| `#veta/rounding` | `lib/rounding.ts` | `roundHalfEven()` (accounting rounding), `priceDecimals()` |
 | `#veta/auth` | `lib/auth.ts` | `getCookieToken()`, `hasValidServiceToken()` |
 | `#veta/db` | `lib/db.ts` | `Pool`, `journalPool`, `usersPool`, `replayPool`, etc. |
 | `#veta/logger` | `lib/logger.ts` | `logger`, `registerLogSink()` |
@@ -28,7 +29,6 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/trading-calendar` | `lib/trading-calendar.ts` | `resolveSession()`, `isAuction()`, `TradingCalendar` |
 | `#veta/market-calendars` | `lib/market-calendars.ts` | Per-venue calendars such as `US_EQUITY_CALENDAR` |
 | `#veta/grid-query` | `lib/grid-query.ts` | `applyExprGroup()`, `applySort()` |
-| `#veta/rounding` | `lib/rounding.ts` | `roundHalfEven()` (accounting rounding), `priceDecimals()` |
 | `#veta/settlement` | `lib/settlement.ts` | `settlementDate()`, `Desk` type |
 | `#veta/time-scale` | `lib/time-scale.ts` | Time conversion utilities |
 | `#veta/test` | `test-support/test.ts` | `test()`, a Vitest wrapper that accepts a name and function or an options object and provides `t.step()` |
