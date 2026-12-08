@@ -147,6 +147,13 @@ jobs:
           set -euo pipefail
           OPEN=$(docker compose exec -T market-sim curl -sf http://localhost:5000/admin/market-hours \
             | jq -r '.assetClasses.equity.isOpen')
+          JOURNAL_GROUP=$(docker compose exec -T redpanda rpk group list | awk '$2 ~ /^journal-(fresh-|group$)/ { print $2; exit }')
+          for _ in $(seq 1 18); do
+            LAG=$(docker compose exec -T redpanda rpk group describe "$JOURNAL_GROUP" | awk '$1 == "TOTAL-LAG" { print $2 }')
+            echo "journal lag: ${LAG:-unknown}"
+            [ "${LAG:-1}" -lt 50 ] && break
+            sleep 10
+          done
           COUNTS=$(docker compose exec -T postgres sh -c \
             'psql -At -F " " -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT event_type, count(*) FROM journal.events WHERE event_type LIKE '"'orders.%'"' GROUP BY 1 ORDER BY 1"')
           echo "US equities open: $OPEN"

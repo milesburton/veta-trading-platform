@@ -6,7 +6,7 @@ const BASE_URL = __ENV.BASE_URL || "http://gateway:5011";
 const TOKEN = __ENV.K6_TOKEN || "";
 const RUN_LABEL = __ENV.RUN_LABEL || "mixed-strategy";
 const ORDER_COUNT = Math.max(1, Number(__ENV.ORDER_COUNT || "1"));
-const RATE_PER_SECOND = Math.max(1, Number(__ENV.RATE_PER_SECOND || "10"));
+const RATE_PER_SECOND = Math.max(1, Number(__ENV.RATE_PER_SECOND || "2"));
 
 const submitDuration = new Trend("veta_loadtest_submit_duration_ms", true);
 const submitOk = new Rate("veta_loadtest_submit_ok");
@@ -43,7 +43,7 @@ export const options = {
       rate: RATE_PER_SECOND,
       timeUnit: "1s",
       duration: "5m",
-      preAllocatedVUs: 20,
+      preAllocatedVUs: 10,
       maxVUs: 100,
     },
   },
