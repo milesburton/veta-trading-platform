@@ -28,6 +28,7 @@ import {
   type RoutedOrder,
   RoutedOrderSchema,
 } from "#veta/schemas/orders";
+import { roundTo, sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -383,25 +384,23 @@ marketClient.onTick(async (tick) => {
       )} (mkt ${marketPrice.toFixed(4)}, drift ${adverseDriftBps.toFixed(1)}bps)`
     );
 
-    await producer
-      ?.send("orders.child", {
-        childId,
-        parentOrderId: order.orderId,
-        clientOrderId: order.clientOrderId,
-        userId: order.userId,
-        algo: ALGO,
-        asset: order.asset,
-        side: order.side,
-        quantity: sliceQty,
-        limitPrice: childLimitPrice,
-        marketPrice,
-        arrivalPrice: order.arrivalPrice,
-        driftBps: rawDriftBps.toFixed(1),
-        sliceIndex: order.sliceCount,
-        numSlices: order.numSlices,
-        ts: now,
-      })
-      .catch(() => {});
+    await sendChildOrder(producer, {
+      childId,
+      parentOrderId: order.orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: ALGO,
+      asset: order.asset,
+      side: order.side,
+      quantity: sliceQty,
+      limitPrice: childLimitPrice,
+      marketPrice,
+      arrivalPrice: order.arrivalPrice,
+      driftBps: roundTo(rawDriftBps, 1),
+      sliceIndex: order.sliceCount,
+      numSlices: order.numSlices,
+      ts: now,
+    });
 
     await producer
       ?.send("algo.heartbeat", {
@@ -416,7 +415,7 @@ marketClient.onTick(async (tick) => {
         filledQty: order.filledQty,
         marketPrice,
         arrivalPrice: order.arrivalPrice,
-        driftBps: rawDriftBps.toFixed(1),
+        driftBps: roundTo(rawDriftBps, 1),
         ts: now,
       })
       .catch(() => {});

@@ -16,6 +16,7 @@ import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { FillEvent, RoutedOrder } from "#veta/schemas/orders";
 import { FillEventSchema, RoutedOrderSchema } from "#veta/schemas/orders";
+import { sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -211,24 +212,22 @@ marketClient.onTick(async (tick) => {
       `Slice ${order.sliceCount} for ${order.orderId}: ${sliceQty} ${order.asset} @ mkt ${marketPrice}`
     );
 
-    await producer
-      ?.send("orders.child", {
-        childId,
-        parentOrderId: order.orderId,
-        clientOrderId: order.clientOrderId,
-        userId: order.userId,
-        algo: "ICEBERG",
-        asset: order.asset,
-        side: order.side,
-        quantity: sliceQty,
-        limitPrice: order.limitPrice,
-        marketPrice,
-        sliceIndex: order.sliceCount,
-        visibleQty: order.visibleQty,
-        totalRemaining: order.totalRemaining,
-        ts: now,
-      })
-      .catch(() => {});
+    await sendChildOrder(producer, {
+      childId,
+      parentOrderId: order.orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: "ICEBERG",
+      asset: order.asset,
+      side: order.side,
+      quantity: sliceQty,
+      limitPrice: order.limitPrice,
+      marketPrice,
+      sliceIndex: order.sliceCount,
+      visibleQty: order.visibleQty,
+      totalRemaining: order.totalRemaining,
+      ts: now,
+    });
 
     await producer
       ?.send("algo.heartbeat", {

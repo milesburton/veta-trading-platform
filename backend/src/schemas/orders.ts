@@ -130,6 +130,8 @@ export const OrderChildSchema = z.object({
   trancheIndex: z.number().int().nonnegative().optional(),
   effectivePrice: z.number().positive().optional(),
   tickVolume: z.number().nonnegative().optional(),
+  visibleQty: z.number().positive().optional(),
+  totalRemaining: z.number().nonnegative().optional(),
 });
 export type OrderChild = z.infer<typeof OrderChildSchema>;
 

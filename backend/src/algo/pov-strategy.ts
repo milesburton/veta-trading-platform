@@ -11,6 +11,7 @@ import { createMarketSimClient, type MarketTick } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
+import { sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -66,7 +67,8 @@ function povSliceQty(tickVolume: number, remaining: number): number {
 
 async function processTickForOrder(state: PovOrder, tick: MarketTick): Promise<void> {
   const tickVolume = tick.volumes[state.asset] ?? 0;
-  if (tickVolume === 0) return;
+  const marketPrice = tick.prices[state.asset];
+  if (tickVolume === 0 || !marketPrice) return;
 
   const now = Date.now();
   const budget = await readSliceBudget(
@@ -83,23 +85,21 @@ async function processTickForOrder(state: PovOrder, tick: MarketTick): Promise<v
   const sliceQty = povSliceQty(tickVolume, budget.remaining);
   const childId = `${state.orderId}-pov-${now}`;
 
-  await producer
-    ?.send("orders.child", {
-      childId,
-      parentOrderId: state.orderId,
-      clientOrderId: state.clientOrderId,
-      userId: state.userId,
-      algo: "POV",
-      asset: state.asset,
-      side: state.side,
-      quantity: sliceQty,
-      limitPrice: state.limitPrice,
-      marketPrice: tick.prices[state.asset] ?? 0,
-      tickVolume,
-      algoParams: { povRate: POV_RATE, minSlice: MIN_SLICE, maxSlice: MAX_SLICE },
-      ts: now,
-    })
-    .catch(() => {});
+  await sendChildOrder(producer, {
+    childId,
+    parentOrderId: state.orderId,
+    clientOrderId: state.clientOrderId,
+    userId: state.userId,
+    algo: "POV",
+    asset: state.asset,
+    side: state.side,
+    quantity: sliceQty,
+    limitPrice: state.limitPrice,
+    marketPrice,
+    tickVolume,
+    algoParams: { povRate: POV_RATE, minSlice: MIN_SLICE, maxSlice: MAX_SLICE },
+    ts: now,
+  });
   setInFlight(state.id, { childId, quantity: sliceQty, sentAt: now });
 }
 

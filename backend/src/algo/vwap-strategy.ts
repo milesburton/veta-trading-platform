@@ -12,6 +12,7 @@ import { createMarketSimClient, type MarketTick } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
+import { sendChildOrder } from "./child-order.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -67,7 +68,7 @@ interface VwapOrder extends TrackedOrder {
   readonly id: number;
   readonly maxDeviation: number;
   readonly maxSlice: number;
-  readonly limitPrice: number;
+  readonly limitPrice: number | undefined;
   readonly inFlight: InFlightChild | null;
 }
 
@@ -114,28 +115,26 @@ async function processTickForOrder(order: VwapOrder, tick: MarketTick): Promise<
   const sliceQty = capToDepth(Math.min(order.maxSlice, budget.remaining), tick, order.asset);
   const childId = `${order.orderId}-vwap-${now}`;
 
-  await producer
-    ?.send("orders.child", {
-      childId,
-      parentOrderId: order.orderId,
-      clientOrderId: order.clientOrderId,
-      userId: order.userId,
-      algo: "VWAP",
-      asset: order.asset,
-      side: order.side,
-      quantity: sliceQty,
-      limitPrice: order.limitPrice,
-      marketPrice: price,
-      vwap,
-      deviation,
-      algoParams: {
-        maxDeviation: order.maxDeviation,
-        maxSlice: order.maxSlice,
-        windowTicks: VWAP_WINDOW,
-      },
-      ts: now,
-    })
-    .catch(() => {});
+  await sendChildOrder(producer, {
+    childId,
+    parentOrderId: order.orderId,
+    clientOrderId: order.clientOrderId,
+    userId: order.userId,
+    algo: "VWAP",
+    asset: order.asset,
+    side: order.side,
+    quantity: sliceQty,
+    limitPrice: order.limitPrice,
+    marketPrice: price,
+    vwap,
+    deviation,
+    algoParams: {
+      maxDeviation: order.maxDeviation,
+      maxSlice: order.maxSlice,
+      windowTicks: VWAP_WINDOW,
+    },
+    ts: now,
+  });
   setInFlight(order.id, { childId, quantity: sliceQty, sentAt: now });
 }
 
@@ -163,7 +162,7 @@ await createTypedConsumer("vwap-algo-routed", [
         expiresAt: Date.now() + Number(order.expiresAt ?? 300) * 1_000,
         maxDeviation: Number(params.maxDeviation ?? 0.005),
         maxSlice: Number(params.maxSlice ?? 1_000),
-        limitPrice: order.limitPrice ?? 0,
+        limitPrice: order.limitPrice,
         inFlight: null,
       };
       activeOrders.set(id, state);
