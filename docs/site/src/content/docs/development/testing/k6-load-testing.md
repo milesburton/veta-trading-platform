@@ -57,13 +57,19 @@ will be misleading.
 
 All nine algo strategies in flight simultaneously, weighted to mimic
 buy-side trading distribution: 30% LIMIT, 20% TWAP, 15% VWAP, 12% POV,
-8% Iceberg, 5% Sniper, 5% Arrival-Price, 3% Momentum, 2% IS. Ramps to
-50 VUs and holds for 3 minutes.
+8% Iceberg, 5% Sniper, 5% Arrival-Price, 3% Momentum, 2% IS. Sends a
+steady 2 requests a second for 5 minutes, because 10 a second keeps a GitHub
+runner at 98% CPU. Change it with `RATE_PER_SECOND`.
+
+In CI the test accounts' limits and the risk limits are raised first, in the
+throwaway stack only, so that the run measures trading and not rejections.
+While US shares are open, the run fails if more than 10% of orders are
+rejected or none fill. `risk-stress.js` keeps the normal limits.
 
 | Property      | Value                                                                |
 | --- | --- |
 | Strategies    | All nine, weighted                                                   |
-| Pattern       | Ramp 1→20→50, hold 3min, drop                                        |
+| Pattern       | Steady 2 requests a second for 5 min                                 |
 | Threshold     | submit_ok rate > 95%, http p99 < 800ms                               |
 | What it tests | Cross-strategy contention on shared services (risk-engine, OMS, EMS) |
 
@@ -180,27 +186,31 @@ Three things matter:
 
 When in doubt, open the **Order Pipeline (Traces)** dashboard while a run is in flight. The Sankey panel and per-stage latency lines tell the same story the JSON summary does, but live.
 
-## Scheduled runs and Discord alerting
+## Scheduled runs
 
-`.github/workflows/load-tests.yml` runs `mixed-strategy.js` against production
-(`https://veta.mnetcs.com/api/gateway`) daily at 06:15 UTC, in addition to being
-runnable on demand via `workflow_dispatch` with a choice of scenario. This is
-independent of the always-on homelab loadgen (`loadgen-soak` /
-`loadgen-matrix`, see [continuous load generator](../loadgen/)): the homelab
-loadgen provides continuous demo traffic and Prometheus baselines, while this
-CI job is a scheduled health check from an independent vantage point (GitHub's
-infrastructure, not the homelab), the same reasoning the
-[synthetic probe](../../../platform/supporting/synthetic-probe/) uses for
-running from both CI and the edge.
+`.github/workflows/load-tests.yml` runs `mixed-strategy.js` at 15:15 UTC on
+weekdays, when US equities are open. It can also be started by hand with any
+scenario.
 
-After each run the workflow reads the scenario's own summary JSON
-(`thresholdsBreached`, `failureRate`) and the k6 container's exit code. If
-either indicates a failure, the job posts to the `#alerts` Discord channel via
-`DISCORD_WEBHOOK_URL` and the job itself fails (red in the Actions tab), same
-pattern as the `Notify Discord` workflow's CI-failure alert. A quiet run posts
-nothing. `K6_TOKEN` must be set as a repo secret for scheduled runs to
-execute; if it is unset, the job exits early without alerting (there is
-nothing to report on a run that never happened).
+Each run starts its own copy of the stack on the GitHub runner from the published
+`:latest` images, signs in with the development login, runs k6 and throws the
+stack away. It never touches production: a single run can create tens of
+thousands of orders, and the regulatory log there cannot be cleaned up.
+
+The job fails when:
+
+- the stack does not start or sign-in fails, so a run that tested nothing is never green;
+- a k6 threshold is breached;
+- no order fills while US equities are open;
+- p95 is at least 50% slower than the average of up to seven earlier runs. A 25%
+  slowdown is a warning. The margins are wide because shared runners vary.
+
+Runs on `main` commit their summary JSON to `docs/site/src/data/loadtest/`. Service
+logs are attached to failed runs. Failures also post to Discord if the
+`DISCORD_WEBHOOK_URL` repo secret is set.
+
+The results show whether VETA got slower between runs. They do not show how fast
+production is, because the hardware differs.
 
 ## Authentication
 

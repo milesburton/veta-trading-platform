@@ -17,12 +17,7 @@ on:
       order_count:
         description: Orders requested per POST /load-test call
         required: false
-        default: "20"
-        type: string
-      base_url:
-        description: Gateway base URL (defaults to production gateway path)
-        required: false
-        default: https://veta.mnetcs.com/api/gateway
+        default: "1"
         type: string
       run_label:
         description: Run label suffix
@@ -30,115 +25,154 @@ on:
         default: ci-manual
         type: string
   schedule:
-    # Once a day: frequent enough to catch a regression within a day,
-    # without adding recurring load against the production gateway on
-    # top of the always-on homelab loadgen (loadgen-soak/loadgen-matrix).
-    # Was every 4 hours (6x/day) until 2026-09-26; relaxed after the
-    # homelab was found running hot with the platform otherwise idle.
-    - cron: "15 6 * * *"
+    # US equities are open at 15:15 UTC all year, so orders can fill.
+    - cron: "15 15 * * 1-5"
 
 permissions:
   contents: write
+  packages: read
+
+concurrency:
+  group: load-tests-${{ github.ref }}
+
+env:
+  COMPOSE_PROJECT_NAME: veta
+  COMPOSE_FILE: compose.yml:compose.gate.yml:compose.loadtest.yml
 
 jobs:
   k6-load-tests:
     name: k6 load tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
-          token: ${{ github.event_name == 'push' && secrets.BOT_PAT || github.token }}
+          token: ${{ github.ref == 'refs/heads/main' && secrets.BOT_PAT || github.token }}
 
       - name: Resolve run configuration
         id: cfg
-        run: |
-          SCENARIO="${{ github.event.inputs.scenario }}"
-          [ -n "$SCENARIO" ] || SCENARIO="mixed-strategy.js"
-
-          ORDER_COUNT="${{ github.event.inputs.order_count }}"
-          [ -n "$ORDER_COUNT" ] || ORDER_COUNT="20"
-
-          BASE_URL="${{ github.event.inputs.base_url }}"
-          [ -n "$BASE_URL" ] || BASE_URL="https://veta.mnetcs.com/api/gateway"
-
-          RUN_LABEL="${{ github.event.inputs.run_label }}"
-          [ -n "$RUN_LABEL" ] || RUN_LABEL="ci-daily"
-
-          echo "scenario=$SCENARIO" >> "$GITHUB_OUTPUT"
-          echo "order_count=$ORDER_COUNT" >> "$GITHUB_OUTPUT"
-          echo "base_url=$BASE_URL" >> "$GITHUB_OUTPUT"
-          echo "run_label=$RUN_LABEL" >> "$GITHUB_OUTPUT"
-
-      - name: Check market hours (scheduled runs only)
-        id: hours
-        if: github.event_name == 'schedule'
         env:
-          BASE_URL: ${{ steps.cfg.outputs.base_url }}
-          K6_TOKEN: ${{ secrets.K6_TOKEN }}
+          SCENARIO: ${{ github.event.inputs.scenario }}
+          ORDER_COUNT: ${{ github.event.inputs.order_count }}
+          RUN_LABEL: ${{ github.event.inputs.run_label }}
         run: |
-          if [ -z "${K6_TOKEN:-}" ]; then
-            echo "open=unknown" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          # Load-testing an idle platform wastes CPU on an already
-          # resource-constrained homelab box for no signal, so skip the
-          # scheduled run entirely when every asset class is closed.
-          # A manual workflow_dispatch run always proceeds regardless.
-          # market-sim isn't public on its own (traefik.enable=false, see
-          # compose.prod.yml); reach it through gateway's own /api/<svc>
-          # proxy, itself behind the public /api/gateway prefix.
-          RESPONSE=$(curl -s -H "Authorization: Bearer $K6_TOKEN" \
-            "$BASE_URL/api/market-sim/admin/market-hours" || echo '{}')
-          OPEN_COUNT=$(echo "$RESPONSE" | jq '[.assetClasses[] | select(.isOpen == true)] | length' 2>/dev/null || echo "-1")
-          if [ "$OPEN_COUNT" -gt 0 ] 2>/dev/null; then
-            echo "open=true" >> "$GITHUB_OUTPUT"
-            echo "$OPEN_COUNT asset class(es) open; proceeding with scheduled load test."
-          elif [ "$OPEN_COUNT" = "-1" ]; then
-            # Fail closed: skip rather than risk load-testing on a bad
-            # assumption. The next scheduled run tries again in 24h.
-            echo "open=false" >> "$GITHUB_OUTPUT"
-            echo "Market-hours check failed (bad response, timeout, or unexpected shape); skipping scheduled load test as a precaution."
-          else
-            echo "open=false" >> "$GITHUB_OUTPUT"
-            echo "All asset classes report closed; skipping scheduled load test."
-          fi
+          {
+            echo "scenario=${SCENARIO:-mixed-strategy.js}"
+            echo "order_count=${ORDER_COUNT:-1}"
+            echo "run_label=${RUN_LABEL:-ci-stack}"
+            echo "base_url=http://gateway:5011"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Pull images
+        run: |
+          set -euo pipefail
+          grep -v '^\s*$' scripts/gate-services.txt \
+            | xargs -P 4 -I{} sh -c 'for n in 1 2 3; do docker pull -q "ghcr.io/milesburton/veta-trading-platform/{}:latest" && exit 0; sleep 5; done; exit 1'
+          docker pull -q curlimages/curl:8.10.1
+          docker pull -q grafana/k6:0.55.0
+
+      - name: Start a throwaway stack
+        env:
+          GATE_TAG: latest
+          VETA_ALLOW_DEFAULT_PASSCODE: "true"
+          VETA_DEMO_MODE: "true"
+          LOCAL_ADMIN_SIGN_IN: "true"
+        run: |
+          set -euo pipefail
+          ./scripts/emit-gate-compose-override.sh compose.gate.yml
+          docker compose --profile trading up -d
+          BASE_URL=http://localhost TIMEOUT=240 ./scripts/wait-for-stack.sh
+
+      - name: Raise trading limits in the throwaway stack
+        if: steps.cfg.outputs.scenario != 'risk-stress.js'
+        run: |
+          set -euo pipefail
+          docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+          UPDATE users.trading_limits
+          SET max_daily_notional = 1000000000,
+              allowed_strategies = 'LIMIT,TWAP,POV,VWAP,ICEBERG,SNIPER,ARRIVAL_PRICE,IS,MOMENTUM'
+          WHERE user_id IN ('alice', 'amelia', 'bob', 'dave');
+          SQL
+          docker compose exec -T risk-engine curl -sf -X PUT -H 'Content-Type: application/json' \
+            -d '{"maxOrdersPerSecond":100,"maxOpenOrders":5000,"maxGrossNotional":1000000000,"maxConcentrationPct":100,"maxDailyLoss":-100000000,"selfCrossEnabled":false}' \
+            'http://localhost:5032/config?by=ci&reason=throwaway-load-test'
 
       - name: Run k6 scenario
         id: run
-        if: github.event_name != 'schedule' || steps.hours.outputs.open == 'true'
         env:
           BASE_URL: ${{ steps.cfg.outputs.base_url }}
-          K6_TOKEN: ${{ secrets.K6_TOKEN }}
           ORDER_COUNT: ${{ steps.cfg.outputs.order_count }}
           RUN_LABEL: ${{ steps.cfg.outputs.run_label }}
           K6_SCRIPT: ${{ steps.cfg.outputs.scenario }}
         run: |
-          if [ -z "${K6_TOKEN:-}" ]; then
-            echo "K6_TOKEN secret is not configured; skipping load test run."
-            echo "ran=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "ran=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          NETWORK="${COMPOSE_PROJECT_NAME}_trading-net"
+          source scripts/lib/oauth.sh
+          K6_TOKEN="$(OAUTH_DOCKER_NETWORK="$NETWORK" USER_SERVICE_URL=http://user-service:5008 oauth_acquire_token)"
+          echo "::add-mask::$K6_TOKEN"
+          export K6_TOKEN
 
           mkdir -p docs/site/src/data/loadtest
-          # k6 exits non-zero when a threshold is breached (see options.thresholds
-          # in each k6/*.js scenario). Capture that rather than let it fail the
-          # step outright, so the summary JSON still gets committed and the
-          # Discord alert step below still runs even on a threshold breach.
+          echo "ran=true" >> "$GITHUB_OUTPUT"
+          # k6 exits non-zero on a breached threshold. Later steps report it.
           set +e
-          docker run --rm \
-            -e BASE_URL="$BASE_URL" \
-            -e K6_TOKEN="$K6_TOKEN" \
-            -e ORDER_COUNT="$ORDER_COUNT" \
-            -e RUN_LABEL="$RUN_LABEL" \
+          vmstat -n 10 > /tmp/vmstat.txt &
+          SAMPLER=$!
+          docker run --rm --network "$NETWORK" --user "$(id -u):$(id -g)" \
+            -e BASE_URL -e K6_TOKEN -e ORDER_COUNT -e RUN_LABEL \
             -v "$PWD/k6:/scripts:ro" \
             -v "$PWD/docs/site/src/data/loadtest:/output" \
             grafana/k6:0.55.0 run \
-            --summary-trend-stats=p(50),p(95),p(99),avg,max,min,med \
+            "--summary-trend-stats=p(50),p(95),p(99),avg,max,min,med" \
             "/scripts/$K6_SCRIPT"
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
-          set -e
+          kill "$SAMPLER"
+          {
+            echo "### Runner during k6"
+            echo "$(nproc) cores, $(free -h | awk '/^Mem:/ { print $2 " memory, " $7 " available after the run" }')"
+            awk 'NR > 3 { n++; idle += $15; run += $1; swap += $7 + $8 } END { if (n) printf "CPU busy %.0f%%, %.1f runnable processes on average, swap traffic %d\n", 100 - idle / n, run / n, swap }' /tmp/vmstat.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that orders filled
+        id: fills
+        if: steps.run.outputs.ran == 'true'
+        env:
+          SCENARIO: ${{ steps.cfg.outputs.scenario }}
+        run: |
+          set -euo pipefail
+          OPEN=$(docker compose exec -T market-sim curl -sf http://localhost:5000/admin/market-hours \
+            | jq -r '.assetClasses.equity.isOpen')
+          JOURNAL_GROUP=$(docker compose exec -T redpanda rpk group list | awk '$2 ~ /^journal-(fresh-|group$)/ { print $2; exit }')
+          for _ in $(seq 1 18); do
+            LAG=$(docker compose exec -T redpanda rpk group describe "$JOURNAL_GROUP" | awk '$1 == "TOTAL-LAG" { print $2 }')
+            echo "journal lag: ${LAG:-unknown}"
+            [ "${LAG:-1}" -lt 50 ] && break
+            sleep 10
+          done
+          COUNTS=$(docker compose exec -T postgres sh -c \
+            'psql -At -F " " -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT event_type, count(*) FROM journal.events WHERE event_type LIKE '"'orders.%'"' GROUP BY 1 ORDER BY 1"')
+          echo "US equities open: $OPEN"
+          echo "$COUNTS"
+          { echo "### Orders in the journal"; echo '```'; echo "$COUNTS"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          FILLS=$(awk '$1 == "orders.filled" { print $2 }' <<<"$COUNTS")
+          REJECTED=$(awk '$1 == "orders.rejected" { print $2 }' <<<"$COUNTS")
+          SUBMITTED=$(awk '$1 == "orders.submitted" { print $2 }' <<<"$COUNTS")
+          if [ "$OPEN" = "true" ] && [ "$SCENARIO" != "risk-stress.js" ] && [ $((${REJECTED:-0} * 10)) -gt $((${REJECTED:-0} + ${SUBMITTED:-0})) ]; then
+            echo "::error::${REJECTED} orders were rejected and ${SUBMITTED:-0} accepted; the limit is 10% rejected"
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          elif [ "${FILLS:-0}" -gt 0 ]; then
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$OPEN" = "false" ]; then
+            echo "::warning::US equities are closed, so no fills were expected"
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Check load test results
         id: results
@@ -181,8 +215,8 @@ jobs:
           SUMMARY_FILE: ${{ steps.results.outputs.summary_file }}
           REGRESSION_WINDOW: "7"
           REGRESSION_MIN_POINTS: "3"
-          REGRESSION_WARN_PCT: "10"
-          REGRESSION_FAIL_PCT: "20"
+          REGRESSION_WARN_PCT: "25"
+          REGRESSION_FAIL_PCT: "50"
         run: |
           python3 - <<'PY'
           import glob
@@ -298,13 +332,19 @@ jobs:
           REGRESSION_FAILED: ${{ steps.regression.outputs.failed }}
           REGRESSION_WARN: ${{ steps.regression.outputs.warn }}
           REGRESSION_REASON: ${{ steps.regression.outputs.reason }}
+          FILLS_FAILED: ${{ steps.fills.outputs.failed }}
         run: |
           FAILED=false
           REASON=""
 
+          if [ "${FILLS_FAILED:-true}" = "true" ]; then
+            FAILED=true
+            REASON="no orders filled, or more than 10% were rejected"
+          fi
+
           if [ "${THRESHOLD_FAILED:-false}" = "true" ]; then
             FAILED=true
-            REASON="$THRESHOLD_REASON"
+            REASON="${REASON:+$REASON; }$THRESHOLD_REASON"
           fi
 
           if [ "${REGRESSION_FAILED:-false}" = "true" ]; then
@@ -350,7 +390,25 @@ jobs:
           path: docs/site/src/data/loadtest/*
           retention-days: 30
 
+      - name: Collect service logs on failure
+        if: failure() || steps.outcome.outputs.failed == 'true'
+        run: |
+          mkdir -p /tmp/load-logs
+          docker compose ps -a > /tmp/load-logs/ps.txt || true
+          for svc in gateway oms ems risk-engine limit-algo market-sim user-service journal redpanda postgres; do
+            docker compose logs --no-color --tail=500 "$svc" > "/tmp/load-logs/${svc}.log" 2>&1 || true
+          done
+
+      - name: Upload service logs on failure
+        if: failure() || steps.outcome.outputs.failed == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: loadtest-logs-${{ github.run_id }}
+          path: /tmp/load-logs
+          retention-days: 7
+
       - name: Commit loadtest dataset updates
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -381,3 +439,7 @@ jobs:
         run: |
           echo "::error::${{ steps.outcome.outputs.reason }}"
           exit 1
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v --remove-orphans || true
