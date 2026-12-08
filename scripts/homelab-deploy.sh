@@ -359,6 +359,7 @@ if [[ -f "$STACK_DIR/observability/docker-compose.lgtm.yml" ]]; then
         ["observability/prometheus.yml"]="lgtm-prometheus:/etc/prometheus/prometheus.yml"
         ["observability/prometheus-rules.yml"]="lgtm-prometheus:/etc/prometheus/rules.yml"
         ["observability/alloy-config.alloy"]="lgtm-alloy:/etc/alloy/config.alloy"
+        ["observability/host-metrics.alloy"]="lgtm-host-metrics:/etc/alloy/config.alloy"
         ["observability/tempo.yaml"]="lgtm-tempo:/etc/tempo/tempo.yaml"
     )
     check_bind_mount_drift LGTM_BIND_MOUNTS
