@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.123.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.122.0...veta-trading-platform-v1.123.0) (2026-12-09)
+
+
+### Features
+
+* **orders:** add pivoting and totals to the orders panel ([#1336](https://github.com/milesburton/veta-trading-platform/issues/1336)) ([3930ef0](https://github.com/milesburton/veta-trading-platform/commit/3930ef0da33a8f224cb7870f958a9a452d7b6f4b))
+
 ## [1.122.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.121.0...veta-trading-platform-v1.122.0) (2026-12-08)
 
 
