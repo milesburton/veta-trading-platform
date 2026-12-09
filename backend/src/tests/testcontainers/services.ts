@@ -403,8 +403,8 @@ export async function startStack(opts: StartStackOptions): Promise<TestStack> {
         stdio: ["ignore", "pipe", "pipe"],
       });
       const log: string[] = [];
-      pipeToBuffer(child.stdout, log, name, opts.verbose ?? false);
-      pipeToBuffer(child.stderr, log, name, opts.verbose ?? false);
+      pipeToBuffer(child.stdout, log, name, opts.verbose ?? process.env.STACK_VERBOSE === "1");
+      pipeToBuffer(child.stderr, log, name, opts.verbose ?? process.env.STACK_VERBOSE === "1");
       running.push({ name, process: child, port: desc.port, log });
       urls[name] = `http://localhost:${desc.port}`;
     }
