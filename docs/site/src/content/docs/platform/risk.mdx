@@ -27,6 +27,8 @@ The <Svc name="oms" /> calls `POST /check` on the <Svc name="risk-engine" /> syn
 | 10 | Concentration limit | `CONCENTRATION_LIMIT` | 25% of `maxGrossNotional` | Single-name concentration |
 | 11 | Max position size | `MAX_POSITION_SIZE` | $5,000,000 per symbol | Oversized single positions |
 
+After a start the engine refuses every order with "Risk engine is still starting up" until it has loaded prices and restored positions, so no order is checked without a mid price or against an empty book. This normally lasts a few seconds. `GET /health` shows `pricesLoaded` and `positionsRestored`. If Postgres cannot be read, the engine retries (up to every 30 seconds) and keeps refusing orders rather than starting flat. A symbol that still has no price after start-up is not fat-finger checked.
+
 ### Configuration
 
 All thresholds are runtime-editable via `PUT /config` with no restart:
@@ -56,11 +58,15 @@ The <Svc name="risk-engine" /> tracks positions from `orders.filled` bus events 
 - `GET /positions/:userId`: per-symbol net qty, avg price, mark price, unrealised/realised/total P&L
 - `GET /positions`: all users' positions
 
+Positions survive restarts. The engine saves them to `risk.position_snapshot` in Postgres every 5 seconds when they change, and on shutdown, and loads them before it starts reading fills. It never saves before a load has succeeded, and retries a failed save. The snapshot does not record Redpanda offsets, so after a crash (not a normal stop) fills from the last few seconds can be missing, or occasionally counted twice.
+
 ### P&L calculation
 
 - **Unrealised**: `netQty * (markPrice - avgPrice)`, updated on every `market.ticks` message and on a 5s refresh from <Svc name="market-sim" />'s live `GET /prices`. The static asset list (`GET /assets`) only seeds a symbol that has no price yet, so a seed price never replaces a live one.
 - **Realised**: accumulated when fills reduce or flip a position
 - **Total**: unrealised + realised
+
+The daily loss stop uses total P&L for the current New York trading day. At the day change, or on the first price load after a restart on a new day, the engine sets realised P&L to zero and re-bases each open position's average price to the latest mark, so the previous day's gains and losses do not count. Flat positions are dropped.
 
 ## Panels
 

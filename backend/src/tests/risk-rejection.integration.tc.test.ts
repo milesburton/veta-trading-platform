@@ -142,6 +142,18 @@ test({
         });
         assertEquals(res.status, 200);
         assertEquals(((await res.json()) as { status: string }).status, "ok");
+
+        // The engine refuses checks until prices and positions are loaded.
+        const deadline = Date.now() + 30_000;
+        let ready = false;
+        while (!ready && Date.now() < deadline) {
+          const health = (await (
+            await fetch(`${url(stack, "risk-engine")}/health`, { signal: T() })
+          ).json()) as { pricesLoaded?: boolean; positionsRestored?: boolean };
+          ready = health.pricesLoaded === true && health.positionsRestored === true;
+          if (!ready) await new Promise((r) => setTimeout(r, 500));
+        }
+        assert(ready, "risk-engine did not finish starting up within 30s");
       });
 
       await t.step("risk-engine /check rejects a fat-finger limit price", async () => {
