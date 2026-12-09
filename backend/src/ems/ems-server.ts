@@ -206,6 +206,14 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
   }
   avgFillPrice = parseFloat(avgFillPrice.toFixed(4));
 
+  if (filledQty <= 0) {
+    logger.info(
+      `No fill ${child.childId}: ${child.side} 0/${child.quantity} ${child.asset} ` +
+        `limit ${requestedPrice} mid ${midPrice} via ${venue}`
+    );
+    return;
+  }
+
   const counterparty = pickCounterparty();
   const liquidityFlag = pickLiquidityFlag(executionVenue);
   const sd = settlementDate(desk);
@@ -224,63 +232,61 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
       `@ ${avgFillPrice} via ${venue} (${liquidityFlag}) impact=${impactBps.toFixed(2)}bps`
   );
 
-  if (filledQty > 0) {
-    const fillPayload = {
+  const fillPayload = {
+    execId,
+    childId: child.childId,
+    parentOrderId: child.parentOrderId,
+    clientOrderId: child.clientOrderId,
+    userId: child.userId,
+    algo: child.algo,
+    asset: child.asset,
+    side: child.side,
+    requestedQty: child.quantity,
+    filledQty,
+    remainingQty,
+    avgFillPrice,
+    midPrice,
+    marketImpactBps: impactBps,
+    venue,
+    counterparty,
+    liquidityFlag,
+    commissionUSD,
+    secFeeUSD,
+    finraTafUSD,
+    totalFeeUSD,
+    settlementDate: sd,
+    desk,
+    marketType: child.marketType ?? "lit",
+    ...algoIdentifiers(child.algo),
+    ts: Date.now(),
+    tsMicros: nowMicros(),
+  };
+
+  await producer?.send("orders.filled", fillPayload).catch(() => {});
+
+  await producer
+    ?.send("fix.execution", {
       execId,
-      childId: child.childId,
-      parentOrderId: child.parentOrderId,
-      clientOrderId: child.clientOrderId,
-      userId: child.userId,
-      algo: child.algo,
-      asset: child.asset,
-      side: child.side,
-      requestedQty: child.quantity,
-      filledQty,
-      remainingQty,
-      avgFillPrice,
-      midPrice,
-      marketImpactBps: impactBps,
+      clOrdId: child.childId,
+      origClOrdId: child.parentOrderId,
+      symbol: child.asset,
+      side: child.side === "BUY" ? "1" : "2",
+      ordType: "2", // Limit
+      execType: remainingQty === 0 ? "2" : "1", // 2=Fill, 1=PartialFill
+      ordStatus: remainingQty === 0 ? "2" : "1",
+      leavesQty: remainingQty,
+      cumQty: filledQty,
+      avgPx: avgFillPrice,
+      lastQty: filledQty,
+      lastPx: avgFillPrice,
       venue,
       counterparty,
-      liquidityFlag,
-      commissionUSD,
-      secFeeUSD,
-      finraTafUSD,
-      totalFeeUSD,
-      settlementDate: sd,
-      desk,
-      marketType: child.marketType ?? "lit",
-      ...algoIdentifiers(child.algo),
+      commission: commissionUSD,
+      settlDate: sd,
+      transactTime: new Date().toISOString(),
       ts: Date.now(),
-      tsMicros: nowMicros(),
-    };
-
-    await producer?.send("orders.filled", fillPayload).catch(() => {});
-
-    await producer
-      ?.send("fix.execution", {
-        execId,
-        clOrdId: child.childId,
-        origClOrdId: child.parentOrderId,
-        symbol: child.asset,
-        side: child.side === "BUY" ? "1" : "2",
-        ordType: "2", // Limit
-        execType: remainingQty === 0 ? "2" : "1", // 2=Fill, 1=PartialFill
-        ordStatus: remainingQty === 0 ? "2" : "1",
-        leavesQty: remainingQty,
-        cumQty: filledQty,
-        avgPx: avgFillPrice,
-        lastQty: filledQty,
-        lastPx: avgFillPrice,
-        venue,
-        counterparty,
-        commission: commissionUSD,
-        settlDate: sd,
-        transactTime: new Date().toISOString(),
-        ts: Date.now(),
-      })
-      .catch(() => {});
-  }
+    })
+    .catch(() => {});
 }
 
 const consumer = await createTypedConsumer("ems-child-orders", [
