@@ -156,6 +156,7 @@ async function refreshMarketState(): Promise<void> {
   await fetchLivePrices();
   if (!pricesLoaded && Object.keys(prices).length > 0) {
     pricesLoaded = true;
+    rollPositionsIfNewDay();
     logger.info("risk-engine: prices loaded, accepting checks", {
       pricesTracked: Object.keys(prices).length,
     });
@@ -163,11 +164,18 @@ async function refreshMarketState(): Promise<void> {
 }
 
 const POSITION_SAVE_MS = 5_000;
+const RESTORE_RETRY_MAX_MS = 30_000;
 const tradingDay = () => resolveTradeDate(US_EQUITY_CALENDAR, new Date()).dateStr;
 let positionsDay = tradingDay();
 let positionsDirty = false;
+// Checks wait for this too, so orders are never checked against an empty
+// book while the snapshot loads.
+let positionsRestored = TEST_MODE;
+let saveInFlight = false;
 
+// Waits for prices so open positions are re-based to a current mark.
 function rollPositionsIfNewDay(): void {
+  if (!pricesLoaded) return;
   const today = tradingDay();
   if (today === positionsDay) return;
   rollToNewDay(positions, (symbol) => prices[symbol]);
@@ -177,19 +185,43 @@ function rollPositionsIfNewDay(): void {
 }
 
 async function restorePositions(): Promise<void> {
-  const snapshot = await loadPositionSnapshot();
-  if (!snapshot) return;
-  for (const [userId, bySymbol] of fromSnapshot(snapshot)) positions.set(userId, bySymbol);
-  positionsDay = snapshot.dayKey;
-  rollPositionsIfNewDay();
-  logger.info("risk-engine: positions restored", { users: positions.size, day: snapshot.dayKey });
+  for (let delay = 1_000; ; delay = Math.min(delay * 2, RESTORE_RETRY_MAX_MS)) {
+    const result = await loadPositionSnapshot();
+    if (result.ok) {
+      if (result.snapshot) {
+        for (const [userId, bySymbol] of fromSnapshot(result.snapshot)) {
+          positions.set(userId, bySymbol);
+        }
+        positionsDay = result.snapshot.dayKey;
+      }
+      positionsRestored = true;
+      logger.info("risk-engine: positions restored", { users: positions.size, day: positionsDay });
+      return;
+    }
+    logger.warn("risk-engine: retrying position restore", { inMs: delay });
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
 }
 
 async function persistPositions(): Promise<void> {
+  if (!positionsRestored || saveInFlight) return;
   rollPositionsIfNewDay();
   if (!positionsDirty) return;
+  saveInFlight = true;
   positionsDirty = false;
-  await savePositionSnapshot(toSnapshot(positionsDay, positions));
+  const saved = await savePositionSnapshot(toSnapshot(positionsDay, positions));
+  if (!saved) positionsDirty = true;
+  saveInFlight = false;
+}
+
+async function shutdown(): Promise<void> {
+  const deadline = Date.now() + 3_000;
+  while (saveInFlight && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  positionsDirty = true;
+  await persistPositions();
+  process.exit(0);
 }
 
 function trackOrderCounts() {
@@ -435,10 +467,8 @@ if (TEST_MODE) {
   // Restore before consuming fills so new fills apply on top of the snapshot.
   restorePositions().finally(trackOrderCounts);
   setInterval(persistPositions, POSITION_SAVE_MS);
-  process.on("SIGTERM", () => {
-    positionsDirty = true;
-    void persistPositions();
-  });
+  process.prependOnceListener("SIGTERM", () => void shutdown());
+  process.prependOnceListener("SIGINT", () => void shutdown());
 }
 consumeMarketTicks();
 createProducer("risk-engine")
@@ -469,6 +499,7 @@ serveFetch({ port: PORT }, async (req) => {
       workingOrders: workingOrders.length,
       positionsTracked: positions.size,
       pricesLoaded,
+      positionsRestored,
       breakerFireCount,
       config,
     });
@@ -636,10 +667,10 @@ serveFetch({ port: PORT }, async (req) => {
   if (path === "/check" && req.method === "POST") {
     const parsed = await parseBody(req, CheckRequestSchema);
     if (!parsed.ok) return parsed.res;
-    if (!pricesLoaded) {
+    if (!pricesLoaded || !positionsRestored) {
       return json({
         allowed: false,
-        reasons: ["Risk engine is still loading prices, try again in a few seconds"],
+        reasons: ["Risk engine is still starting up, try again in a few seconds"],
         warnings: [],
         riskConfigVersion: configStore.versionId(),
       });
