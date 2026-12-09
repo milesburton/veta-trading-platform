@@ -15,7 +15,7 @@ jobs:
     steps:
       # Use BOT_PAT (not the default GITHUB_TOKEN) so the release PR is authored
       # by the PAT user rather than github-actions[bot]. GitHub does not raise
-      # workflow events (pull_request_target) for actions taken with
+      # workflow events (pull_request) for actions taken with
       # GITHUB_TOKEN, which is why release PRs never triggered the
       # PR Auto-Approve and Auto-Merge workflow and sat at REVIEW_REQUIRED
       # forever. A PAT-authored PR triggers it, so release PRs now flow through

@@ -4,7 +4,10 @@ on:
   workflow_run:
     workflows: ["CI", "Deploy GitHub Pages"]
     types: [completed]
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks pull_request_target
+  # on public repos by default, and this job only posts a message. PRs from
+  # this repo still get the webhook secret.
+  pull_request:
     types: [closed]
     branches: [main]
 
@@ -72,7 +75,7 @@ jobs:
 
   pr-merged:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     permissions:
