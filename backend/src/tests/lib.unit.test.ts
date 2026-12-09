@@ -35,16 +35,17 @@ test("[lib/auth] getCookieToken stops at the next semicolon (no greedy match)", 
   assertEquals(getCookieToken(req), "tok");
 });
 
-const monday = Date.UTC(2026, 4, 11);
-const friday = Date.UTC(2026, 4, 8);
-const wednesday = Date.UTC(2026, 4, 6);
+// Midday in New York, so the trade date is the same in UTC and New York.
+const monday = Date.UTC(2026, 4, 11, 16);
+const friday = Date.UTC(2026, 4, 8, 16);
+const wednesday = Date.UTC(2026, 4, 6, 16);
 
-test("[lib/settlement] equity (T+2): Monday → Wednesday", () => {
-  assertEquals(settlementDate("equity", monday), "2026-05-13");
+test("[lib/settlement] equity (T+1): Monday → Tuesday", () => {
+  assertEquals(settlementDate("equity", monday), "2026-05-12");
 });
 
-test("[lib/settlement] equity (T+2): Friday → Tuesday (skips weekend)", () => {
-  assertEquals(settlementDate("equity", friday), "2026-05-12");
+test("[lib/settlement] equity (T+1): Friday → Monday (skips weekend)", () => {
+  assertEquals(settlementDate("equity", friday), "2026-05-11");
 });
 
 test("[lib/settlement] fi (T+1): Wednesday → Thursday", () => {
@@ -59,7 +60,7 @@ test("[lib/settlement] derivatives (T+1) matches fi behaviour", () => {
   assertEquals(settlementDate("derivatives", friday), "2026-05-11");
 });
 
-test("[lib/settlement] fx (T+2) matches equity behaviour", () => {
+test("[lib/settlement] fx (T+2): Friday → Tuesday", () => {
   assertEquals(settlementDate("fx", friday), "2026-05-12");
 });
 
@@ -68,7 +69,7 @@ test("[lib/settlement] commodities (T+2)", () => {
 });
 
 test("[lib/settlement] default desk is equity", () => {
-  assertEquals(settlementDate(undefined, monday), "2026-05-13");
+  assertEquals(settlementDate(undefined, monday), "2026-05-12");
 });
 
 const withServiceToken = (value: string): Request =>

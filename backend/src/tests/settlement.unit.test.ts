@@ -3,10 +3,20 @@ import { assertEquals } from "#veta/test-assert";
 import { settlementDate } from "../lib/settlement.ts";
 
 test("settlementDate skips weekends", () => {
-  // Friday 2026-07-31 + 2 equity settlement days should land on the
-  // following Tuesday (skipping Sat/Sun), not Sunday.
+  // Friday 2026-07-31: equities settle T+1 on Monday, FX spot T+2 on Tuesday.
   const from = new Date("2026-07-31T12:00:00Z").getTime();
-  assertEquals(settlementDate("equity", from), "2026-08-04");
+  assertEquals(settlementDate("equity", from), "2026-08-03");
+  assertEquals(settlementDate("fx", from), "2026-08-04");
+});
+
+test("settlementDate settles US equities T+1", () => {
+  // Wednesday 2026-12-09 -> Thursday 2026-12-10
+  assertEquals(settlementDate("equity", Date.parse("2026-12-09T15:00:00Z")), "2026-12-10");
+});
+
+test("settlementDate counts from the New York trade date, not the UTC date", () => {
+  // 19:30 New York on Friday 2026-07-31 is already Saturday in UTC.
+  assertEquals(settlementDate("equity", Date.parse("2026-08-01T00:30:00Z")), "2026-08-03");
 });
 
 test("settlementDate skips holidays too, not just weekends", () => {

@@ -7,6 +7,7 @@ import { CORS_HEADERS, corsOptions, json, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
 import { createConsumer, createProducer } from "#veta/messaging";
+import { isDesk, settlementDate } from "#veta/settlement";
 import {
   computeInitialMargin,
   computeMarginCall,
@@ -298,9 +299,7 @@ fillsConsumer?.onMessage((_topic, raw) => {
   const notional = parseFloat((fill.filledQty * fill.avgFillPrice).toFixed(2));
   const counterparty = fill.counterparty ?? "UNKNOWN";
 
-  // Settlement date from the fill payload; fall back to T+2 for equity
-  const settlDate =
-    fill.settlementDate ?? new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const settlDate = fill.settlementDate ?? settlementDate(isDesk(desk) ? desk : "equity");
 
   novate(
     fill.execId,
@@ -322,8 +321,7 @@ rfqConsumer?.onMessage((_topic, raw) => {
   if (!exec.execId || !exec.userId || !exec.asset || !exec.quantity || !exec.price) return;
 
   const desk = exec.desk ?? "fi";
-  const settlDate =
-    exec.settlementDate ?? new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  const settlDate = exec.settlementDate ?? settlementDate(isDesk(desk) ? desk : "fi");
 
   novate(
     exec.execId,

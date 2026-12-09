@@ -127,10 +127,11 @@ test("[ccp] novates a fill, queues settlement and posts initial margin", async (
   assertEquals(acct.costBasis, { AAPL: 100 });
 });
 
-test("[ccp] defaults the settlement date to T+2 when a fill has none", async () => {
+test("[ccp] defaults a fill with no settlement date to the next equity business day", async () => {
+  // Friday 2026-10-16 settles T+1 on Monday, not on the weekend.
   await fill({ execId: "e-2", userId: "u-2", settlementDate: undefined });
   const queued = captured.sent.find((s) => s.topic === "ccp.settlement.queued");
-  assertEquals(queued?.payload.settlementDate, "2026-10-18");
+  assertEquals(queued?.payload.settlementDate, "2026-10-19");
 });
 
 test("[ccp] novates RFQ executions on the otc market with a T+1 default", async () => {
@@ -150,7 +151,7 @@ test("[ccp] novates RFQ executions on the otc market with a T+1 default", async 
   assertEquals(novation?.payload.marketType, "otc");
   assertEquals(novation?.payload.desk, "fi");
   assertEquals(novation?.payload.originalCounterparty, "GSCO");
-  assertEquals(novation?.payload.settlementDate, "2026-10-17");
+  assertEquals(novation?.payload.settlementDate, "2026-10-19");
   assertEquals(captured.sent.find((s) => s.topic === "ccp.margin")?.payload.marginRequired, 19.8);
 });
 
@@ -159,7 +160,7 @@ test("[ccp] lists pending settlements, filtered by user and by date", async () =
   assertEquals(all.total, 3);
   assertEquals(
     all.obligations.map((o: { settlementDate: string }) => o.settlementDate),
-    ["2026-10-17", "2026-10-18", "2099-01-01"]
+    ["2026-10-19", "2026-10-19", "2099-01-01"]
   );
   assertEquals((await json("/ccp/settlements?userId=u-2")).total, 1);
 
@@ -203,18 +204,20 @@ test("[ccp] the settlement sweep settles due obligations and releases margin", a
   vi.setSystemTime(new Date("2026-10-17T12:00:00Z"));
   captured.sent.length = 0;
   await vi.advanceTimersByTimeAsync(30_000);
+  assertEquals(captured.sent.filter((s) => s.topic === "ccp.settlement.complete").length, 0);
 
+  vi.setSystemTime(new Date("2026-10-19T12:00:00Z"));
+  await vi.advanceTimersByTimeAsync(30_000);
   const completed = captured.sent.filter((s) => s.topic === "ccp.settlement.complete");
-  assertEquals(completed.length, 1);
-  assertEquals(completed[0].payload.userId, "u-3");
+  assertEquals(completed.map((c) => c.payload.userId).sort(), ["u-2", "u-3"]);
 
   const acct = await json("/ccp/margin/u-3");
   assertEquals(acct.initialMarginPosted, 0);
   assertEquals(acct.positions, {});
 
   const stats = await json("/ccp/stats");
-  assertEquals(stats.totalSettled, 1);
-  assertEquals(stats.pendingObligations, 2);
+  assertEquals(stats.totalSettled, 2);
+  assertEquals(stats.pendingObligations, 1);
 });
 
 test("[ccp] a partially settled position keeps its remaining quantity", async () => {
