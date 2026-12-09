@@ -87,6 +87,9 @@ test("dailyBreaks: Tokyo lunch break halts trading between morning and afternoon
   assertEquals(resolvePhaseFromMinute(schedule, 180, XTKS_CALENDAR.dailyBreaks), "HALTED");
   assertEquals(resolvePhaseFromMinute(schedule, 60, XTKS_CALENDAR.dailyBreaks), "CONTINUOUS");
   assertEquals(resolvePhaseFromMinute(schedule, 300, XTKS_CALENDAR.dailyBreaks), "CONTINUOUS");
+  // 15:15 JST: still open since the close moved to 15:30
+  assertEquals(resolvePhaseFromMinute(schedule, 375, XTKS_CALENDAR.dailyBreaks), "CONTINUOUS");
+  assert(resolvePhaseFromMinute(schedule, 395, XTKS_CALENDAR.dailyBreaks) !== "CONTINUOUS");
 });
 
 test("dailyBreaks: a calendar with no breaks resolves normally (degenerate/absent case)", () => {

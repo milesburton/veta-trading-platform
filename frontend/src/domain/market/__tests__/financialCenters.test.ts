@@ -1,4 +1,5 @@
 import {
+  centerSession,
   FINANCIAL_CENTERS,
   formatCenterDate,
   formatCenterTime,
@@ -72,5 +73,43 @@ describe("FINANCIAL_CENTERS", () => {
   it("has a unique id per centre", () => {
     const ids = FINANCIAL_CENTERS.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("centerSession", () => {
+  it("keeps Tokyo open until 15:30", () => {
+    // Wednesday 2026-08-05 06:15 UTC = 15:15 Tokyo
+    expect(centerSession(TYO, new Date("2026-08-05T06:15:00Z")).status).toBe("open");
+    expect(centerSession(TYO, new Date("2026-08-05T06:30:00Z")).status).toBe("closed");
+  });
+
+  it("reports the Tokyo lunch break", () => {
+    const session = centerSession(TYO, new Date("2026-08-05T03:00:00Z"));
+    expect(session).toEqual({ status: "lunch", note: "Lunch break until 12:30" });
+  });
+
+  it("reports a full-day holiday by name", () => {
+    const session = centerSession(NYC, new Date("2026-12-25T15:00:00Z"), [
+      { date: "2026-12-25", name: "Christmas Day" },
+    ]);
+    expect(session).toEqual({ status: "holiday", note: "Christmas Day" });
+    expect(
+      isCenterOpen(NYC, new Date("2026-12-25T15:00:00Z"), [{ date: "2026-12-25", name: "X" }])
+    ).toBe(false);
+  });
+
+  it("closes early on an early-close day", () => {
+    const closures = [{ date: "2026-12-24", name: "Christmas Eve", closesAt: "13:00" }];
+    // 17:00 UTC = 12:00 New York, 19:00 UTC = 14:00 New York
+    expect(centerSession(NYC, new Date("2026-12-24T17:00:00Z"), closures)).toEqual({
+      status: "open",
+      note: "Christmas Eve, closes 13:00",
+    });
+    expect(centerSession(NYC, new Date("2026-12-24T19:00:00Z"), closures).status).toBe("closed");
+  });
+
+  it("ignores closures for other dates", () => {
+    const closures = [{ date: "2026-12-25", name: "Christmas Day" }];
+    expect(centerSession(NYC, new Date("2026-12-23T15:00:00Z"), closures).status).toBe("open");
   });
 });

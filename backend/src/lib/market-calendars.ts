@@ -161,7 +161,7 @@ const XETR_CALENDAR = withClosures(
 );
 
 // Tokyo Stock Exchange, 09:00-11:30 morning session, lunch break
-// 11:30-12:30, 12:30-15:00 afternoon session. The lunch break is modeled
+// 11:30-12:30, 12:30-15:30 afternoon session (15:30 since 5 Nov 2024). The lunch break is modeled
 // via dailyBreaks rather than a shorter continuousMinutes window, since it
 // recurs every trading day rather than being a one-off early close.
 export const XTKS_CALENDAR = withClosures(
@@ -173,7 +173,7 @@ export const XTKS_CALENDAR = withClosures(
     hours: {
       preOpenMinutes: 0,
       openingAuctionMinutes: 0,
-      continuousMinutes: 360, // 09:00-15:00 spanning both sessions; lunch carved out below
+      continuousMinutes: 390, // 09:00-15:30 spanning both sessions; lunch carved out below
       closingAuctionMinutes: 0,
       postCloseMinutes: 0,
     },
