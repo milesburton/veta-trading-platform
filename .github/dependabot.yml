@@ -21,15 +21,25 @@ updates:
       interval: "weekly"
       day: "monday"
     groups:
+      # vite-plus bundles its own vitest and refuses a coverage provider of any
+      # other version, so the two only ever move together (see #1262, #1319).
+      vitest-toolchain:
+        applies-to: version-updates
+        patterns:
+          - "vite-plus"
+          - "@vitest/coverage-v8"
       npm-version-updates:
         applies-to: version-updates
         patterns:
           - "*"
         exclude-patterns:
           - "vite-plus"
+          - "@vitest/coverage-v8"
     pull-request-branch-name:
       separator: "/"
+    # Packages listed in package.json only. Updating every indirect package
+    # failed the run whenever npm's 3-day release-age rule left nothing to
+    # change. Indirect packages still get security updates and move when their
+    # parents do.
     allow:
-      - dependency-type: "all"
-    ignore:
-      - dependency-name: "@vitest/coverage-v8"
+      - dependency-type: "direct"
