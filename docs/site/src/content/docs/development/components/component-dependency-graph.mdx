@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`231` components analysed.
+`234` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -78,6 +78,8 @@ graph TD
 | CfRuleEditor | `components/grid/CfRuleEditor.tsx` | 1 (ExpressionBuilder) | 2 (ExecutionsPanel, OrderBlotter) |
 | ExpressionBuilder | `components/grid/ExpressionBuilder.tsx` | 0 (n/a) | 2 (CfRuleEditor, FilterBar) |
 | FilterBar | `components/grid/FilterBar.tsx` | 1 (ExpressionBuilder) | 2 (ExecutionsPanel, OrderBlotter) |
+| OrderPivotTable | `components/grid/OrderPivotTable.tsx` | 0 (n/a) | 1 (OrderBlotter) |
+| OrderSummaryBar | `components/grid/OrderSummaryBar.tsx` | 0 (n/a) | 1 (OrderBlotter) |
 | ResizableHeader | `components/grid/ResizableHeader.tsx` | 0 (n/a) | 5 (AlgoMonitor, ChildOrdersPanel, ExecutionsPanel, MarketMatch, OrderBlotter) |
 | SortableHeader | `components/grid/SortableHeader.tsx` | 0 (n/a) | 0 (n/a) |
 | InstrumentAnalysisPanel | `components/InstrumentAnalysisPanel.tsx` | 1 (AdvisoryPanel) | 0 (n/a) |
@@ -104,7 +106,7 @@ graph TD
 | NewsSourcesPanel | `components/NewsSourcesPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | ObservabilityPanel | `components/ObservabilityPanel.tsx` | 1 (PopOutButton) | 1 (PopOutHost) |
 | OptionPricingPanel | `components/OptionPricingPanel.tsx` | 0 (n/a) | 0 (n/a) |
-| OrderBlotter | `components/OrderBlotter.tsx` | 6 (ContextMenu, panelRegistry, CfRuleEditor, FilterBar, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
+| OrderBlotter | `components/OrderBlotter.tsx` | 8 (ContextMenu, panelRegistry, CfRuleEditor, FilterBar, OrderPivotTable, OrderSummaryBar, +2 more) | 1 (PopOutHost) |
 | OrderProgressPanel | `components/OrderProgressPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | OrderRoutingSankeyPanel | `components/OrderRoutingSankeyPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | OrderTicket | `components/OrderTicket.tsx` | 9 (AssetSelector, AiOrderNotice, AssetInfoBar, buildAlgoParams, buildTrade, constants, +3 more) | 1 (PopOutHost) |
@@ -260,6 +262,7 @@ graph TD
 | formatPrice | `utils/formatPrice.ts` | 0 (n/a) | 0 (n/a) |
 | githubLinks | `utils/githubLinks.ts` | 0 (n/a) | 0 (n/a) |
 | gridFilter | `utils/gridFilter.ts` | 0 (n/a) | 0 (n/a) |
+| orderPivot | `utils/orderPivot.ts` | 0 (n/a) | 0 (n/a) |
 | orderStatusStyles | `utils/orderStatusStyles.ts` | 0 (n/a) | 0 (n/a) |
 | orderTicketWindow | `utils/orderTicketWindow.ts` | 0 (n/a) | 0 (n/a) |
 | symbolSearch | `utils/symbolSearch.ts` | 0 (n/a) | 0 (n/a) |

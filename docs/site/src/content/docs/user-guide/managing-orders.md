@@ -53,6 +53,15 @@ Traders can only manage their own orders. Desk-heads, risk-managers and admins c
 - Right-click a header for sort, filter, and conditional formatting options.
 - Use the **Filter Bar** below the toolbar to build filter expressions (AND/OR logic with 13 operators).
 
+## Totals and pivoting
+
+Both are buttons in the toolbar. They follow the active filters, cover every matching order from the last 24 hours (not only the rows on screen), and are remembered for your account.
+
+- **Summary** adds a line of totals and averages: number of orders, total and filled quantity, filled value, average order quantity and average fill price.
+- **Pivot** replaces the list with a table. Choose the rows, the columns and the figure to show. Rows and columns can be asset, side, strategy, status, desk or the user who booked the order. Click **Pivot** again to return to the list.
+
+Filled value shows `n/a` when the orders are in more than one currency. Average fill price shows `n/a` when they cover more than one asset or nothing has filled.
+
 ## Conditional formatting
 
 Click **Format** in the toolbar to define colour rules. For example:

@@ -14,8 +14,10 @@ import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { EMPTY_EXPR_GROUP } from "@veta/frontend/types/gridPrefs.ts";
 import type {
   GridId,
+  GridPivotResult,
   GridQueryRequest,
   GridQueryResponse,
+  GridSummary,
 } from "@veta/frontend/types/gridQuery.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -30,6 +32,8 @@ export interface UseGridQueryResult<T> {
   isLoading: boolean;
   isError: boolean;
   isFetching: boolean;
+  summary?: GridSummary;
+  pivot?: GridPivotResult;
 }
 
 /**
@@ -60,7 +64,8 @@ export function useContainerLimit(): {
 export function useGridQuery<T = Record<string, unknown>>(
   gridId: GridId,
   offset = 0,
-  limit = MIN_LIMIT
+  limit = MIN_LIMIT,
+  totals: Pick<GridQueryRequest, "summary" | "pivot"> = {}
 ): UseGridQueryResult<T> {
   const { filterExpr, sortField, sortDir } = useAppSelector((s) => s.gridPrefs[gridId]);
 
@@ -71,6 +76,7 @@ export function useGridQuery<T = Record<string, unknown>>(
     sortDir: sortDir ?? null,
     offset,
     limit,
+    ...totals,
   };
 
   const { data, isLoading, isError, isFetching } = useQueryGridQuery(request);
@@ -79,9 +85,12 @@ export function useGridQuery<T = Record<string, unknown>>(
   const total = data?.total ?? 0;
   const evalMs = data?.evalMs ?? 0;
 
+  const summary = data?.summary;
+  const pivot = data?.pivot;
+
   return useMemo(
-    () => ({ rows, total, evalMs, isLoading, isError, isFetching }),
-    [rows, total, evalMs, isLoading, isError, isFetching]
+    () => ({ rows, total, evalMs, isLoading, isError, isFetching, summary, pivot }),
+    [rows, total, evalMs, isLoading, isError, isFetching, summary, pivot]
   );
 }
 

@@ -8,6 +8,7 @@ import type {
   GridPrefs,
 } from "@veta/frontend/types/gridPrefs.ts";
 import { EMPTY_EXPR_GROUP, EMPTY_GRID_PREFS } from "@veta/frontend/types/gridPrefs.ts";
+import type { PivotPrefs } from "@veta/frontend/utils/orderPivot.ts";
 import { v4 as uuidv4 } from "uuid";
 import type { RootState } from "./index.ts";
 
@@ -159,6 +160,12 @@ export const gridPrefsSlice = createSlice({
       const idx = frozen.indexOf(key);
       state[gridId].frozenColumns = idx === -1 ? [...frozen, key] : frozen.filter((k) => k !== key);
     },
+    setShowSummary(state, action: PayloadAction<{ gridId: GridId; show: boolean }>) {
+      state[action.payload.gridId].showSummary = action.payload.show;
+    },
+    setPivot(state, action: PayloadAction<{ gridId: GridId; pivot: PivotPrefs }>) {
+      state[action.payload.gridId].pivot = action.payload.pivot;
+    },
     resetGrid(state, action: PayloadAction<{ gridId: GridId }>) {
       state[action.payload.gridId] = {
         ...EMPTY_GRID_PREFS,
@@ -217,6 +224,8 @@ export const {
   setColumnWidth,
   setColumnOrder,
   toggleFrozenColumn,
+  setShowSummary,
+  setPivot,
   resetGrid,
   setAllPrefs,
 } = gridPrefsSlice.actions;

@@ -11,7 +11,7 @@ import { windowSlice } from "@veta/frontend/store/windowSlice";
 import type { OrderRecord } from "@veta/frontend/types";
 import * as orderTicketWindow from "@veta/frontend/utils/orderTicketWindow";
 import { Provider } from "react-redux";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@veta/frontend/components/ExchangeBadge.tsx", () => ({
   ExchangeBadge: () => null,
@@ -860,5 +860,80 @@ describe("OrderBlotter – child fills", () => {
       }),
     ]);
     expect(screen.getByText("151.0000")).toBeInTheDocument();
+  });
+});
+
+describe("OrderBlotter – summary and pivot", () => {
+  const total = {
+    orders: 3,
+    quantity: 1_200,
+    filled: 600,
+    fillPct: 0.5,
+    avgQuantity: 400,
+    filledValue: 90_000,
+    currency: "USD",
+    avgFillPrice: null,
+  };
+  const pivot = {
+    columns: ["BUY", "SELL"],
+    columnTotals: { BUY: { ...total, quantity: 900 }, SELL: { ...total, quantity: 300 } },
+    rows: [{ key: "AAPL", total, cells: { BUY: { ...total, quantity: 900 } } }],
+  };
+  const lastTotals = () => mockUseGridQuery.mock.calls.at(-1)?.[3];
+
+  function renderWithTotals() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}")))
+    );
+    renderBlotter([makeOrder()]);
+    mockUseGridQuery.mockReturnValue({
+      ...defaultQueryResult([makeOrder()]),
+      summary: total,
+      pivot,
+    });
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("asks for no totals and shows the plain list by default", () => {
+    renderWithTotals();
+    expect(lastTotals()).toEqual({});
+    expect(screen.queryByTestId("order-summary-bar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("orders-table")).toBeInTheDocument();
+  });
+
+  it("turns the summary on and off from the toolbar", () => {
+    renderWithTotals();
+    fireEvent.click(screen.getByTestId("toggle-summary"));
+    expect(lastTotals()).toEqual({ summary: true });
+    expect(screen.getByTestId("summary-quantity")).toHaveTextContent("1,200");
+    expect(screen.getByTestId("summary-filledValue")).toHaveTextContent("90,000 USD");
+    expect(screen.getByTestId("summary-avgFillPrice")).toHaveTextContent("n/a");
+    fireEvent.click(screen.getByTestId("toggle-summary"));
+    expect(screen.queryByTestId("order-summary-bar")).not.toBeInTheDocument();
+  });
+
+  it("swaps the list for a pivot table and back", () => {
+    renderWithTotals();
+    fireEvent.click(screen.getByTestId("toggle-pivot"));
+    expect(lastTotals()).toEqual({
+      summary: true,
+      pivot: { rowField: "asset", columnField: "side" },
+    });
+    expect(screen.queryByTestId("orders-table")).not.toBeInTheDocument();
+    expect(screen.getByTestId("pivot-row-AAPL")).toHaveTextContent("AAPL9001,200");
+    expect(screen.getByTestId("pivot-total")).toHaveTextContent("All9003001,200");
+    fireEvent.click(screen.getByTestId("toggle-pivot"));
+    expect(screen.getByTestId("orders-table")).toBeInTheDocument();
+  });
+
+  it("changes the measure, and drops the columns when they match the rows", () => {
+    renderWithTotals();
+    fireEvent.click(screen.getByTestId("toggle-pivot"));
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "fillPct" } });
+    expect(screen.getByTestId("pivot-total")).toHaveTextContent("50%");
+    fireEvent.change(screen.getByLabelText("Rows"), { target: { value: "side" } });
+    expect(lastTotals().pivot).toEqual({ rowField: "side", columnField: null });
   });
 });

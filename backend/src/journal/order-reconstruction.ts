@@ -53,6 +53,7 @@ function newOrder(row: Row): Order {
     filled: 0,
     algoParams: algoParams ?? { strategy },
     userId: userId ?? rawObj.userId ?? null,
+    desk: rawObj.desk ?? null,
     children: [],
   };
 }
