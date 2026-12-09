@@ -58,7 +58,10 @@ const STRATEGY_WEIGHTS: Record<string, number> = {
 
 const MIN_QUANTITY = 100;
 const MAX_QUANTITY = 2_000;
-const FAT_FINGER_SAFE_PCT = 0.02;
+// Limit offset from mid, positive = towards crossing the spread. Mostly
+// marketable so orders fill, well inside the 2% fat-finger check.
+const MAX_AGGRESSIVE_PCT = 0.003;
+const MAX_PASSIVE_PCT = 0.001;
 
 export interface DecisionEngineConfig {
   archetypeId: string;
@@ -161,8 +164,9 @@ export class DecisionEngine {
 
     const strategy = this.#pickStrategy();
     const quantity = this.#pickQuantity();
-    const drift = (this.#random() * 2 - 1) * FAT_FINGER_SAFE_PCT;
-    const limitPrice = roundHalfEven(mid * (1 + drift), priceDecimals(symbol));
+    const offset = -MAX_PASSIVE_PCT + this.#random() * (MAX_AGGRESSIVE_PCT + MAX_PASSIVE_PCT);
+    const signedOffset = side === "BUY" ? offset : -offset;
+    const limitPrice = roundHalfEven(mid * (1 + signedOffset), priceDecimals(symbol));
 
     const order: OrderNew = {
       clientOrderId: this.#nextClientOrderId(),

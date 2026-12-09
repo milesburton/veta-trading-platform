@@ -98,6 +98,10 @@ Nine `synthetic-trader-*` accounts with `role='trader'` generate realistic order
 
 One synthetic account is deliberately visible. `synthetic-trader-1-viewer` has `role='viewer'` and appears in the picker as "Synthetic Trader", so a person can watch the bot at work without being able to submit orders as it. The gateway and OMS already reject orders from the `viewer` role.
 
-Each trader stops sending orders once their value reaches its daily cap, set with `SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP`. The default is $500,000. The equity high-touch trader has $5 million, because one of its share orders can be worth hundreds of thousands of dollars. Its account limit (`max_daily_notional`) is also $5 million, and the risk engine limits still apply.
+Each trader has a daily cap, set with `SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP`. The default is $500,000. The equity high-touch trader has $5 million, because one of its share orders can be worth hundreds of thousands of dollars. The cap counts what has filled plus the unfilled part of orders still working. When an order expires, is cancelled or is rejected, its unfilled value is given back, so orders that never trade do not use up the day. The trader's count is kept in memory and starts again after a restart.
+
+The OMS account limit (`max_daily_notional`) counts every order when it is placed, filled or not. The equity high-touch account has $15 million so that its own $5 million cap on filled value is the limit it normally reaches. The risk engine limits still apply.
+
+Limit prices are set close to the market so that most orders trade. A buy is priced between 0.1% below and 0.3% above the mid price, and a sell between 0.1% above and 0.3% below. That keeps every order well inside the 2% fat-finger check. This applies to every desk's trader.
 
 Each desk runs in its own container and is switched on with `SYNTHETIC_TRADER_<DESK>_ENABLED`. A desk that is not enabled does not connect to the gateway, request tokens or poll prices. It serves only its `/health` endpoint, so it costs almost no CPU while remaining visible in the service status view.

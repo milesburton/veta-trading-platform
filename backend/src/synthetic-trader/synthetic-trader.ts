@@ -1,6 +1,7 @@
 import "#veta/bootstrap";
 import { serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
+import { DailyBudget } from "./daily-budget.ts";
 import { DecisionEngine } from "./decision-engine.ts";
 import { isDeskOpen } from "./desk-calendar.ts";
 import { GatewaySocket } from "./gateway-socket.ts";
@@ -43,8 +44,8 @@ function startTrading(): void {
   });
 
   let latestPrices: Record<string, number> = {};
-  let dailyNotional = 0;
-  let dailyNotionalDate = new Date().toISOString().slice(0, 10);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const budget = new DailyBudget(DAILY_NOTIONAL_CAP, today());
 
   let submitted = 0;
   let filled = 0;
@@ -73,6 +74,7 @@ function startTrading(): void {
   function recordRejection(rejection: { clientOrderId?: string | null; reason: string }): void {
     rejected += 1;
     tracker.recordTerminal(rejection.clientOrderId);
+    budget.release(rejection.clientOrderId);
     logger.warn(`synthetic-trader: order rejected: ${rejection.reason}`, {
       clientOrderId: rejection.clientOrderId,
     });
@@ -105,10 +107,17 @@ function startTrading(): void {
       switch (interpreted.kind) {
         case "filled":
           filled += 1;
+          budget.recordFill(
+            today(),
+            interpreted.clientOrderId,
+            interpreted.filledQty,
+            interpreted.avgFillPrice
+          );
           if (interpreted.terminal) tracker.recordTerminal(interpreted.clientOrderId);
           break;
         case "terminated":
           tracker.recordTerminal(interpreted.clientOrderId);
+          budget.release(interpreted.clientOrderId);
           break;
         case "rejected":
           recordRejection(interpreted);
@@ -136,21 +145,12 @@ function startTrading(): void {
     setTimeout(tick, nextDelayMs(MIN_PACE_MS, MAX_PACE_MS));
   }
 
-  function resetDailyNotionalIfNewDay(): void {
-    const today = new Date().toISOString().slice(0, 10);
-    if (today !== dailyNotionalDate) {
-      dailyNotionalDate = today;
-      dailyNotional = 0;
-    }
-  }
-
   function tick(): void {
     scheduleNextTick();
     if (!socket.isReady) {
       logger.info("synthetic-trader: tick skipped, socket not ready");
       return;
     }
-    resetDailyNotionalIfNewDay();
 
     const decision = engine.decide(tracker, (symbol) => latestPrices[symbol]);
     if (decision.kind === "skip") {
@@ -163,18 +163,21 @@ function startTrading(): void {
       logger.info("synthetic-trader: tick skipped, outside market hours", { desk: order.desk });
       return;
     }
-    const notional = order.quantity * (order.limitPrice ?? 0);
-    if (dailyNotional + notional > DAILY_NOTIONAL_CAP) {
-      logger.info("synthetic-trader: tick skipped, self-imposed daily notional cap reached");
-      return;
-    }
-
     if (DRY_RUN) {
       logger.info("synthetic-trader: dry-run, would submit order", { order });
       return;
     }
 
-    dailyNotional += notional;
+    const reserved = budget.tryReserve(
+      today(),
+      order.clientOrderId,
+      order.quantity,
+      order.limitPrice ?? 0
+    );
+    if (!reserved) {
+      logger.info("synthetic-trader: tick skipped, self-imposed daily notional cap reached");
+      return;
+    }
     socket.submitOrder(order);
   }
 
@@ -199,7 +202,7 @@ function startTrading(): void {
       filled,
       rejected,
       openOrders: tracker.openOrderCount(),
-      dailyNotional,
+      ...budget.snapshot(today()),
     });
   }, 60 * 60_000);
 }

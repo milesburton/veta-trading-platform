@@ -179,6 +179,45 @@ test("[synthetic-trader] the daily notional cap accumulates and resets the next 
   assertEquals(h.submitted.length, 2);
 });
 
+test("[synthetic-trader] an expired order frees its unfilled value for new orders", async () => {
+  await load(ENABLED);
+  h.decide.mockReturnValue({
+    kind: "order",
+    order: { ...ORDER, clientOrderId: "exp-1", quantity: 3_000 },
+  });
+  await vi.advanceTimersByTimeAsync(1_000);
+  await vi.advanceTimersByTimeAsync(1_000);
+  assertEquals(h.submitted.length, 1);
+
+  h.handlers.onOrderEvent({ topic: "orders.expired", data: { clientOrderId: "exp-1" } });
+  h.decide.mockReturnValue({
+    kind: "order",
+    order: { ...ORDER, clientOrderId: "exp-2", quantity: 3_000 },
+  });
+  await vi.advanceTimersByTimeAsync(1_000);
+  assertEquals(h.submitted.length, 2);
+});
+
+test("[synthetic-trader] filled value stays counted after the order ends", async () => {
+  await load(ENABLED);
+  h.decide.mockReturnValue({
+    kind: "order",
+    order: { ...ORDER, clientOrderId: "fill-1", quantity: 3_000 },
+  });
+  await vi.advanceTimersByTimeAsync(1_000);
+  h.handlers.onOrderEvent({
+    topic: "orders.filled",
+    data: { clientOrderId: "fill-1", filledQty: 3_000, avgFillPrice: 100, remainingQty: 0 },
+  });
+  h.handlers.onOrderEvent({ topic: "orders.expired", data: { clientOrderId: "fill-1" } });
+  h.decide.mockReturnValue({
+    kind: "order",
+    order: { ...ORDER, clientOrderId: "fill-2", quantity: 3_000 },
+  });
+  await vi.advanceTimersByTimeAsync(1_000);
+  assertEquals(h.submitted.length, 1);
+});
+
 test("[synthetic-trader] the daily notional cap can be raised", async () => {
   await load({ ...ENABLED, SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP: "900000" });
   h.decide.mockReturnValue({ kind: "order", order: { ...ORDER, quantity: 3_000 } });
