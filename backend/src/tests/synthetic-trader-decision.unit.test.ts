@@ -173,5 +173,23 @@ test("[synthetic-trader-decision] FX limit prices keep four decimals", () => {
   });
   const decision = engine.decide(new PositionTracker(), () => 1.08643);
   assertEquals(decision.kind, "order");
-  if (decision.kind === "order") assertEquals(decision.order.limitPrice, 1.0864);
+  if (decision.kind === "order") assertEquals(decision.order.limitPrice, 1.0853);
+});
+
+function priceFor(side: number, offset: number): number | undefined {
+  const engine = new DecisionEngine({
+    archetypeId: "equity-high-touch",
+    userId: "u1",
+    symbols: ["AAPL"],
+    random: sequenceRandom([side, 0.5, 0.5, offset]),
+  });
+  const decision = engine.decide(new PositionTracker(), () => 200);
+  return decision.kind === "order" ? decision.order.limitPrice : undefined;
+}
+
+test("[synthetic-trader-decision] limit prices lean towards crossing the spread", () => {
+  assertEquals(priceFor(0.1, 1), 200.6);
+  assertEquals(priceFor(0.9, 1), 199.4);
+  assertEquals(priceFor(0.1, 0), 199.8);
+  assertEquals(priceFor(0.9, 0), 200.2);
 });

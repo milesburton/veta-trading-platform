@@ -5,11 +5,19 @@ export const PricesSchema = z.record(z.string(), z.number());
 export const OrderEventDataSchema = z.object({
   clientOrderId: z.string().nullish(),
   remainingQty: z.number().optional(),
+  filledQty: z.number().optional(),
+  avgFillPrice: z.number().optional(),
   reason: z.string().optional(),
 });
 
 type OrderEventInterpretation =
-  | { kind: "filled"; clientOrderId: string | null | undefined; terminal: boolean }
+  | {
+      kind: "filled";
+      clientOrderId: string | null | undefined;
+      terminal: boolean;
+      filledQty: number;
+      avgFillPrice: number;
+    }
   | { kind: "terminated"; clientOrderId: string | null | undefined }
   | { kind: "rejected"; clientOrderId: string | null | undefined; reason: string }
   | { kind: "ignored" }
@@ -25,13 +33,15 @@ export function interpretOrderEvent(topic: string, data: unknown): OrderEventInt
   const parsed = OrderEventDataSchema.safeParse(data);
   if (!parsed.success) return { kind: "malformed", issues: parsed.error.issues };
 
-  const { clientOrderId, remainingQty, reason } = parsed.data;
+  const { clientOrderId, remainingQty, filledQty, avgFillPrice, reason } = parsed.data;
   if (isRejection) return { kind: "rejected", clientOrderId, reason: reason ?? "unknown" };
   return isFill
     ? {
         kind: "filled",
         clientOrderId,
         terminal: remainingQty === undefined || remainingQty <= 0,
+        filledQty: filledQty ?? 0,
+        avgFillPrice: avgFillPrice ?? 0,
       }
     : { kind: "terminated", clientOrderId };
 }

@@ -38,6 +38,8 @@ test("[synthetic-trader-payloads] a fill with no remaining quantity is terminal"
     kind: "filled",
     clientOrderId: "c1",
     terminal: true,
+    filledQty: 0,
+    avgFillPrice: 0,
   });
 });
 
@@ -46,6 +48,8 @@ test("[synthetic-trader-payloads] a fill with zero remaining quantity is termina
     kind: "filled",
     clientOrderId: "c1",
     terminal: true,
+    filledQty: 0,
+    avgFillPrice: 0,
   });
 });
 
@@ -54,6 +58,8 @@ test("[synthetic-trader-payloads] a partial fill is not terminal", () => {
     kind: "filled",
     clientOrderId: "c1",
     terminal: false,
+    filledQty: 0,
+    avgFillPrice: 0,
   });
 });
 
@@ -100,4 +106,20 @@ test("[synthetic-trader-payloads] a non-numeric remainingQty is malformed, not t
 test("[synthetic-trader-payloads] non-object event data is malformed", () => {
   assertEquals(interpretOrderEvent("orders.filled", null).kind, "malformed");
   assertEquals(interpretOrderEvent("orders.expired", "x").kind, "malformed");
+});
+
+test("[synthetic-trader-payloads] a fill carries its quantity and price", () => {
+  const result = interpretOrderEvent("orders.filled", {
+    clientOrderId: "c1",
+    filledQty: 25,
+    avgFillPrice: 101.5,
+    remainingQty: 75,
+  });
+  assertEquals(result, {
+    kind: "filled",
+    clientOrderId: "c1",
+    terminal: false,
+    filledQty: 25,
+    avgFillPrice: 101.5,
+  });
 });
