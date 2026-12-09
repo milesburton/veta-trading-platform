@@ -2,6 +2,7 @@ import "#veta/bootstrap";
 import { z } from "zod";
 import { corsOptions, json, parseBody, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
+import { US_EQUITY_CALENDAR } from "#veta/market-calendars";
 import { createConsumer, createProducer, type MsgProducer } from "#veta/messaging";
 import {
   CheckRequestSchema,
@@ -10,6 +11,7 @@ import {
   TestPositionSchema,
   TestTickSchema,
 } from "#veta/schemas/risk";
+import { resolveTradeDate } from "#veta/trading-calendar";
 import {
   type AssetMeta,
   type Position,
@@ -21,6 +23,8 @@ import {
 } from "./checks.ts";
 import { createConfigStore } from "./config-store.ts";
 import { createOpenOrderTracker, type OrderEvent } from "./open-orders.ts";
+import { fromSnapshot, rollToNewDay, toSnapshot } from "./position-snapshot.ts";
+import { loadPositionSnapshot, savePositionSnapshot } from "./position-store.ts";
 
 const PORT = Number(process.env.RISK_ENGINE_PORT) || 5_032;
 const VERSION = process.env.COMMIT_SHA || "dev";
@@ -143,9 +147,49 @@ async function fetchLivePrices(): Promise<void> {
   }
 }
 
+// Until the first price load, the fat-finger check has nothing to compare
+// against, so /check refuses orders rather than passing them.
+let pricesLoaded = TEST_MODE;
+
 async function refreshMarketState(): Promise<void> {
   await fetchAssets();
   await fetchLivePrices();
+  if (!pricesLoaded && Object.keys(prices).length > 0) {
+    pricesLoaded = true;
+    logger.info("risk-engine: prices loaded, accepting checks", {
+      pricesTracked: Object.keys(prices).length,
+    });
+  }
+}
+
+const POSITION_SAVE_MS = 5_000;
+const tradingDay = () => resolveTradeDate(US_EQUITY_CALENDAR, new Date()).dateStr;
+let positionsDay = tradingDay();
+let positionsDirty = false;
+
+function rollPositionsIfNewDay(): void {
+  const today = tradingDay();
+  if (today === positionsDay) return;
+  rollToNewDay(positions, (symbol) => prices[symbol]);
+  positionsDay = today;
+  positionsDirty = true;
+  logger.info("risk-engine: new trading day, daily P&L reset", { day: today });
+}
+
+async function restorePositions(): Promise<void> {
+  const snapshot = await loadPositionSnapshot();
+  if (!snapshot) return;
+  for (const [userId, bySymbol] of fromSnapshot(snapshot)) positions.set(userId, bySymbol);
+  positionsDay = snapshot.dayKey;
+  rollPositionsIfNewDay();
+  logger.info("risk-engine: positions restored", { users: positions.size, day: snapshot.dayKey });
+}
+
+async function persistPositions(): Promise<void> {
+  rollPositionsIfNewDay();
+  if (!positionsDirty) return;
+  positionsDirty = false;
+  await savePositionSnapshot(toSnapshot(positionsDay, positions));
 }
 
 function trackOrderCounts() {
@@ -169,6 +213,7 @@ function trackOrderCounts() {
         if (!userId) return;
 
         if (topic === "orders.filled" && symbol && msg.filledQty && msg.avgFillPrice) {
+          positionsDirty = true;
           updatePosition(
             userId,
             symbol,
@@ -384,7 +429,17 @@ function formatPosition(p: Position) {
 
 refreshMarketState();
 setInterval(refreshMarketState, 5_000);
-trackOrderCounts();
+if (TEST_MODE) {
+  trackOrderCounts();
+} else {
+  // Restore before consuming fills so new fills apply on top of the snapshot.
+  restorePositions().finally(trackOrderCounts);
+  setInterval(persistPositions, POSITION_SAVE_MS);
+  process.on("SIGTERM", () => {
+    positionsDirty = true;
+    void persistPositions();
+  });
+}
 consumeMarketTicks();
 createProducer("risk-engine")
   .then((p) => {
@@ -413,6 +468,7 @@ serveFetch({ port: PORT }, async (req) => {
       activeUsers: activeOrderCounts.size,
       workingOrders: workingOrders.length,
       positionsTracked: positions.size,
+      pricesLoaded,
       breakerFireCount,
       config,
     });
@@ -580,6 +636,14 @@ serveFetch({ port: PORT }, async (req) => {
   if (path === "/check" && req.method === "POST") {
     const parsed = await parseBody(req, CheckRequestSchema);
     if (!parsed.ok) return parsed.res;
+    if (!pricesLoaded) {
+      return json({
+        allowed: false,
+        reasons: ["Risk engine is still loading prices, try again in a few seconds"],
+        warnings: [],
+        riskConfigVersion: configStore.versionId(),
+      });
+    }
     const result = runChecks(riskState, parsed.data);
     return json({ ...result, riskConfigVersion: configStore.versionId() });
   }

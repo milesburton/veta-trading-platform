@@ -27,6 +27,8 @@ The <Svc name="oms" /> calls `POST /check` on the <Svc name="risk-engine" /> syn
 | 10 | Concentration limit | `CONCENTRATION_LIMIT` | 25% of `maxGrossNotional` | Single-name concentration |
 | 11 | Max position size | `MAX_POSITION_SIZE` | $5,000,000 per symbol | Oversized single positions |
 
+Until its first price load after a start, the engine refuses every order with "Risk engine is still loading prices", because the fat-finger check would have no mid price to compare against. This normally lasts a few seconds. `GET /health` shows `pricesLoaded`.
+
 ### Configuration
 
 All thresholds are runtime-editable via `PUT /config` with no restart:
@@ -56,11 +58,15 @@ The <Svc name="risk-engine" /> tracks positions from `orders.filled` bus events 
 - `GET /positions/:userId`: per-symbol net qty, avg price, mark price, unrealised/realised/total P&L
 - `GET /positions`: all users' positions
 
+Positions survive restarts. The engine saves them to `risk.position_snapshot` in Postgres every 5 seconds when they change, and on shutdown, and loads them before it starts reading fills. A crash can lose at most the last few seconds of fills.
+
 ### P&L calculation
 
 - **Unrealised**: `netQty * (markPrice - avgPrice)`, updated on every `market.ticks` message and on a 5s refresh from <Svc name="market-sim" />'s live `GET /prices`. The static asset list (`GET /assets`) only seeds a symbol that has no price yet, so a seed price never replaces a live one.
 - **Realised**: accumulated when fills reduce or flip a position
 - **Total**: unrealised + realised
+
+The daily loss stop uses total P&L for the current New York trading day. At the day change the engine sets realised P&L to zero and re-bases each open position's average price to the latest mark, so the previous day's gains and losses do not count. Flat positions are dropped.
 
 ## Panels
 
