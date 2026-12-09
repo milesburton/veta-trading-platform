@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.124.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.1...veta-trading-platform-v1.124.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **risk-engine:** refuse checks until prices load, keep positions across restarts ([#1346](https://github.com/milesburton/veta-trading-platform/issues/1346)) ([e80ace8](https://github.com/milesburton/veta-trading-platform/commit/e80ace8585cac453c3ee64c63d637670eb25e033))
+
 ## [1.124.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.0...veta-trading-platform-v1.124.1) (2026-12-09)
 
 
