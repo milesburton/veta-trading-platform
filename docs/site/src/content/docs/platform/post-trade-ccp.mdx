@@ -45,7 +45,7 @@ Every `CCP_MARGIN_MTM_MS` (10 s by default) the CCP revalues outstanding positio
 
 ## Settlement sweep
 
-Every `CCP_SETTLEMENT_SWEEP_MS` (30 s by default) a sweep walks the queue, picks obligations whose settlement date has arrived, and publishes `ccp.settlement.complete` for each one. Settlement dates are real business days on the relevant market calendar: T+2 for equity, T+1 for fixed income and derivatives. The sweep only completes an obligation once its date has arrived, so a short demo session sees obligations settle only if the session spans the settlement date.
+Every `CCP_SETTLEMENT_SWEEP_MS` (30 s by default) a sweep walks the queue, picks obligations whose settlement date has arrived, and publishes `ccp.settlement.complete` for each one. Settlement dates are real business days on the relevant market calendar, counted from the trade date in that market's time zone: T+1 for US equities (the US rule since 28 May 2024), fixed income and derivatives, and T+2 for FX spot and commodities. A fill that arrives without a settlement date gets the same rule rather than a fixed number of calendar days. The sweep only completes an obligation once its date has arrived, so a short demo session sees obligations settle only if the session spans the settlement date.
 
 ## HTTP surface
 

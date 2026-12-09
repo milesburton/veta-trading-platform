@@ -226,7 +226,7 @@ export interface ChildOrder {
   liquidityFlag?: LiquidityFlag;
   /** Commission charged in USD. */
   commissionUSD?: number;
-  /** Settlement date as ISO date string (T+2 for equities). */
+  /** Settlement date as ISO date string (T+1 for US equities). */
   settlementDate?: string;
 }
 
@@ -257,7 +257,7 @@ export interface OrderRecord {
   accountId?: string;
   /** Executing broker / prime broker identifier. */
   brokerId?: string;
-  /** T+2 settlement date (set when status transitions to filled). */
+  /** Settlement date (set when status transitions to filled). */
   settlementDate?: string;
   /** Client order notes / free text. */
   notes?: string;
