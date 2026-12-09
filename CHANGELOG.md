@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.124.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.0...veta-trading-platform-v1.124.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **market-hours:** Tokyo closes at 15:30, World Clocks shows holidays and lunch breaks ([#1343](https://github.com/milesburton/veta-trading-platform/issues/1343)) ([1913dac](https://github.com/milesburton/veta-trading-platform/commit/1913dacdcdb9be13d9583304644bad4b8114e9f3))
+* **settlement:** US equities settle T+1, counted from the New York trade date ([2236719](https://github.com/milesburton/veta-trading-platform/commit/2236719436acf7082f858f270760190df66c9f0c))
+* **settlement:** US equities settle T+1, counted from the New York trade date ([6a5c3a6](https://github.com/milesburton/veta-trading-platform/commit/6a5c3a6ff3041c6814efe425990a17bf6557fb8e))
+
 ## [1.124.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.123.0...veta-trading-platform-v1.124.0) (2026-12-09)
 
 
