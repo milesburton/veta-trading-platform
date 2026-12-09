@@ -135,6 +135,30 @@ export const OrderChildSchema = z.object({
 });
 export type OrderChild = z.infer<typeof OrderChildSchema>;
 
+export const ChildDoneReasonSchema = z.enum([
+  "filled",
+  "ioc",
+  "parent-cancelled",
+  "parent-inactive",
+  "unknown-asset",
+]);
+export type ChildDoneReason = z.infer<typeof ChildDoneReasonSchema>;
+
+export const OrderChildDoneSchema = z.object({
+  childId: ChildOrderIdSchema,
+  parentOrderId: OrderIdSchema,
+  clientOrderId: ClientOrderIdSchema.optional(),
+  userId: UserIdSchema.optional(),
+  algo: z.string().min(1),
+  asset: SymbolSchema,
+  side: OrderSideSchema,
+  quantity: z.number().positive(),
+  filledQty: z.number().nonnegative(),
+  reason: ChildDoneReasonSchema,
+  ts: TimestampMsSchema,
+});
+export type OrderChildDone = z.infer<typeof OrderChildDoneSchema>;
+
 export const ActiveOrderResponseSchema = z.object({
   active: z.boolean(),
   desk: DeskSchema.optional(),

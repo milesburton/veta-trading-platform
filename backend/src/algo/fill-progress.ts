@@ -5,6 +5,7 @@ export const OrderProgressSchema = z.object({
   filledQty: z.number().nonnegative(),
   avgFillPrice: z.number().nonnegative(),
   filledChildIds: z.array(z.string()),
+  doneChildIds: z.array(z.string()).default([]),
 });
 
 export type OrderProgress = z.infer<typeof OrderProgressSchema>;

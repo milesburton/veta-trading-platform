@@ -63,6 +63,7 @@ const APPLICATION_TOPICS = [
   "news.signal",
   "orders.cancelled",
   "orders.child",
+  "orders.child.done",
   "orders.expired",
   "orders.fi.rfq",
   "orders.filled",

@@ -1,0 +1,57 @@
+---
+title: "ADR 0018: Passive child orders rest on the venue until filled or expired"
+description: "Records why the EMS will let passive child orders wait at their limit price, how algos and the journal learn that a child has finished, and how the change is rolled out."
+---
+
+**Status:** Accepted
+
+**Date:** 2026-12-09
+
+## Context
+
+The EMS matches each child order once against the venue book at that moment and then forgets it,
+so every child is immediate-or-cancel. A buy limit below the best ask, or a sell limit above the
+best bid, fills nothing. Since the synthetic traders started pricing from 0.1% passive to 0.3%
+aggressive of the mid price
+([#1340](https://github.com/milesburton/veta-trading-platform/pull/1340)), roughly a third of
+their orders expire unfilled. A real limit order would wait in the queue and fill if the market
+came to it.
+
+Algos decide how much to send next from the fills recorded in the journal
+(`GET /journal/order/:id/progress`). They treat a child as unfilled 3 seconds after sending it.
+A child that rests would be sent again while it is still working, which over-fills the parent.
+
+## Decision
+
+1. **Passive children rest.** The EMS keeps a passive child at its limit price on its venue and
+   fills it when the price trades through it, or when traded volume at its price works through
+   the queue ahead of it. Fills from resting orders are flagged MAKER.
+2. **Every child has an expiry.** Schedule algos (TWAP, VWAP, POV) set it just before their next
+   slice, as real algos cancel and replace each slice. LIMIT children rest until the parent
+   expires. The EMS enforces the expiry on its own clock.
+3. **The EMS reports when it has finished with a child** on a new topic, `orders.child.done`,
+   with the child's total fill. It is not sent on `orders.filled`, because about twenty services
+   read that topic, including the CCP and regulatory reports, and would see a zero-quantity
+   record as a trade. There is one record per child, so the journal's de-duplication by
+   `topic:childId` keeps it.
+4. **Algos count resting quantity as working** until the done record arrives, or until the
+   child's expiry has passed if it never does.
+5. **The EMS keeps resting orders in memory only.** After a restart it refuses any child sent
+   before it started or already past its expiry, and never lets a parent's fills plus open
+   quantity exceed the parent's quantity.
+6. **Waiting orders from different users do not trade with each other in the EMS.** That stays
+   with the dark pool.
+7. **Rollout.** Small pull requests, each safe on its own: done records
+   (`EMS_CHILD_DONE_EVENTS`), algos using them, the resting book and fill model, then wiring it
+   in behind `EMS_RESTING_ORDERS`, display changes, and last, switching it on.
+
+## Consequences
+
+- Passive orders can fill, so fill rates depend on how passive the price is and on each asset's
+  traded volume. Liquid assets fill sooner.
+- Parents live longer, so more orders are working at once, which counts against the risk
+  engine's open-order limit.
+- The fill model uses a fixed reference spread rather than the venue book's random redraw, so a
+  resting order does not fill just because the book was redrawn.
+- Turning `EMS_RESTING_ORDERS` off and restarting the EMS cancels every resting child and
+  returns to immediate-or-cancel.
