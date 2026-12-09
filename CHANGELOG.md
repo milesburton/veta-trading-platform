@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.124.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.123.0...veta-trading-platform-v1.124.0) (2026-12-09)
+
+
+### Features
+
+* **synthetic-trader:** price near the market and cap on filled value ([#1340](https://github.com/milesburton/veta-trading-platform/issues/1340)) ([9f4e0ef](https://github.com/milesburton/veta-trading-platform/commit/9f4e0efe9bc4c025bb77fb909b21727f9684248f))
+
 ## [1.123.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.122.0...veta-trading-platform-v1.123.0) (2026-12-09)
 
 
