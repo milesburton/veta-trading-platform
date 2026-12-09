@@ -452,7 +452,7 @@ function rowToEntry(row: unknown[]) {
             }
           : null;
   return {
-    id,
+    id: typeof id === "bigint" ? Number(id) : id,
     event_id,
     event_type,
     ts: ts instanceof Date ? ts.getTime() : ts,
