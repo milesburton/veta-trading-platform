@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.124.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.2...veta-trading-platform-v1.124.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ems:** log 'No fill' for zero-quantity matches without an exec id ([#1355](https://github.com/milesburton/veta-trading-platform/issues/1355)) ([56a2c34](https://github.com/milesburton/veta-trading-platform/commit/56a2c3486f3c66d0f80fd5f9393f9991d037e3a5))
+
 ## [1.124.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.1...veta-trading-platform-v1.124.2) (2026-12-09)
 
 
