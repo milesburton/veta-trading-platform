@@ -11,6 +11,7 @@ import datetime as dt
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 
 import exchange_calendars as xcals
@@ -116,6 +117,10 @@ def main() -> int:
     if key:
         try:
             theirs = polygon_us(key)
+        except urllib.error.HTTPError as err:
+            detail = err.read().decode(errors="replace")[:200]
+            theirs = {}
+            report += [f"Polygon check failed: HTTP {err.code} {detail}", ""]
         except Exception as err:  # an outage is not a calendar difference
             theirs = {}
             report += [f"Polygon check failed: {err}", ""]
