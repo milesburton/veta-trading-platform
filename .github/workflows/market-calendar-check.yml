@@ -46,6 +46,7 @@ jobs:
             | python scripts/market-calendar/check_calendars.py > report.md
           status=$?
           set -e
+          cat report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           echo "status=$status" >> "$GITHUB_OUTPUT"
           if [ "$status" -gt 1 ]; then exit "$status"; fi
