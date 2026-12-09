@@ -98,12 +98,15 @@ def main() -> int:
     ours_by_mic: dict[str, list[dict]] = json.load(sys.stdin)
     today = dt.date.today()
     report: list[str] = []
+    checked: list[str] = []
     mismatches = 0
 
     for mic, closures in ours_by_mic.items():
         covered = max((c["date"] for c in closures), default=today.isoformat())
         end = min(today + dt.timedelta(days=HORIZON_DAYS), dt.date.fromisoformat(covered[:4] + "-12-31"))
-        rows = diff(ours_in_window(closures, today, end), expected_from_xcals(mic, today, end))
+        theirs = expected_from_xcals(mic, today, end)
+        rows = diff(ours_in_window(closures, today, end), theirs)
+        checked.append(f"- {mic} vs exchange_calendars to {end}: {len(theirs)} closures, {len(rows)} differences")
         if rows:
             mismatches += len(rows)
             report += [f"### {mic} vs exchange_calendars ({today} to {end})", "",
@@ -119,6 +122,7 @@ def main() -> int:
         if theirs:
             end = dt.date.fromisoformat(max(theirs))
             rows = diff(ours_in_window(ours_by_mic["XNYS"], today, end), theirs)
+            checked.append(f"- XNYS vs Polygon to {end}: {len(theirs)} closures, {len(rows)} differences")
             if rows:
                 mismatches += len(rows)
                 report += [f"### XNYS vs Polygon ({today} to {end})", "",
@@ -126,7 +130,7 @@ def main() -> int:
     else:
         report += ["Polygon check skipped: POLYGON_KEY is not set.", ""]
 
-    print("\n".join(report) if report else "No differences.")
+    print("\n".join(["Checked:", *checked, "", *(report or ["No differences."])]))
     return 1 if mismatches else 0
 
 
