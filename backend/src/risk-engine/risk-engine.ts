@@ -461,9 +461,10 @@ function formatPosition(p: Position) {
 
 // Poll every second until the first prices arrive, then every 5 seconds.
 async function warmUpMarketState(): Promise<void> {
+  await refreshMarketState();
   while (!pricesLoaded) {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
     await refreshMarketState();
-    if (!pricesLoaded) await new Promise((resolve) => setTimeout(resolve, 1_000));
   }
 }
 void warmUpMarketState();
