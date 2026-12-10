@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.125.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.0...veta-trading-platform-v1.125.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **journal:** return event ids as numbers so /journal serialises ([#1358](https://github.com/milesburton/veta-trading-platform/issues/1358)) ([19b700c](https://github.com/milesburton/veta-trading-platform/commit/19b700c2543807816d52cd2d1be3ab4926027725))
+
 ## [1.125.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.3...veta-trading-platform-v1.125.0) (2026-12-10)
 
 
