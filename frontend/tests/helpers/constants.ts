@@ -1,3 +1,4 @@
+import { mockNow } from "./mockClock.ts";
 /**
  * Shared test constants for the Playwright test suite.
  *
@@ -37,10 +38,10 @@ export {
 function buildReadyBody(extraServices?: Record<string, boolean>): Record<string, unknown> {
   return {
     ready: true,
-    startedAt: Date.now() - 300_000,
+    startedAt: mockNow() - 300_000,
     upgradeInProgress: false,
     upgradeMessage: null,
-    dataDepth: { totalSymbols: 5, avgDays: 3.2, minDays: 1.5, queriedAt: Date.now() },
+    dataDepth: { totalSymbols: 5, avgDays: 3.2, minDays: 1.5, queriedAt: mockNow() },
     services: {
       bus: true,
       marketSim: true,
@@ -77,7 +78,7 @@ const MOCK_STATUS_SERVICES: readonly [string, string, string, string, number][] 
 ];
 
 export function buildServicesStatusBody(): Record<string, unknown> {
-  const checkedAt = Date.now();
+  const checkedAt = mockNow();
   const services = MOCK_STATUS_SERVICES.map(([id, name, composeName, category, tier]) => ({
     id,
     name,
@@ -142,7 +143,7 @@ export const MOCK_BOND_PRICE_RESPONSE = {
   convexity: 92.4,
   dv01: 0.8618,
   cashFlows: [],
-  computedAt: Date.now(),
+  computedAt: mockNow(),
 };
 
 export const MOCK_SPREAD_ANALYSIS_RESPONSE = {
@@ -152,7 +153,7 @@ export const MOCK_SPREAD_ANALYSIS_RESPONSE = {
   gSpread: 43.0,
   zSpread: 44.2,
   oas: 44.2,
-  computedAt: Date.now(),
+  computedAt: mockNow(),
 };
 
 export const MOCK_DURATION_LADDER_RESPONSE = {
@@ -177,7 +178,7 @@ export const MOCK_DURATION_LADDER_RESPONSE = {
     { tenorLabel: "30y", tenorYears: 30, netDv01: 0 },
   ],
   totalPortfolioDv01: 0.8618,
-  computedAt: Date.now(),
+  computedAt: mockNow(),
 };
 
 export const MOCK_VOL_SURFACE_RESPONSE = {
@@ -213,7 +214,7 @@ export const MOCK_VOL_SURFACE_RESPONSE = {
       })
     );
   })(),
-  computedAt: Date.now(),
+  computedAt: mockNow(),
 };
 
 export const MARKET_HOURS_BODY = {

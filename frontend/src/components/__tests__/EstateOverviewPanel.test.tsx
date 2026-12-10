@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { EstateOverviewPanel } from "@veta/frontend/components/EstateOverviewPanel";
+import { EstateOverviewPanel, withUniqueKeys } from "@veta/frontend/components/EstateOverviewPanel";
 import type { Alert } from "@veta/frontend/store/alertsSlice";
 import { alertsSlice } from "@veta/frontend/store/alertsSlice";
 import { observabilitySlice } from "@veta/frontend/store/observabilitySlice";
@@ -308,5 +308,14 @@ describe("EstateOverviewPanel", () => {
     ];
     renderPanel([], [], events);
     expect(screen.queryByText(/No events yet/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("withUniqueKeys", () => {
+  it("suffixes events that share a millisecond and type", () => {
+    const ev = { ts: 1_000, type: "client.error", payload: {} };
+    const keys = withUniqueKeys([ev, ev, { ...ev, type: "orders.filled" }]).map((e) => e.key);
+    expect(new Set(keys).size).toBe(3);
+    expect(keys[0]).toBe("1000-client.error--");
   });
 });

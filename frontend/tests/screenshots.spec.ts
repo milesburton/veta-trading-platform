@@ -6,14 +6,30 @@ import {
   DEFAULT_ADMIN,
   DERIVATIVES_TRADER,
   DERIVATIVES_TRADER_LIMITS,
+  freezeMockClock,
   GatewayMock,
   MOCK_BOND_PRICE_RESPONSE,
   MOCK_DURATION_LADDER_RESPONSE,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
+  unfreezeMockClock,
 } from "./helpers/GatewayMock.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 import { findErrorMarkers } from "./helpers/screenshotGuard.ts";
+
+// Wednesday 10 June 2026, 14:30 UTC: US and European markets open. Freezing the
+// browser and mock clocks makes captures identical run to run, so the PR
+// screenshot job only reports real changes.
+const FIXED_NOW = Date.UTC(2026, 5, 10, 14, 30);
+
+test.beforeEach(async ({ page }) => {
+  freezeMockClock(FIXED_NOW);
+  await page.clock.setFixedTime(FIXED_NOW);
+});
+
+test.afterEach(() => {
+  unfreezeMockClock();
+});
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status !== "passed") return;
@@ -246,7 +262,7 @@ const MOCK_QUOTE = {
   impliedVol: 0.28,
   price: 4.23,
   greeks: { delta: 0.42, gamma: 0.03, theta: -0.08, vega: 0.12, rho: 0.05 },
-  computedAt: Date.now(),
+  computedAt: FIXED_NOW,
 };
 
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -366,7 +382,7 @@ test("screenshot: trading dashboard", async ({ page }) => {
     headline: "NVIDIA reports record datacenter revenue, up 154% YoY",
     source: "Reuters",
     url: "https://example.com",
-    publishedAt: Date.now() - 120_000,
+    publishedAt: FIXED_NOW - 120_000,
     sentiment: "positive",
     sentimentScore: 0.91,
     relatedSymbols: ["NVDA", "AMD"],
@@ -377,7 +393,7 @@ test("screenshot: trading dashboard", async ({ page }) => {
     headline: "Apple Vision Pro sales exceed analyst expectations in Q1",
     source: "Bloomberg",
     url: "https://example.com",
-    publishedAt: Date.now() - 300_000,
+    publishedAt: FIXED_NOW - 300_000,
     sentiment: "positive",
     sentimentScore: 0.74,
     relatedSymbols: ["AAPL"],
@@ -386,6 +402,8 @@ test("screenshot: trading dashboard", async ({ page }) => {
   await page.waitForTimeout(500);
   await dismissAllToasts(page);
   await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
     path: path.join(OUT_DIR, "01-trading-dashboard.png"),
   });
 });
@@ -401,7 +419,11 @@ test("screenshot: order ticket pre-filled", async ({ page }) => {
   const ticket = await app.getOrderTicket();
   await page.waitForTimeout(400);
 
-  await ticket.container.screenshot({ path: path.join(OUT_DIR, "02-order-ticket.png") });
+  await ticket.container.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "02-order-ticket.png"),
+  });
 });
 
 test("screenshot: order blotter with lifecycle", async ({ page }) => {
@@ -419,7 +441,11 @@ test("screenshot: order blotter with lifecycle", async ({ page }) => {
   await panel.waitFor({ state: "visible" });
   await page.waitForTimeout(400);
 
-  await panel.screenshot({ path: path.join(OUT_DIR, "03-order-blotter.png") });
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "03-order-blotter.png"),
+  });
 });
 
 test("screenshot: algo trading workspace", async ({ page }) => {
@@ -476,10 +502,9 @@ test("screenshot: algo trading workspace", async ({ page }) => {
     symbol: "NVDA",
     action: "BUY",
     confidence: 0.91,
-    reason:
-      "AI sector breakout, datacenter revenue up 154% YoY, volume surge above 20-day average",
+    reason: "AI sector breakout, datacenter revenue up 154% YoY, volume surge above 20-day average",
     targetPrice: 920.0,
-    generatedAt: Date.now(),
+    generatedAt: FIXED_NOW,
   });
   app.gateway.sendRecommendationUpdate({
     symbol: "AAPL",
@@ -487,7 +512,7 @@ test("screenshot: algo trading workspace", async ({ page }) => {
     confidence: 0.78,
     reason: "Strong momentum signal with bullish RSI divergence, Vision Pro catalyst",
     targetPrice: 198.0,
-    generatedAt: Date.now(),
+    generatedAt: FIXED_NOW,
   });
   app.gateway.sendRecommendationUpdate({
     symbol: "MSFT",
@@ -495,7 +520,7 @@ test("screenshot: algo trading workspace", async ({ page }) => {
     confidence: 0.65,
     reason: "Approaching resistance at 425, wait for earnings confirmation",
     targetPrice: 425.0,
-    generatedAt: Date.now(),
+    generatedAt: FIXED_NOW,
   });
   app.gateway.sendRecommendationUpdate({
     symbol: "TSLA",
@@ -503,11 +528,15 @@ test("screenshot: algo trading workspace", async ({ page }) => {
     confidence: 0.72,
     reason: "Delivery miss, downside risk to 160 if support at 175 breaks",
     targetPrice: 160.0,
-    generatedAt: Date.now(),
+    generatedAt: FIXED_NOW,
   });
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "04-algo-workspace.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "04-algo-workspace.png"),
+  });
 });
 
 test("screenshot: fixed income workspace", async ({ page }) => {
@@ -550,7 +579,11 @@ test("screenshot: fixed income workspace", async ({ page }) => {
   await spreadPanel.getByText("G-Spread").first().waitFor({ timeout: 5_000 });
   await page.waitForTimeout(300);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "05-fixed-income.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05-fixed-income.png"),
+  });
 });
 
 test("screenshot: option pricing (Black-Scholes)", async ({ page }) => {
@@ -575,7 +608,11 @@ test("screenshot: option pricing (Black-Scholes)", async ({ page }) => {
   );
   await page.waitForTimeout(400);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "06-option-pricing.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "06-option-pricing.png"),
+  });
 });
 
 test("screenshot: market heatmap", async ({ page }) => {
@@ -592,7 +629,11 @@ test("screenshot: market heatmap", async ({ page }) => {
   await panel.waitFor({ state: "visible" });
   await page.waitForTimeout(400);
 
-  await panel.screenshot({ path: path.join(OUT_DIR, "07-market-heatmap.png") });
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "07-market-heatmap.png"),
+  });
 });
 
 test("screenshot: kill switch dialog", async ({ page }) => {
@@ -612,7 +653,11 @@ test("screenshot: kill switch dialog", async ({ page }) => {
   });
   await page.waitForTimeout(200);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "08-kill-switch.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "08-kill-switch.png"),
+  });
 });
 
 test("screenshot: mission control workspace", async ({ page }) => {
@@ -631,7 +676,7 @@ test("screenshot: mission control workspace", async ({ page }) => {
     headline: "NVIDIA H200 shipments exceed forecasts, AI infrastructure demand accelerating",
     source: "Reuters",
     url: "https://example.com",
-    publishedAt: Date.now() - 180_000,
+    publishedAt: FIXED_NOW - 180_000,
     sentiment: "positive",
     sentimentScore: 0.88,
     relatedSymbols: ["NVDA", "AMD"],
@@ -642,7 +687,7 @@ test("screenshot: mission control workspace", async ({ page }) => {
     headline: "Fed signals cautious stance on rate cuts amid sticky inflation data",
     source: "Bloomberg",
     url: "https://example.com",
-    publishedAt: Date.now() - 420_000,
+    publishedAt: FIXED_NOW - 420_000,
     sentiment: "neutral",
     sentimentScore: 0.1,
     relatedSymbols: ["JPM", "BAC", "GS"],
@@ -653,14 +698,18 @@ test("screenshot: mission control workspace", async ({ page }) => {
     headline: "Tesla deliveries miss estimates for Q1, production ramp slower than expected",
     source: "CNBC",
     url: "https://example.com",
-    publishedAt: Date.now() - 600_000,
+    publishedAt: FIXED_NOW - 600_000,
     sentiment: "negative",
     sentimentScore: -0.72,
     relatedSymbols: ["TSLA"],
   });
   await page.waitForTimeout(500);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "10-mission-control.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "10-mission-control.png"),
+  });
 });
 
 test("screenshot: session replay panel", async ({ page }) => {
@@ -671,8 +720,8 @@ test("screenshot: session replay panel", async ({ page }) => {
         userId: "trader-1",
         userName: "Alice Chen",
         userRole: "trader",
-        startedAt: new Date(Date.now() - 7200_000).toISOString(),
-        endedAt: new Date(Date.now() - 5400_000).toISOString(),
+        startedAt: new Date(FIXED_NOW - 7200_000).toISOString(),
+        endedAt: new Date(FIXED_NOW - 5400_000).toISOString(),
         durationMs: 1800_000,
         metadata: { userAgent: "Mozilla/5.0", viewport: { w: 1920, h: 1080 } },
       },
@@ -681,8 +730,8 @@ test("screenshot: session replay panel", async ({ page }) => {
         userId: "algo-1",
         userName: "Bob Martinez",
         userRole: "trader",
-        startedAt: new Date(Date.now() - 5400_000).toISOString(),
-        endedAt: new Date(Date.now() - 3600_000).toISOString(),
+        startedAt: new Date(FIXED_NOW - 5400_000).toISOString(),
+        endedAt: new Date(FIXED_NOW - 3600_000).toISOString(),
         durationMs: 1800_000,
         metadata: { userAgent: "Mozilla/5.0", viewport: { w: 2560, h: 1440 } },
       },
@@ -691,8 +740,8 @@ test("screenshot: session replay panel", async ({ page }) => {
         userId: "fi-1",
         userName: "Carol Davis",
         userRole: "trader",
-        startedAt: new Date(Date.now() - 3600_000).toISOString(),
-        endedAt: new Date(Date.now() - 2400_000).toISOString(),
+        startedAt: new Date(FIXED_NOW - 3600_000).toISOString(),
+        endedAt: new Date(FIXED_NOW - 2400_000).toISOString(),
         durationMs: 1200_000,
         metadata: { userAgent: "Mozilla/5.0", viewport: { w: 1920, h: 1080 } },
       },
@@ -701,8 +750,8 @@ test("screenshot: session replay panel", async ({ page }) => {
         userId: "admin-1",
         userName: "Sarah Kim",
         userRole: "admin",
-        startedAt: new Date(Date.now() - 2400_000).toISOString(),
-        endedAt: new Date(Date.now() - 900_000).toISOString(),
+        startedAt: new Date(FIXED_NOW - 2400_000).toISOString(),
+        endedAt: new Date(FIXED_NOW - 900_000).toISOString(),
         durationMs: 1500_000,
         metadata: { userAgent: "Mozilla/5.0", viewport: { w: 1920, h: 1080 } },
       },
@@ -711,7 +760,7 @@ test("screenshot: session replay panel", async ({ page }) => {
         userId: "trader-2",
         userName: "David Park",
         userRole: "trader",
-        startedAt: new Date(Date.now() - 600_000).toISOString(),
+        startedAt: new Date(FIXED_NOW - 600_000).toISOString(),
         endedAt: null,
         durationMs: null,
         metadata: { userAgent: "Mozilla/5.0", viewport: { w: 1920, h: 1080 } },
@@ -777,7 +826,11 @@ test("screenshot: session replay panel", async ({ page }) => {
   await replayTab.click();
   await page.waitForTimeout(800);
 
-  await page.screenshot({ path: path.join(OUT_DIR, "11-session-replay.png") });
+  await page.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "11-session-replay.png"),
+  });
 });
 
 test("screenshot: order blotter with formatting", async ({ page }) => {
@@ -823,6 +876,8 @@ test("screenshot: order blotter with formatting", async ({ page }) => {
   await page.waitForTimeout(400);
 
   await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
     path: path.join(OUT_DIR, "09-column-formatting.png"),
   });
 });
@@ -839,10 +894,18 @@ test("screenshot: symbol search with results", async ({ page }) => {
   if (await searchInput.isVisible({ timeout: 3_000 }).catch(() => false)) {
     await searchInput.fill("AAPL");
     await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(OUT_DIR, "ug-symbol-search.png") });
+    await page.screenshot({
+      animations: "disabled",
+      caret: "hide",
+      path: path.join(OUT_DIR, "ug-symbol-search.png"),
+    });
     await searchInput.fill("");
   } else {
-    await page.screenshot({ path: path.join(OUT_DIR, "ug-symbol-search.png") });
+    await page.screenshot({
+      animations: "disabled",
+      caret: "hide",
+      path: path.join(OUT_DIR, "ug-symbol-search.png"),
+    });
   }
 });
 
@@ -858,10 +921,18 @@ test("screenshot: trade paste preview", async ({ page }) => {
   if (await searchInput.isVisible({ timeout: 3_000 }).catch(() => false)) {
     await searchInput.fill("BUY 5000 AAPL US Equity @ 192.34 TWAP");
     await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(OUT_DIR, "ug-trade-paste.png") });
+    await page.screenshot({
+      animations: "disabled",
+      caret: "hide",
+      path: path.join(OUT_DIR, "ug-trade-paste.png"),
+    });
     await searchInput.fill("");
   } else {
-    await page.screenshot({ path: path.join(OUT_DIR, "ug-trade-paste.png") });
+    await page.screenshot({
+      animations: "disabled",
+      caret: "hide",
+      path: path.join(OUT_DIR, "ug-trade-paste.png"),
+    });
   }
 });
 
@@ -886,5 +957,9 @@ test("screenshot: blotter multi-select", async ({ page }) => {
   await panel.waitFor({ state: "visible" });
   await page.waitForTimeout(300);
 
-  await panel.screenshot({ path: path.join(OUT_DIR, "ug-blotter-multiselect.png") });
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "ug-blotter-multiselect.png"),
+  });
 });

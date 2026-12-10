@@ -356,14 +356,7 @@ function TimelineZone() {
         {events.length === 0 ? (
           <div className="px-2 py-3 text-[10px] text-divider">No events yet…</div>
         ) : (
-          events
-            .slice(0, 200)
-            .map((ev) => (
-              <EventRow
-                key={`${ev.ts ?? 0}-${ev.type}-${String(ev.payload?.symbol ?? "")}-${String(ev.payload?.status ?? "")}`}
-                ev={ev}
-              />
-            ))
+          withUniqueKeys(events.slice(0, 200)).map(({ key, ev }) => <EventRow key={key} ev={ev} />)
         )}
       </div>
     </div>
@@ -445,6 +438,20 @@ function AlertFeedZone() {
       })}
     </div>
   );
+}
+
+// Events in the same millisecond with the same type would share a key, so
+// repeats get a counter suffix.
+export function withUniqueKeys<
+  T extends { ts?: number; type: string; payload?: Record<string, unknown> },
+>(events: readonly T[]): { key: string; ev: T }[] {
+  const seen = new Map<string, number>();
+  return events.map((ev) => {
+    const base = `${ev.ts ?? 0}-${ev.type}-${String(ev.payload?.symbol ?? "")}-${String(ev.payload?.status ?? "")}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return { key: n === 0 ? base : `${base}#${n}`, ev };
+  });
 }
 
 export function EstateOverviewPanel() {
