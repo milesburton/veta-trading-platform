@@ -131,7 +131,7 @@ services:
           rpk -X admin.hosts=redpanda:9644 cluster config set log_retention_ms 21600000 || true
           rpk -X admin.hosts=redpanda:9644 cluster config set retention_bytes 1073741824 || true
           rpk -X admin.hosts=redpanda:9644 cluster config set kafka_batch_max_bytes 4194304 || true
-          TOPICS="market.ticks market.features market.signals algo.heartbeat orders.new orders.routed orders.child orders.filled fix.execution news.feed intelligence.recommendations"
+          TOPICS="market.ticks market.features market.signals algo.heartbeat orders.new orders.routed orders.child orders.child.done orders.filled fix.execution news.feed intelligence.recommendations"
           # rpk topic create exits non-zero both when creation is transiently
           # rejected and when the topic already exists (TOPIC_ALREADY_EXISTS),
           # so a "retry until success" loop here would burn its whole budget

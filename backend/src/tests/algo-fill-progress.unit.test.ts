@@ -17,6 +17,7 @@ const progress = (overrides: Partial<OrderProgress> = {}): OrderProgress => ({
   filledQty: 0,
   avgFillPrice: 0,
   filledChildIds: [],
+  doneChildIds: [],
   ...overrides,
 });
 
@@ -37,6 +38,33 @@ test("summariseFills sums quantity and volume-weights the price", () => {
   assertEquals(summary.filledQty, 400);
   assertEquals(summary.avgFillPrice, 17.5);
   assertEquals(summary.filledChildIds, ["c1", "c2"]);
+});
+
+test("summariseFills counts a done child's total when its fill has not arrived", () => {
+  const summary = summariseFills(
+    "ord-1",
+    [["c1", 100, 10]],
+    [
+      ["c1", 100],
+      ["c2", 40],
+    ]
+  );
+  assertEquals(summary.filledQty, 140);
+  assertEquals(summary.avgFillPrice, 10);
+  assertEquals(summary.doneChildIds, ["c1", "c2"]);
+});
+
+test("summariseFills does not double count a child that has both fills and a done record", () => {
+  const summary = summariseFills(
+    "ord-1",
+    [
+      ["c1", 60, 10],
+      ["c1", 40, 12],
+    ],
+    [["c1", 100]]
+  );
+  assertEquals(summary.filledQty, 100);
+  assertEquals(summary.avgFillPrice, 10.8);
 });
 
 test("summariseFills returns zero progress when there are no fills", () => {

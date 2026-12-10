@@ -44,6 +44,7 @@ const CONSUME_TOPICS = [
   "orders.submitted",
   "orders.routed",
   "orders.child",
+  "orders.child.done",
   "orders.filled",
   "orders.expired",
   "orders.rejected",
@@ -693,11 +694,18 @@ async function handle(req: Request): Promise<Response> {
     const client = await journalPool.connect();
     try {
       const { rows } = await client.queryArray(
-        `SELECT child_id, filled_qty, fill_price
-         FROM journal.events WHERE order_id = $1 AND event_type = 'orders.filled'`,
+        `SELECT child_id, filled_qty, fill_price, event_type
+         FROM journal.events
+         WHERE order_id = $1 AND event_type IN ('orders.filled', 'orders.child.done')`,
         [orderId]
       );
-      return json(summariseFills(orderId, rows));
+      return json(
+        summariseFills(
+          orderId,
+          rows.filter((r) => r[3] === "orders.filled"),
+          rows.filter((r) => r[3] === "orders.child.done")
+        )
+      );
     } finally {
       client.release();
     }

@@ -6,6 +6,7 @@ import "#veta/bootstrap";
  * Computes fills using current market data, then publishes:
  *   - "orders.filled", fill confirmation with all execution enrichment fields
  *   - "fix.execution", FIX-style execution report for the archive
+ *   - "orders.child.done", once per child when EMS_CHILD_DONE_EVENTS=true
  *
  * No longer accepts direct HTTP order submission from algos.
  * HTTP surface (internal only): GET /health
@@ -16,7 +17,7 @@ import { CORS_HEADERS, corsOptions, json, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
-import type { OrderCancelled, OrderChild } from "#veta/schemas/orders";
+import type { ChildDoneReason, OrderCancelled, OrderChild } from "#veta/schemas/orders";
 import {
   ActiveOrderResponseSchema,
   OrderCancelledSchema,
@@ -25,6 +26,7 @@ import {
 import { type Desk, settlementDate } from "#veta/settlement";
 import { nowMicros } from "../lib/clock.ts";
 import { cancellationApplies, createCancellationTracker } from "./cancellation-tracker.ts";
+import { childDoneEvent, childDoneEventsEnabled } from "./child-done.ts";
 import {
   computeFees,
   computeFill,
@@ -137,11 +139,29 @@ async function activeParent(child: ChildOrder): Promise<{ desk?: Desk } | null> 
   }
 }
 
+interface ChildOutcome {
+  filledQty: number;
+  reason: ChildDoneReason;
+}
+
+const CHILD_DONE_EVENTS = childDoneEventsEnabled(process.env);
+
 async function handleChildOrder(child: ChildOrder): Promise<void> {
+  const outcome = await executeChild(child);
+  if (!CHILD_DONE_EVENTS) return;
+  await producer
+    ?.send(
+      "orders.child.done",
+      childDoneEvent(child, outcome.filledQty, outcome.reason, Date.now())
+    )
+    .catch((err) => logger.warn(`Could not publish done for ${child.childId}`, { err }));
+}
+
+async function executeChild(child: ChildOrder): Promise<ChildOutcome> {
   const cancellation = cancellations.lookup([child.parentOrderId, child.clientOrderId]);
   if (cancellation && cancellationApplies(cancellation, child)) {
     logger.info(`Suppressed child ${child.childId}: parent ${child.parentOrderId} was cancelled`);
-    return;
+    return { filledQty: 0, reason: "parent-cancelled" };
   }
   if (cancellation) {
     logger.warn(
@@ -153,7 +173,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
     logger.info(
       `Suppressed child ${child.childId}: parent ${child.parentOrderId} is not active in OMS`
     );
-    return;
+    return { filledQty: 0, reason: "parent-inactive" };
   }
   const desk = child.desk ?? parent.desk ?? deskFromOrder(child);
   const tick = marketClient.getLatest();
@@ -161,7 +181,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
 
   if (!midPrice) {
     logger.warn(`Unknown asset ${child.asset}, cannot fill ${child.childId}`);
-    return;
+    return { filledQty: 0, reason: "unknown-asset" };
   }
 
   const directedVenue =
@@ -211,7 +231,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
       `No fill ${child.childId}: ${child.side} 0/${child.quantity} ${child.asset} ` +
         `limit ${requestedPrice} mid ${midPrice} via ${venue}`
     );
-    return;
+    return { filledQty: 0, reason: "ioc" };
   }
 
   const counterparty = pickCounterparty();
@@ -287,6 +307,7 @@ async function handleChildOrder(child: ChildOrder): Promise<void> {
       ts: Date.now(),
     })
     .catch(() => {});
+  return { filledQty, reason: remainingQty === 0 ? "filled" : "ioc" };
 }
 
 const consumer = await createTypedConsumer("ems-child-orders", [

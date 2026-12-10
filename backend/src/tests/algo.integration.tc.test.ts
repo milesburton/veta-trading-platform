@@ -159,6 +159,41 @@ test({
         assert(order?.children.length >= 1);
       });
 
+      await t.step("EMS reports each child as done and progress lists it", async () => {
+        const token = await login(stack, "alice");
+        const px = await priceOf(stack, token, "AAPL", 190);
+        const { clientOrderId } = await submitOrderViaWs(stack, token, {
+          asset: "AAPL",
+          side: "BUY",
+          quantity: 10,
+          limitPrice: px * 1.02,
+          strategy: "LIMIT",
+        });
+        const order = await pollForChildren(J, clientOrderId, 1, 60_000);
+        assertExists(order, `LIMIT order ${clientOrderId} did not produce a child slice`);
+        const childId = order.children[0].id;
+        // LIMIT child ids are `${parentOrderId}-lim-${ts}` (limit-strategy.ts).
+        const parentOrderId = childId.split("-lim-")[0];
+        const deadline = Date.now() + 20_000;
+        let progress: { filledQty: number; doneChildIds: string[] } | undefined;
+        while (Date.now() < deadline && !progress?.doneChildIds.includes(childId)) {
+          const res = await fetch(
+            `${J}/journal/order/${encodeURIComponent(parentOrderId)}/progress`,
+            { signal: T(5_000) }
+          );
+          if (res.ok) progress = await res.json();
+          else await res.body?.cancel();
+          if (!progress?.doneChildIds.includes(childId)) {
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
+        assert(
+          progress?.doneChildIds.includes(childId),
+          `child ${childId} was not reported done within 20s: ${JSON.stringify(progress)}`
+        );
+        assertEquals(progress?.filledQty, 10);
+      });
+
       await t.step("TWAP routes and produces child slices over time", async () => {
         const token = await login(stack, "alice");
         const px = await priceOf(stack, token, "AAPL", 190);

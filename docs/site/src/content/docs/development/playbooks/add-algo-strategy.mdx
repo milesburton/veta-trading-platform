@@ -91,6 +91,8 @@ TWAP, VWAP, POV and LIMIT do not count their own fills. Sending a child order is
 
 At most one child is in flight per parent order. A child counts against the remaining quantity until its ID appears in `filledChildIds` or `ALGO_CHILD_SETTLE_MS` (default 3000) elapses, after which it is treated as unfilled and the quantity becomes available again. If the journal is unreachable the slice is skipped rather than sent blind.
 
+When `EMS_CHILD_DONE_EVENTS=true`, the EMS also publishes one `orders.child.done` record per child once it has finished with it: its total fill and why it ended (`filled`, `ioc`, `parent-cancelled`, `parent-inactive` or `unknown-asset`). The progress endpoint lists these in `doneChildIds`, and counts each child's fill as the larger of its fills so far and its done record, because the two topics can arrive in either order. Algos do not use `doneChildIds` yet. They will once children can rest on a venue ([ADR 0018](../../../platform/decisions/0018-resting-passive-child-orders/)).
+
 `startJournalProgressSweep()` in `common-http.ts` polls the same endpoint every 5s and removes each order once it is complete (publishing a `complete` heartbeat) or expired (publishing `orders.expired` with the journal's filled quantity).
 
 ### Claim before await

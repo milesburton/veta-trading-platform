@@ -286,6 +286,7 @@ function buildBaseEnv(pg: ManagedPostgres, rp: ManagedRedpanda): Record<string, 
     RISK_ENGINE_ENABLED: "false",
     MARKET_SIM_PREWARM_TICKS: "240",
     MARKET_SIM_ALLOW_OUT_OF_HOURS: "true",
+    EMS_CHILD_DONE_EVENTS: "true",
     LOG_LEVEL: process.env.STACK_LOG_LEVEL ?? "info",
     OTEL_ENABLED: "false",
   };
@@ -402,8 +403,8 @@ export async function startStack(opts: StartStackOptions): Promise<TestStack> {
         stdio: ["ignore", "pipe", "pipe"],
       });
       const log: string[] = [];
-      pipeToBuffer(child.stdout, log, name, opts.verbose ?? false);
-      pipeToBuffer(child.stderr, log, name, opts.verbose ?? false);
+      pipeToBuffer(child.stdout, log, name, opts.verbose ?? process.env.STACK_VERBOSE === "1");
+      pipeToBuffer(child.stderr, log, name, opts.verbose ?? process.env.STACK_VERBOSE === "1");
       running.push({ name, process: child, port: desc.port, log });
       urls[name] = `http://localhost:${desc.port}`;
     }
