@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.125.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.3...veta-trading-platform-v1.125.0) (2026-12-10)
+
+
+### Features
+
+* **ems:** report when each child is done (orders.child.done) ([#1357](https://github.com/milesburton/veta-trading-platform/issues/1357)) ([5ce3640](https://github.com/milesburton/veta-trading-platform/commit/5ce3640c4ec29d38f80df26c9a5d1bd0e9f1ea71))
+
 ## [1.124.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.124.2...veta-trading-platform-v1.124.3) (2026-12-09)
 
 
