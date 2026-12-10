@@ -160,6 +160,16 @@ test("[journal] filters the journal listing and estimates the total", async () =
   assertEquals(select?.params.slice(2), ["u1", "AAPL", "o1", "TWAP", 1000, 2]);
 });
 
+test("[journal] returns BIGSERIAL ids as numbers so the listing serialises", async () => {
+  const row = [...JOURNAL_ROW];
+  row[0] = 42n;
+  when(/FROM journal\.events WHERE ts >= \$1/, () => [row]);
+  when(/reltuples/, () => [[500n]]);
+  const res = await call("/journal?limit=1");
+  assertEquals(res.status, 200);
+  assertEquals((await json(res)).entries[0].id, 42);
+});
+
 test("[journal] rebuilds raw payloads for fills and falls back to stored ones", async () => {
   const fill = [...JOURNAL_ROW];
   fill[2] = "orders.filled";
