@@ -13,6 +13,7 @@ import {
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
 } from "./constants.ts";
+import { mockNow, mockRandom } from "./mockClock.ts";
 
 // ── Re-exports for backward compatibility ──
 
@@ -169,12 +170,12 @@ export class GatewayMock {
           totalSymbols: 5,
           avgDays: 3.2,
           minDays: 1.5,
-          queriedAt: Date.now(),
+          queriedAt: mockNow(),
           symbols: assets.map((a) => ({
             instrument: a.symbol,
             candleCount: 120,
-            earliestMs: Date.now() - 3.2 * 86_400_000,
-            latestMs: Date.now(),
+            earliestMs: mockNow() - 3.2 * 86_400_000,
+            latestMs: mockNow(),
             spanDays: 3.2,
           })),
         }),
@@ -309,12 +310,12 @@ export class GatewayMock {
             mock._orders.set(clientOrderId, {
               id: clientOrderId,
               clientOrderId,
-              submittedAt: Date.now(),
+              submittedAt: mockNow(),
               asset: (p.asset as string) ?? "AAPL",
               side: (p.side as "BUY" | "SELL") ?? "BUY",
               quantity: (p.quantity as number) ?? 0,
               limitPrice: (p.limitPrice as number) ?? 0,
-              expiresAt: Date.now() + ((p.expiresAt as number) ?? 60) * 1_000,
+              expiresAt: mockNow() + ((p.expiresAt as number) ?? 60) * 1_000,
               strategy: (p.strategy as string) ?? "LIMIT",
               status: "queued",
               filled: 0,
@@ -385,7 +386,7 @@ export class GatewayMock {
       stages?: Array<"submitted" | "routed" | "filled" | "rejected" | "expired">;
     } = {}
   ) {
-    const orderId = opts.orderId ?? `ord-${Date.now()}`;
+    const orderId = opts.orderId ?? `ord-${mockNow()}`;
     const asset = opts.asset ?? "AAPL";
     const side = opts.side ?? "BUY";
     const quantity = opts.quantity ?? 100;
@@ -415,7 +416,7 @@ export class GatewayMock {
           this.sendOrderEvent("orders.filled", {
             parentOrderId: orderId,
             clientOrderId,
-            childId: `child-${Date.now()}`,
+            childId: `child-${mockNow()}`,
             asset,
             side,
             filledQty: quantity,
@@ -424,7 +425,7 @@ export class GatewayMock {
             venue: "XNAS",
             liquidityFlag: "MAKER",
             commissionUSD: 1.5,
-            ts: Date.now(),
+            ts: mockNow(),
           });
           break;
         case "rejected":
@@ -452,17 +453,17 @@ export class GatewayMock {
     strategy?: string;
     status: "queued" | "executing" | "filled" | "expired" | "rejected";
   }) {
-    const clientOrderId = `inj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const clientOrderId = `inj-${mockNow()}-${mockRandom().toString(36).slice(2, 6)}`;
     const orderId = `ord-${clientOrderId}`;
     const order: MockOrder = {
       id: orderId,
       clientOrderId,
-      submittedAt: Date.now() - Math.floor(Math.random() * 300_000),
+      submittedAt: mockNow() - Math.floor(mockRandom() * 300_000),
       asset: opts.asset,
       side: opts.side,
       quantity: opts.quantity,
       limitPrice: opts.limitPrice,
-      expiresAt: Date.now() + 300_000,
+      expiresAt: mockNow() + 300_000,
       strategy: opts.strategy ?? "LIMIT",
       status: opts.status,
       filled: opts.status === "filled" ? opts.quantity : 0,
@@ -499,7 +500,7 @@ export class GatewayMock {
         venue: "XNAS",
         liquidityFlag: "MAKER",
         commissionUSD: opts.quantity * 0.003,
-        ts: Date.now(),
+        ts: mockNow(),
       });
     }
     if (opts.status === "expired") {
@@ -571,3 +572,5 @@ export class GatewayMock {
     });
   }
 }
+
+export { freezeMockClock, unfreezeMockClock } from "./mockClock.ts";

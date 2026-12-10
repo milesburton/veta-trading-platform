@@ -977,7 +977,7 @@ jobs:
     needs: [frontend, changes]
     if: needs.changes.outputs.frontend == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
-      contents: read
+      contents: write # pushes the PR's screenshots to the pr-assets branch
       pull-requests: write
     steps:
       - uses: actions/checkout@v5
@@ -1012,61 +1012,59 @@ jobs:
         env:
           CI: true
 
-      - name: Compute screenshot diff
+      - name: Compare with main
         id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          changed=$(git diff --name-only -- docs/screenshots/ | sort)
-          if [ -z "$changed" ]; then
-            {
-              echo 'count=0'
-              echo 'list<<EOF'
-              echo 'EOF'
-            } >>"$GITHUB_OUTPUT"
-          else
-            count=$(echo "$changed" | wc -l)
-            {
-              echo "count=$count"
-              echo 'list<<EOF'
-              echo "$changed"
-              echo 'EOF'
-            } >>"$GITHUB_OUTPUT"
-          fi
+          mkdir -p "$RUNNER_TEMP/before"
+          git archive "$BASE_SHA" docs/screenshots | tar -x -C "$RUNNER_TEMP/before"
+          node frontend/scripts/screenshot-diff.ts diff "$RUNNER_TEMP/before/docs/screenshots" docs/screenshots > "$RUNNER_TEMP/changes.json"
+          cat "$RUNNER_TEMP/changes.json"
+          echo "count=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).length)' "$RUNNER_TEMP/changes.json")" >> "$GITHUB_OUTPUT"
+
+      # Dependabot runs get a read-only token, so this can fail; the comment then lists the files.
+      - name: Publish changed screenshots to pr-assets
+        id: assets
+        if: steps.diff.outputs.count != '0'
+        continue-on-error: true
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          dir="pr-$PR/screenshots/$GITHUB_RUN_ID"
+          git fetch origin pr-assets
+          git worktree add --detach "$RUNNER_TEMP/assets" origin/pr-assets
+          mkdir -p "$RUNNER_TEMP/assets/$dir"
+          node -e 'for (const c of JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))) if (c.status !== "removed") console.log(c.file)' "$RUNNER_TEMP/changes.json" \
+            | while IFS= read -r f; do cp "docs/screenshots/$f" "$RUNNER_TEMP/assets/$dir/"; done
+          cd "$RUNNER_TEMP/assets"
+          git add "$dir"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "chore(pr-assets): screenshots for #$PR [skip ci]"
+          pushed=no
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:pr-assets; then pushed=yes; break; fi
+            git fetch -q origin pr-assets && git rebase -q origin/pr-assets
+          done
+          [ "$pushed" = yes ]
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       - name: Build comment body
         id: body
         env:
-          COUNT: ${{ steps.diff.outputs.count }}
-          LIST: ${{ steps.diff.outputs.list }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ASSETS_SHA: ${{ steps.assets.outputs.sha }}
+          ASSETS_DIR: ${{ steps.assets.outputs.dir }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
-            echo 'body<<EOF'
-            echo '<!-- pr-screenshots-bot -->'
-            echo '## 📸 UI screenshots'
-            echo ''
-            if [ "$COUNT" = '0' ]; then
-              echo '_No UI changes in this PR._'
-            else
-              echo "**$COUNT screenshot(s) changed vs \`main\`:**"
-              echo ''
-              while IFS= read -r f; do
-                [ -n "$f" ] && echo "- \`${f#docs/screenshots/}\`"
-              done <<<"$LIST"
-              echo ''
-              echo "[Download artifact for visual review →]($RUN_URL#artifacts)"
-            fi
-            echo ''
-            echo "<sub>Generated from screenshots.spec.ts · run [\`${GITHUB_RUN_ID}\`]($RUN_URL)</sub>"
-            echo 'EOF'
-          } >>"$GITHUB_OUTPUT"
-
-      - name: Upload changed screenshots
-        if: steps.diff.outputs.count != '0'
-        uses: actions/upload-artifact@v6
-        with:
-          name: pr-screenshots-${{ github.event.pull_request.number }}
-          path: docs/screenshots/
-          retention-days: 14
+            echo 'body<<EOF_BODY'
+            node frontend/scripts/screenshot-diff.ts comment "$RUNNER_TEMP/changes.json"
+            echo
+            echo 'EOF_BODY'
+          } >> "$GITHUB_OUTPUT"
 
       - name: Find existing comment
         id: find-comment
