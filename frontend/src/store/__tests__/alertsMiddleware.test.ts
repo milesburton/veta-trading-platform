@@ -136,6 +136,39 @@ describe("alertsMiddleware", () => {
       expect(alert.payload.message).toContain("symbol: AAPL, TSLA");
     });
 
+    it("includes the reason in the detail when provided", () => {
+      const { dispatched, invoke } = createHarness();
+      invoke(
+        blockAdded({
+          id: "b5",
+          scope: "symbol",
+          scopeValues: ["AAPL"],
+          issuedBy: "circuit-breaker",
+          issuedAt: 3000,
+          fromGateway: true,
+          reason: "AAPL moved 7.3% (limit 5.0%)",
+        })
+      );
+      const alert = findAlert(dispatched, "kill-switch");
+      expect(alert.payload.detail).toBe("Issued by circuit-breaker: AAPL moved 7.3% (limit 5.0%)");
+    });
+
+    it("omits the reason separator when no reason is provided", () => {
+      const { dispatched, invoke } = createHarness();
+      invoke(
+        blockAdded({
+          id: "b6",
+          scope: "all",
+          scopeValues: [],
+          issuedBy: "admin",
+          issuedAt: 4000,
+          fromGateway: true,
+        })
+      );
+      const alert = findAlert(dispatched, "kill-switch");
+      expect(alert.payload.detail).toBe("Issued by admin");
+    });
+
     it("does NOT dispatch alert when fromGateway is false", () => {
       const { dispatched, invoke } = createHarness();
       invoke(

@@ -80,12 +80,13 @@ export const alertsMiddleware: Middleware = (storeAPI) => {
           : b.scope === "user"
             ? "user trading halted"
             : `${b.scope}: ${b.scopeValues.join(", ")}`;
+      const detail = b.reason ? `Issued by ${b.issuedBy}: ${b.reason}` : `Issued by ${b.issuedBy}`;
       storeAPI.dispatch(
         alertAdded({
           severity: "CRITICAL",
           source: "kill-switch",
           message: `Kill switch activated, ${scopeDetail}`,
-          detail: `Issued by ${b.issuedBy}`,
+          detail,
           ts: b.issuedAt,
           relatedTopic: "orders.kill",
           relatedAt: b.issuedAt,

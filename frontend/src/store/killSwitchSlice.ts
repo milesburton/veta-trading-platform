@@ -11,6 +11,7 @@ export interface KillBlock {
   issuedAt: number;
   resumeAt?: number;
   fromGateway?: boolean;
+  reason?: string;
 }
 
 interface KillSwitchState {
