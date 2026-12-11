@@ -158,6 +158,18 @@ interface OrderEventData {
   ts?: number;
 }
 
+export function formatBreakerReason(
+  type: "market-move" | "user-pnl",
+  observedValue: number,
+  threshold: number,
+  target: string
+): string {
+  if (type === "market-move") {
+    return `${target} moved ${observedValue.toFixed(1)}% (limit ${threshold.toFixed(1)}%)`;
+  }
+  return `${target} P&L $${observedValue.toFixed(2)} breached limit $${threshold.toFixed(2)}`;
+}
+
 export const gatewayMiddleware: Middleware = (storeAPI) => {
   let ws: WebSocket | null = null;
   let reconnectDelay = RECONNECT_DELAY_INITIAL_MS;
@@ -601,6 +613,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
     };
     const target = br.scope === "symbol" ? (br.scopeValue ?? "") : (br.targetUserId ?? "");
     if (!target) return;
+    const reason = formatBreakerReason(br.type, br.observedValue, br.threshold, target);
     storeAPI.dispatch(
       blockAdded({
         id: `breaker-${br.ts}-${br.scope}-${target}`,
@@ -610,6 +623,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
         issuedBy: "circuit-breaker",
         issuedAt: br.ts,
         fromGateway: true,
+        reason,
       })
     );
     storeAPI.dispatch(breakerFired(br));

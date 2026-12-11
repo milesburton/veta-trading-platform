@@ -1,7 +1,11 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { setUser, setUserWithLimits } from "@veta/frontend/store/authSlice";
 import { marketSlice } from "@veta/frontend/store/marketSlice";
-import { gatewayMiddleware, parseCandles } from "@veta/frontend/store/middleware/gatewayMiddleware";
+import {
+  formatBreakerReason,
+  gatewayMiddleware,
+  parseCandles,
+} from "@veta/frontend/store/middleware/gatewayMiddleware";
 import { newsApi } from "@veta/frontend/store/newsApi";
 import { setSelectedAsset } from "@veta/frontend/store/uiSlice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -497,7 +501,12 @@ describe("gatewayMiddleware – non-order events", () => {
         ts: Date.now(),
       },
     });
-    expect(d.find((a) => a.type === "killSwitch/blockAdded")).toBeTruthy();
+    const blockAction = d.find((a) => a.type === "killSwitch/blockAdded") as
+      | { payload: { reason?: string } }
+      | undefined;
+    expect(blockAction).toBeTruthy();
+    expect(blockAction?.payload.reason).toContain("AAPL");
+    expect(blockAction?.payload.reason).toContain("5.0%");
     expect(d.find((a) => a.type === "breakers/breakerFired")).toBeTruthy();
   });
 
@@ -513,7 +522,12 @@ describe("gatewayMiddleware – non-order events", () => {
         ts: Date.now(),
       },
     });
-    expect(d.find((a) => a.type === "killSwitch/blockAdded")).toBeTruthy();
+    const blockAction = d.find((a) => a.type === "killSwitch/blockAdded") as
+      | { payload: { reason?: string } }
+      | undefined;
+    expect(blockAction).toBeTruthy();
+    expect(blockAction?.payload.reason).toContain("alice");
+    expect(blockAction?.payload.reason).toContain("-1000.00");
   });
 
   it("handles upgradeStatus", () => {
@@ -785,5 +799,27 @@ describe("parseCandles", () => {
   it("returns no candles for an error response or a malformed body", async () => {
     expect(await parseCandles(json([], 500))).toEqual([]);
     expect(await parseCandles(json({ error: "nope" }))).toEqual([]);
+  });
+});
+
+describe("formatBreakerReason", () => {
+  it("formats a market-move reason with symbol and percentages", () => {
+    const result = formatBreakerReason("market-move", 7.3, 5.0, "AAPL");
+    expect(result).toBe("AAPL moved 7.3% (limit 5.0%)");
+  });
+
+  it("formats a user-pnl reason with user id and dollar values", () => {
+    const result = formatBreakerReason("user-pnl", -1250.5, -1000.0, "alice");
+    expect(result).toBe("alice P&L $-1250.50 breached limit $-1000.00");
+  });
+
+  it("rounds to one decimal for market-move percentages", () => {
+    const result = formatBreakerReason("market-move", 7.333, 5.0, "TSLA");
+    expect(result).toContain("7.3%");
+  });
+
+  it("rounds to two decimals for user-pnl dollar values", () => {
+    const result = formatBreakerReason("user-pnl", -999.999, -500.0, "bob");
+    expect(result).toContain("-1000.00");
   });
 });
