@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.125.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.1...veta-trading-platform-v1.125.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **risk:** surface circuit-breaker root cause in kill-switch alerts ([#1363](https://github.com/milesburton/veta-trading-platform/issues/1363)) ([f657cdf](https://github.com/milesburton/veta-trading-platform/commit/f657cdfc009a9e8dac02c340d91083175dd25621))
+
 ## [1.125.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.0...veta-trading-platform-v1.125.1) (2026-12-10)
 
 
