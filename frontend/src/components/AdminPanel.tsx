@@ -299,7 +299,7 @@ export function AdminPanel() {
                 <th className="px-3 py-2" title="Execution strategies this user may use">
                   Allowed Strategies
                 </th>
-                {isAdmin && <th className="px-3 py-2" />}
+                {isAdmin && <th className="px-3 py-2" aria-label="Actions" />}
               </tr>
             </thead>
             <tbody>

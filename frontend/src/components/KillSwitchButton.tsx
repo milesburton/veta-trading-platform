@@ -268,6 +268,7 @@ export function KillSwitchButton() {
       {/* ── Dialog ── */}
       {open.value && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role="dialog" is interactive; oxlint false positive */}
           <div
             role="dialog"
             aria-modal="true"

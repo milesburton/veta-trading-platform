@@ -43,11 +43,16 @@ function SessionList({ onSelect }: { onSelect: (id: string) => void }) {
             <button
               type="button"
               onClick={handleToggle}
+              aria-label={
+                config?.recordingEnabled ? "Disable session recording" : "Enable session recording"
+              }
+              aria-pressed={config?.recordingEnabled ?? false}
               className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                 config?.recordingEnabled ? "bg-red-600" : "bg-divider"
               }`}
             >
               <span
+                aria-hidden="true"
                 className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
                   config?.recordingEnabled ? "translate-x-4" : "translate-x-0.5"
                 }`}
@@ -102,7 +107,7 @@ function SessionList({ onSelect }: { onSelect: (id: string) => void }) {
                 <th className="px-3 py-1.5 font-medium" title="Total session duration">
                   Duration
                 </th>
-                <th className="px-3 py-1.5 font-medium" />
+                <th className="px-3 py-1.5 font-medium" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
@@ -175,7 +180,9 @@ function SessionRow({
       const url = `/api/replay/sessions/${encodeURIComponent(session.id)}/events`;
       const res = await fetch(url, { credentials: "include" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { events } = (await res.json()) as { events: import("@rrweb/types").eventWithTime[] };
+      const { events } = (await res.json()) as {
+        events: import("@rrweb/types").eventWithTime[];
+      };
       const { renderReplayToWebM } = await import("../lib/replayVideoExport.ts");
       const result = await renderReplayToWebM({
         events,
