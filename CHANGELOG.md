@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.128.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.127.0...veta-trading-platform-v1.128.0) (2026-12-12)
+
+
+### Features
+
+* **trading:** extended hours order entry ([#1297](https://github.com/milesburton/veta-trading-platform/issues/1297)) ([#1377](https://github.com/milesburton/veta-trading-platform/issues/1377)) ([51eba4c](https://github.com/milesburton/veta-trading-platform/commit/51eba4c9abeb37498032b4d91770024fb0dbe71f))
+
 ## [1.127.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.2...veta-trading-platform-v1.127.0) (2026-12-12)
 
 
