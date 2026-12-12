@@ -194,3 +194,24 @@ export const COMMODITY_ASSETS: AssetDef[] = [
 export const COMMODITY_ASSET_MAP = new Map<string, AssetDef>(
   COMMODITY_ASSETS.map((a) => [a.symbol, a])
 );
+
+/** Real (curated) commodities only — no generated fictional instruments. */
+export const REAL_COMMODITY_ASSETS: AssetDef[] = CURATED_COMMODITY_SEEDS.map((raw) => {
+  const base = raw.symbol.replace(/\d*!$/, "");
+  return {
+    ...raw,
+    assetClass: "commodity" as const,
+    marketCapB: 0,
+    beta: 0.0,
+    dividendYield: 0.0,
+    peRatio: 0.0,
+    float: 1.0,
+    isin: commodityIsin(raw.symbol),
+    ric: `${base}c1`,
+    bbgTicker: `${base}1 Comdty`,
+    name: COMMODITY_NAMES[raw.symbol] ?? raw.symbol,
+  };
+});
+export const REAL_COMMODITY_ASSET_MAP = new Map<string, AssetDef>(
+  REAL_COMMODITY_ASSETS.map((a) => [a.symbol, a])
+);

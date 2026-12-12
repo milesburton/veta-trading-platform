@@ -36,6 +36,7 @@ import { MarketSessionBadge } from "./MarketSessionBadge.tsx";
 import { OverflowBar } from "./OverflowBar.tsx";
 import { ServiceStatus } from "./ServiceStatus.tsx";
 import { TemplatePicker } from "./TemplatePicker.tsx";
+import { UniverseBadge } from "./UniverseBadge.tsx";
 
 const THEME_OPTIONS: { id: Theme; label: string }[] = [
   { id: "dark", label: "Dark" },
@@ -557,6 +558,7 @@ export function AppHeader() {
           <MarketHoursModeBadge />
           <MarketSessionBadge />
           <MarketHolidayBadge />
+          <UniverseBadge />
         </div>
 
         <div className="w-px self-stretch my-2 bg-panel shrink-0" />

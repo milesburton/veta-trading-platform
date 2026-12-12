@@ -1,6 +1,6 @@
 {
-  "totalComponents": 234,
-  "totalEdges": 226,
+  "totalComponents": 235,
+  "totalEdges": 227,
   "nodes": [
     {
       "name": "App",
@@ -575,7 +575,7 @@
     {
       "name": "StatusBar",
       "path": "components/StatusBar.tsx",
-      "importCount": 16,
+      "importCount": 17,
       "importedByCount": 2
     },
     {
@@ -613,6 +613,12 @@
       "path": "components/TradeRecommendationPanel.tsx",
       "importCount": 0,
       "importedByCount": 0
+    },
+    {
+      "name": "UniverseBadge",
+      "path": "components/UniverseBadge.tsx",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "VolSurfacePanel",
