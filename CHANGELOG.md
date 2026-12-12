@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.126.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.1...veta-trading-platform-v1.126.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **a11y:** address WCAG issues from [#1309](https://github.com/milesburton/veta-trading-platform/issues/1309) — status dots, empty headers, keyboard nav ([#1373](https://github.com/milesburton/veta-trading-platform/issues/1373)) ([b19a2b7](https://github.com/milesburton/veta-trading-platform/commit/b19a2b7f7412da771338635fd8341e4e66b6469f))
+
 ## [1.126.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.0...veta-trading-platform-v1.126.1) (2026-12-12)
 
 
