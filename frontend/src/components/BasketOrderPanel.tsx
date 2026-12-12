@@ -287,7 +287,7 @@ export function BasketOrderPanel() {
                   >
                     Side
                   </th>
-                  <th className="px-1 py-1.5 font-normal" />
+                  <th className="px-1 py-1.5 font-normal" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>
@@ -297,6 +297,7 @@ export function BasketOrderPanel() {
                     <td className="px-2 py-1 text-right">
                       <input
                         type="number"
+                        aria-label={`Weight for ${leg.symbol} (%)`}
                         min="0"
                         max="100"
                         step="1"

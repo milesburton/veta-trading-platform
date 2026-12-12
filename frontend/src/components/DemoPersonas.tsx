@@ -130,6 +130,7 @@ function PersonaCard({ persona, onSelect }: { persona: DemoPersona; onSelect: ()
     <button
       type="button"
       data-testid={`persona-${persona.id}`}
+      aria-label={`Sign in as ${persona.name} (${persona.role})`}
       onClick={onSelect}
       className="text-left p-3 rounded-lg border border-panel bg-page/60 hover:bg-panel/40 hover:border-divider transition-colors"
     >

@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react", "jsx-a11y", "unicorn", "oxc"],
-  "categories": { "correctness": "error" },
+  "plugins": [
+    "typescript",
+    "react",
+    "jsx-a11y",
+    "unicorn",
+    "oxc"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
     "react/exhaustive-deps": "warn",
     "react/immutability": "off",
@@ -10,10 +18,10 @@
     "react/set-state-in-effect": "off",
     "react/static-components": "off",
     "react/no-array-index-key": "error",
-    "jsx-a11y/control-has-associated-label": "off",
+    "jsx-a11y/control-has-associated-label": "warn",
     "jsx-a11y/prefer-tag-over-role": "off",
-    "jsx-a11y/interactive-supports-focus": "off",
-    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "jsx-a11y/interactive-supports-focus": "warn",
+    "jsx-a11y/no-noninteractive-element-interactions": "warn",
     "unicorn/no-new-array": "off",
     "unicorn/no-useless-fallback-in-spread": "off",
     "unicorn/no-array-for-each": "warn",
@@ -23,5 +31,11 @@
     "prefer-const": "error",
     "prefer-template": "warn"
   },
-  "ignorePatterns": ["dist", "dist-app", "dist-electron", "coverage", "test-results"]
+  "ignorePatterns": [
+    "dist",
+    "dist-app",
+    "dist-electron",
+    "coverage",
+    "test-results"
+  ]
 }

@@ -125,11 +125,18 @@ export function DurationLadderPanel() {
               <tr key={idx} className="border-b border-panel">
                 <td className="py-0.5 pr-2 text-muted">{idx + 1}</td>
                 {(
-                  ["faceValue", "couponRate", "totalPeriods", "yieldAnnual", "quantity"] as const
-                ).map((field) => (
+                  [
+                    ["faceValue", "Face value"],
+                    ["couponRate", "Coupon rate"],
+                    ["totalPeriods", "Total periods"],
+                    ["yieldAnnual", "Annual yield"],
+                    ["quantity", "Quantity"],
+                  ] as const
+                ).map(([field, label]) => (
                   <td key={field} className="pr-1">
                     <input
                       type="number"
+                      aria-label={`Row ${idx + 1} ${label}`}
                       className="w-16 rounded border border-divider bg-panel px-1 py-0.5 text-right text-[10px] focus:border-blue-500 focus:outline-none"
                       value={pos[field]}
                       step={field === "quantity" ? "1" : "0.01"}

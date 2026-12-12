@@ -325,7 +325,7 @@ export function ScenariosPanel() {
                 <th className="px-3 py-1.5 text-left">Name</th>
                 <th className="px-3 py-1.5 text-left">Order</th>
                 <th className="px-3 py-1.5 text-left">Seed</th>
-                <th />
+                <th aria-label="Actions" />
               </tr>
             </thead>
             <tbody>

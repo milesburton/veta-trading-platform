@@ -1,3 +1,4 @@
+// oxlint-disable jsx-a11y/control-has-associated-label -- ExpressionBuilderInline is labelled by the adjacent "Condition" div; oxlint cannot trace non-htmlFor associations
 import { useSignal } from "@preact/signals-react";
 import type { GridId } from "@veta/frontend/store/gridPrefsSlice.ts";
 import { saveGridPrefs, setCfRules } from "@veta/frontend/store/gridPrefsSlice.ts";
@@ -119,6 +120,7 @@ function RuleForm({ rule, fields, onChange }: RuleFormProps) {
 
       <div>
         <div className="block text-[10px] text-muted mb-1">Condition</div>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- component receives its label from the sibling div above */}
         <ExpressionBuilderInline
           fields={fields}
           value={expr}

@@ -146,6 +146,8 @@ export function StartupOverlay({ onReady, buildDate, commitSha }: Props) {
                     <tr key={key} data-testid={`service-indicator-${key}`}>
                       <td className="w-6 pr-3 py-0.5 align-middle">
                         <span
+                          role="img"
+                          aria-label={up ? "Ready" : "Starting"}
                           className={`inline-block w-2 h-2 rounded-full ${
                             up ? "bg-emerald-400" : "bg-subtle animate-pulse"
                           }`}

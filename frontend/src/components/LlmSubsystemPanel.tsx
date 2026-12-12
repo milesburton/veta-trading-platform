@@ -120,12 +120,17 @@ export function LlmSubsystemPanel() {
               <button
                 type="button"
                 disabled={isUpdating}
+                aria-label={
+                  status?.policy?.enabled ? "Disable LLM advisory" : "Enable LLM advisory"
+                }
+                aria-pressed={status?.policy?.enabled ?? false}
                 onClick={() => patch({ enabled: !status?.policy?.enabled })}
                 className={`relative w-9 h-5 rounded-full transition-colors ${
                   status?.policy?.enabled ? "bg-emerald-600" : "bg-divider"
                 } disabled:opacity-50`}
               >
                 <span
+                  aria-hidden="true"
                   className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
                     status?.policy?.enabled ? "translate-x-4" : ""
                   }`}
@@ -137,12 +142,17 @@ export function LlmSubsystemPanel() {
               <button
                 type="button"
                 disabled={isUpdating}
+                aria-label={
+                  status?.policy?.workerEnabled ? "Disable LLM worker" : "Enable LLM worker"
+                }
+                aria-pressed={status?.policy?.workerEnabled ?? false}
                 onClick={() => patch({ workerEnabled: !status?.policy?.workerEnabled })}
                 className={`relative w-9 h-5 rounded-full transition-colors ${
                   status?.policy?.workerEnabled ? "bg-emerald-600" : "bg-divider"
                 } disabled:opacity-50`}
               >
                 <span
+                  aria-hidden="true"
                   className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform ${
                     status?.policy?.workerEnabled ? "translate-x-4" : ""
                   }`}

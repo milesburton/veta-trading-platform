@@ -171,7 +171,12 @@ export function OrderBlotter() {
   } = useGridQuery<OrderRecord>("orderBlotter", 0, limit, {
     ...(showSummary || pivotPrefs.enabled ? { summary: true } : {}),
     ...(pivotPrefs.enabled
-      ? { pivot: { rowField: pivotPrefs.rowField, columnField: pivotPrefs.columnField } }
+      ? {
+          pivot: {
+            rowField: pivotPrefs.rowField,
+            columnField: pivotPrefs.columnField,
+          },
+        }
       : {}),
   });
   const selectedOrderId = useSignal<string | null>(null);
@@ -183,7 +188,11 @@ export function OrderBlotter() {
   const dragKey = useSignal<string | null>(null);
   const broadcast = useChannelOut();
   const dispatch = useAppDispatch();
-  const ctxMenu = useSignal<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null);
+  const ctxMenu = useSignal<{
+    x: number;
+    y: number;
+    items: ContextMenuEntry[];
+  } | null>(null);
   const { outgoing } = useChannelContext();
   const channelColour = outgoing !== null ? (CHANNEL_COLOURS[outgoing]?.hex ?? null) : null;
 
@@ -554,7 +563,11 @@ export function OrderBlotter() {
           <table className="w-full min-w-max text-xs" data-testid="orders-table">
             <thead>
               <tr className="text-muted border-b border-panel sticky top-0 bg-page">
-                <th className="w-8 px-1 py-2 text-center" title="Select rows">
+                <th
+                  className="w-8 px-1 py-2 text-center"
+                  aria-label="Select rows"
+                  title="Select rows"
+                >
                   <input
                     type="checkbox"
                     data-testid="select-all-checkbox"
@@ -636,22 +649,22 @@ export function OrderBlotter() {
                             : ""
                       }`}
                     >
-                      <td
-                        className="w-8 px-1 py-1.5 text-center"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => {
-                          if (e.key === " ") e.stopPropagation();
-                        }}
-                      >
+                      <td className="w-8 px-1 py-1.5 text-center">
                         <input
                           type="checkbox"
                           data-testid={`select-order-${order.id}`}
+                          aria-label={`Select order ${order.id}`}
                           checked={selectedIds.value.has(order.id)}
-                          onChange={() => {
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            e.stopPropagation();
                             const next = new Set(selectedIds.value);
                             if (next.has(order.id)) next.delete(order.id);
                             else next.add(order.id);
                             selectedIds.value = next;
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === " ") e.stopPropagation();
                           }}
                           className="accent-emerald-500 cursor-pointer"
                         />
@@ -852,6 +865,7 @@ export function OrderBlotter() {
                             return (
                               <td
                                 key={col.key}
+                                aria-hidden="true"
                                 style={stickyStyle}
                                 className={`px-3 py-1.5 text-muted ${stickyClass}`}
                               />
