@@ -7,6 +7,9 @@ const toggleNewsSource = vi.fn();
 const createNewsSource = vi.fn();
 const updateNewsSource = vi.fn();
 const deleteNewsSource = vi.fn();
+const testNewsSource = vi.fn();
+
+const noHealth = { lastSuccess: null, lastError: null, lastErrorAt: null, itemCount: 0 };
 
 const state = {
   isLoading: false,
@@ -18,6 +21,8 @@ const state = {
       rssTemplate: "https://example.com/reuters",
       enabled: true,
       symbolSpecific: false,
+      apiKeyConfigured: false,
+      health: noHealth,
     },
     {
       id: "src-2",
@@ -25,6 +30,8 @@ const state = {
       rssTemplate: "https://example.com/{symbol}",
       enabled: false,
       symbolSpecific: true,
+      apiKeyConfigured: false,
+      health: noHealth,
     },
   ],
 };
@@ -40,6 +47,7 @@ vi.mock("../../store/newsApi.ts", () => ({
   useCreateNewsSourceMutation: () => [createNewsSource, { isLoading: false }],
   useUpdateNewsSourceMutation: () => [updateNewsSource, { isLoading: false }],
   useDeleteNewsSourceMutation: () => [deleteNewsSource, { isLoading: false }],
+  useTestNewsSourceMutation: () => [testNewsSource, { isLoading: false, originalArgs: null }],
 }));
 
 function renderPanel() {
@@ -57,6 +65,8 @@ describe("NewsSourcesPanel", () => {
         rssTemplate: "https://example.com/reuters",
         enabled: true,
         symbolSpecific: false,
+        apiKeyConfigured: false,
+        health: noHealth,
       },
       {
         id: "src-2",
@@ -64,6 +74,8 @@ describe("NewsSourcesPanel", () => {
         rssTemplate: "https://example.com/{symbol}",
         enabled: false,
         symbolSpecific: true,
+        apiKeyConfigured: false,
+        health: noHealth,
       },
     ];
 
@@ -72,6 +84,7 @@ describe("NewsSourcesPanel", () => {
     createNewsSource.mockReset();
     updateNewsSource.mockReset();
     deleteNewsSource.mockReset();
+    testNewsSource.mockReset();
 
     createNewsSource.mockResolvedValue({});
     updateNewsSource.mockResolvedValue({});
