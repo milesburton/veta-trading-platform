@@ -86,6 +86,7 @@
     ],
     "GET /market-calendar": "all",
     "GET /market-data/overrides": "all",
+    "GET /market-data/signals": "all",
     "GET /market-data/sources": "all",
     "GET /market-hours": "all",
     "GET /me": "all",
@@ -163,6 +164,9 @@
       "risk-manager",
       "sales",
       "trader"
+    ],
+    "POST /market-data/signals/refresh": [
+      "admin"
     ],
     "POST /market-data/sources/x/toggle": [
       "admin"

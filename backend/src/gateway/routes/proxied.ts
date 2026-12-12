@@ -385,5 +385,19 @@ export async function handleProxiedRoutes(
     return proxyPost(`${ctx.urls.marketData}/sources/${mdsToggleMatch[1]}/toggle`, req);
   }
 
+  // ── Real-world signals (EDGAR + Finnhub) ─────────────────────
+  if (path === "/market-data/signals" && req.method === "GET") {
+    const auth = await ctx.requireAuth(req);
+    if (isResponse(auth)) return auth;
+    return proxyGet(`${ctx.urls.marketDataAdapters}/signals${url.search}`, req);
+  }
+  if (path === "/market-data/signals/refresh" && req.method === "POST") {
+    const auth = await ctx.requireAuth(req);
+    if (isResponse(auth)) return auth;
+    const rejected = forbiddenUnlessRole(auth, ADMIN_ONLY);
+    if (rejected) return rejected;
+    return proxyPost(`${ctx.urls.marketDataAdapters}/signals/refresh`, req);
+  }
+
   return null;
 }
