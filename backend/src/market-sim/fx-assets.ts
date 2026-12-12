@@ -170,3 +170,21 @@ export const FX_ASSETS: AssetDef[] = [...CURATED_FX_SEEDS, ..._GENERATED_RAW_FX]
 }));
 
 export const FX_ASSET_MAP = new Map<string, AssetDef>(FX_ASSETS.map((a) => [a.symbol, a]));
+
+/** Real (curated) FX pairs only — no generated fictional pairs. */
+export const REAL_FX_ASSETS: AssetDef[] = CURATED_FX_SEEDS.map((raw) => ({
+  ...raw,
+  assetClass: "fx" as const,
+  marketCapB: 0,
+  beta: 0.0,
+  dividendYield: 0.0,
+  peRatio: 0.0,
+  float: 1.0,
+  isin: fxIsin(raw.symbol),
+  ric: `${raw.symbol.replace("/", "")}=X`,
+  bbgTicker: `${raw.symbol.replace("/", "")} Curncy`,
+  name: FX_NAMES[raw.symbol] ?? raw.symbol,
+}));
+export const REAL_FX_ASSET_MAP = new Map<string, AssetDef>(
+  REAL_FX_ASSETS.map((a) => [a.symbol, a])
+);

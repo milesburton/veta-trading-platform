@@ -2706,3 +2706,9 @@ export const SP500_ASSETS: AssetDef[] = [...CURATED_EQUITY_SEEDS, ...GENERATED_E
 );
 
 export const ASSET_MAP = new Map<string, AssetDef>(SP500_ASSETS.map((a) => [a.symbol, a]));
+
+/** Real (curated) equities only — no generated fictional tickers. */
+export const REAL_EQUITY_ASSETS: AssetDef[] = CURATED_EQUITY_SEEDS.map(enrichAsset);
+export const REAL_EQUITY_ASSET_MAP = new Map<string, AssetDef>(
+  REAL_EQUITY_ASSETS.map((a) => [a.symbol, a])
+);

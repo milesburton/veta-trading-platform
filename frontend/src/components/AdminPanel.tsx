@@ -1,7 +1,9 @@
 import { useSignal } from "@preact/signals-react";
 import {
   useGetMarketHoursQuery,
+  useGetSyntheticInstrumentsQuery,
   useUpdateMarketHoursMutation,
+  useUpdateSyntheticInstrumentsMutation,
 } from "@veta/frontend/store/gatewayApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import type { UserLimits, UserRow } from "@veta/frontend/store/userApi.ts";
@@ -190,6 +192,14 @@ export function AdminPanel() {
   const [updateMarketHours, { isLoading: marketHoursSaving, error: marketHoursSaveError }] =
     useUpdateMarketHoursMutation();
 
+  const { data: syntheticData, isLoading: syntheticLoading } = useGetSyntheticInstrumentsQuery(
+    undefined,
+    { skip: currentUser?.role !== "admin" }
+  );
+  const [updateSynthetic, { isLoading: syntheticSaving, error: syntheticSaveError }] =
+    useUpdateSyntheticInstrumentsMutation();
+  const syntheticEnabled = syntheticData?.enabled ?? true;
+
   useEffect(() => {
     fetch("/api/gateway/api/journal/journal?limit=50", { credentials: "include" })
       .then((r) => r.json())
@@ -270,6 +280,47 @@ export function AdminPanel() {
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Instrument Universe */}
+      <div>
+        <div className="text-[10px] font-semibold text-muted uppercase tracking-wider mb-2">
+          Instrument Universe
+        </div>
+        <div className="border border-panel rounded overflow-hidden">
+          <div className="bg-surface/40 p-3 flex items-center justify-between gap-4">
+            <div>
+              <div className="text-secondary font-medium">Synthetic instruments</div>
+              <div className="text-[10px] text-muted mt-1">
+                {syntheticEnabled
+                  ? "Real + generated fictional tickers are available. New orders on any instrument are accepted."
+                  : "Only real (curated) tickers are available. New orders on synthetic symbols will be rejected."}
+              </div>
+              {syntheticSaveError && (
+                <div className="text-[10px] text-red-400 mt-1">
+                  Unable to update synthetic instruments setting
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Enable synthetic instruments"
+              aria-checked={syntheticEnabled}
+              disabled={!isAdmin || syntheticLoading || syntheticSaving}
+              onClick={() => updateSynthetic({ enabled: !syntheticEnabled })}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                syntheticEnabled ? "bg-emerald-600" : "bg-divider"
+              }`}
+            >
+              <span
+                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                  syntheticEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </div>
 

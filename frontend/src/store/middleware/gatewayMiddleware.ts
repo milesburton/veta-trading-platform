@@ -25,6 +25,7 @@ import type { AuthUser, TradingLimits } from "@veta/frontend/store/authSlice.ts"
 import { sessionExpired, setUser, setUserWithLimits } from "@veta/frontend/store/authSlice.ts";
 import { breakerExpired, breakerFired } from "@veta/frontend/store/breakersSlice.ts";
 import { feedReceived } from "@veta/frontend/store/feedSlice.ts";
+import { gatewayApi } from "@veta/frontend/store/gatewayApi.ts";
 import { gridApi } from "@veta/frontend/store/gridApi.ts";
 import { loadGridPrefs } from "@veta/frontend/store/gridPrefsSlice.ts";
 import {
@@ -629,6 +630,10 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
     storeAPI.dispatch(breakerFired(br));
   }
 
+  function onSyntheticInstrumentsUpdate(_data: unknown) {
+    storeAPI.dispatch(gatewayApi.util.invalidateTags(["SyntheticInstruments"]));
+  }
+
   function onUpgradeStatus(data: unknown) {
     const upgrade = data as { inProgress: boolean; message?: string | null };
     storeAPI.dispatch(
@@ -680,6 +685,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
     advisoryUpdate: onAdvisoryUpdate,
     llmStateUpdate: onLlmStateUpdate,
     riskBreaker: onRiskBreaker,
+    syntheticInstrumentsUpdate: onSyntheticInstrumentsUpdate,
     upgradeStatus: onUpgradeStatus,
     error: onServerError,
   };

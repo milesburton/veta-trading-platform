@@ -24,6 +24,9 @@
     "GET /admin/market-hours": [
       "admin"
     ],
+    "GET /admin/synthetic-instruments": [
+      "admin"
+    ],
     "GET /advisory/admin/state": [
       "admin"
     ],
@@ -186,6 +189,9 @@
     "POST /telemetry/frontend": "all",
     "POST /ticket-attachments/presign": "all",
     "PUT /admin/market-hours": [
+      "admin"
+    ],
+    "PUT /admin/synthetic-instruments": [
       "admin"
     ],
     "PUT /advisory/admin/state": [
