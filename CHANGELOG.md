@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.127.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.2...veta-trading-platform-v1.127.0) (2026-12-12)
+
+
+### Features
+
+* **admin:** synthetic instrument toggle + universe badge ([#1299](https://github.com/milesburton/veta-trading-platform/issues/1299)) ([#1375](https://github.com/milesburton/veta-trading-platform/issues/1375)) ([e6d832c](https://github.com/milesburton/veta-trading-platform/commit/e6d832cb97a449efc23dc06c28b6fae249108de1))
+
 ## [1.126.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.1...veta-trading-platform-v1.126.2) (2026-12-12)
 
 
