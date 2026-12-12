@@ -4,6 +4,7 @@ import {
   useCreateNewsSourceMutation,
   useDeleteNewsSourceMutation,
   useGetNewsSourcesQuery,
+  useTestNewsSourceMutation,
   useToggleNewsSourceMutation,
   useUpdateNewsSourceMutation,
 } from "@veta/frontend/store/newsApi.ts";
@@ -11,7 +12,12 @@ import {
 interface SourceFormProps {
   initial?: NewsSource;
   onCancel: () => void;
-  onSave: (values: { label: string; rssTemplate: string; symbolSpecific: boolean }) => void;
+  onSave: (values: {
+    label: string;
+    rssTemplate: string;
+    symbolSpecific: boolean;
+    apiKey?: string | null;
+  }) => void;
   saving: boolean;
 }
 
@@ -19,14 +25,17 @@ function SourceForm({ initial, onCancel, onSave, saving }: SourceFormProps) {
   const label = useSignal(initial?.label ?? "");
   const rssTemplate = useSignal(initial?.rssTemplate ?? "");
   const symbolSpecific = useSignal(initial?.symbolSpecific ?? false);
+  const apiKey = useSignal("");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!label.value.trim() || !rssTemplate.value.trim()) return;
+    const apiKeyVal = apiKey.value.trim();
     onSave({
       label: label.value.trim(),
       rssTemplate: rssTemplate.value.trim(),
       symbolSpecific: symbolSpecific.value,
+      apiKey: apiKeyVal === "" ? undefined : apiKeyVal === "CLEAR" ? null : apiKeyVal,
     });
   }
 
@@ -58,6 +67,26 @@ function SourceForm({ initial, onCancel, onSave, saving }: SourceFormProps) {
         required
         className="w-full bg-panel border border-divider focus:border-muted outline-none rounded px-2 py-1 text-[11px] text-secondary placeholder-subtle"
       />
+      <input
+        type="password"
+        placeholder={
+          initial?.apiKeyConfigured
+            ? "API key (leave blank to keep existing)"
+            : "API key (optional)"
+        }
+        value={apiKey.value}
+        onChange={(e) => {
+          apiKey.value = e.target.value;
+        }}
+        autoComplete="new-password"
+        className="w-full bg-panel border border-divider focus:border-muted outline-none rounded px-2 py-1 text-[11px] text-secondary placeholder-subtle"
+      />
+      {initial?.apiKeyConfigured && (
+        <p className="text-[9px] text-muted">
+          Key configured. Leave blank to keep it, or enter a new one to replace it. Type{" "}
+          <code className="text-amber-400">CLEAR</code> to remove it.
+        </p>
+      )}
       <label className="flex items-center gap-2 text-[11px] text-label cursor-pointer select-none">
         <input
           type="checkbox"
@@ -96,25 +125,37 @@ export function NewsSourcesPanel() {
   const [createSource, { isLoading: creating }] = useCreateNewsSourceMutation();
   const [updateSource, { isLoading: updating }] = useUpdateNewsSourceMutation();
   const [deleteSource] = useDeleteNewsSourceMutation();
+  const [testSource, { isLoading: testing, originalArgs: testingId }] = useTestNewsSourceMutation();
 
   const showAddForm = useSignal(false);
   const editingId = useSignal<string | null>(null);
   const confirmDeleteId = useSignal<string | null>(null);
+  const testResult = useSignal<{ id: string; ok: boolean; itemCount: number; url: string } | null>(
+    null
+  );
 
   async function handleCreate(values: {
     label: string;
     rssTemplate: string;
     symbolSpecific: boolean;
+    apiKey?: string | null;
   }) {
-    await createSource({ ...values, enabled: true });
+    const { apiKey, ...rest } = values;
+    await createSource({ ...rest, enabled: true, ...(apiKey != null ? { apiKey } : {}) });
     showAddForm.value = false;
   }
 
   async function handleUpdate(
     id: string,
-    values: { label: string; rssTemplate: string; symbolSpecific: boolean }
+    values: {
+      label: string;
+      rssTemplate: string;
+      symbolSpecific: boolean;
+      apiKey?: string | null;
+    }
   ) {
-    await updateSource({ id, ...values });
+    const { apiKey, ...rest } = values;
+    await updateSource({ id, ...rest, ...(apiKey !== undefined ? { apiKey } : {}) });
     editingId.value = null;
   }
 
@@ -256,6 +297,11 @@ export function NewsSourcesPanel() {
                       >
                         {source.symbolSpecific ? "symbol-specific" : "general"}
                       </span>
+                      {source.apiKeyConfigured && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded font-mono border shrink-0 text-amber-400 border-amber-700/40 bg-amber-900/20">
+                          key
+                        </span>
+                      )}
                     </div>
                     {source.rssTemplate && (
                       <span
@@ -265,10 +311,65 @@ export function NewsSourcesPanel() {
                         {source.rssTemplate}
                       </span>
                     )}
+                    {/* Health row */}
+                    <div className="flex items-center gap-2 mt-0.5">
+                      {source.health.lastSuccess != null ? (
+                        <span className="text-[9px] text-emerald-400/70">
+                          ✓ {source.health.itemCount} items ·{" "}
+                          {new Date(source.health.lastSuccess).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      ) : (
+                        <span className="text-[9px] text-muted">No fetch yet</span>
+                      )}
+                      {source.health.lastError && (
+                        <span
+                          className="text-[9px] text-red-400/70 truncate"
+                          title={source.health.lastError}
+                        >
+                          ✗ {source.health.lastError}
+                        </span>
+                      )}
+                    </div>
+                    {/* Test result */}
+                    {testResult.value?.id === source.id && (
+                      <div
+                        className={`text-[9px] mt-0.5 ${
+                          testResult.value.ok ? "text-emerald-400" : "text-red-400"
+                        }`}
+                      >
+                        {testResult.value.ok
+                          ? `✓ Test OK — ${testResult.value.itemCount} items`
+                          : `✗ Test failed — ${testResult.value.url}`}
+                      </div>
+                    )}
                   </div>
 
                   {/* Actions */}
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        testResult.value = null;
+                        const r = await testSource(source.id);
+                        if ("data" in r && r.data) {
+                          const d = r.data;
+                          testResult.value = {
+                            id: source.id,
+                            ok: d.ok ?? false,
+                            itemCount: d.itemCount ?? 0,
+                            url: d.url ?? "",
+                          };
+                        }
+                      }}
+                      disabled={testing && testingId === source.id}
+                      title={`Test ${source.label}`}
+                      className="text-[10px] text-muted hover:text-cyan-400 opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-cyan-700/50 transition-all disabled:opacity-40"
+                    >
+                      {testing && testingId === source.id ? "…" : "Test"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
