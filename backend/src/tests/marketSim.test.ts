@@ -32,13 +32,20 @@ function runSequence(seed: number, ticks: number, asset = "AAPL"): number[] {
   return out;
 }
 
-test("US regular session observes New York time and weekends", () => {
-  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T13:29:00Z")), false);
-  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T13:30:00Z")), true);
-  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T19:00:00Z")), true);
-  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T20:00:00Z")), false);
-  assertEquals(isUsEquityRegularSession(new Date("2026-01-15T14:30:00Z")), true);
-  assertEquals(isUsEquityRegularSession(new Date("2026-08-01T15:00:00Z")), false);
+test("US equity session allows order entry including extended hours", () => {
+  // Pre-market (04:00-09:30 ET): order entry allowed since #1297
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T08:00:00Z")), true); // 04:00 ET pre-market
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T13:29:00Z")), true); // 09:29 ET pre-market
+  // Regular session
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T13:30:00Z")), true); // 09:30 ET open
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T19:00:00Z")), true); // 15:00 ET continuous
+  // After-hours (16:00-20:00 ET): allowed since #1297
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T22:00:00Z")), true); // 18:00 ET after-hours
+  // Closed: before pre-market, after after-hours ends, weekends
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-30T07:59:00Z")), false); // 03:59 ET closed
+  assertEquals(isUsEquityRegularSession(new Date("2026-07-31T00:30:00Z")), false); // 20:30 ET closed
+  assertEquals(isUsEquityRegularSession(new Date("2026-01-15T14:30:00Z")), true); // regular session
+  assertEquals(isUsEquityRegularSession(new Date("2026-08-01T15:00:00Z")), false); // weekend
 });
 
 // isUsEquityRegularSession now delegates to #veta/trading-calendar's

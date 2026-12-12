@@ -60,7 +60,10 @@ vi.mock("../synthetic-trader/decision-engine.ts", () => ({
     decide = h.decide;
   },
 }));
-vi.mock("../synthetic-trader/desk-calendar.ts", () => ({ isDeskOpen: () => h.deskOpen.value }));
+vi.mock("../synthetic-trader/desk-calendar.ts", () => ({
+  isDeskOpen: () => h.deskOpen.value,
+  isDeskExtendedHours: () => false,
+}));
 vi.mock("../synthetic-trader/pacing.ts", () => ({ nextDelayMs: () => 1_000 }));
 
 class ExitSignal extends Error {

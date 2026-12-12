@@ -102,20 +102,20 @@ export function resolveSession(phase: MarketPhase, nextTransitionAt?: number): S
     case "PRE_MARKET":
       return {
         phase,
-        allowsOrderEntry: false,
+        allowsOrderEntry: true,
         allowsAmend: false,
-        allowsCancel: false,
-        supportedStrategies: [],
+        allowsCancel: true,
+        supportedStrategies: AUCTION_STRATEGIES,
         phaseLabel: "Pre-Market",
         nextTransitionAt,
       };
     case "AFTER_HOURS":
       return {
         phase,
-        allowsOrderEntry: false,
+        allowsOrderEntry: true,
         allowsAmend: false,
-        allowsCancel: false,
-        supportedStrategies: [],
+        allowsCancel: true,
+        supportedStrategies: AUCTION_STRATEGIES,
         phaseLabel: "After Hours",
         nextTransitionAt,
       };

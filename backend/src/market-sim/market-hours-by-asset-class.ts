@@ -13,6 +13,12 @@ export function isAssetClassOpen(assetClass: AssetClass, now = new Date()): bool
   return resolveCurrentSession(calendar, now).allowsOrderEntry;
 }
 
+export function isAssetClassExtendedHours(assetClass: AssetClass, now = new Date()): boolean {
+  const calendar = calendarForOrder({ assetClass });
+  const phase = resolveCurrentSession(calendar, now).phase;
+  return phase === "PRE_MARKET" || phase === "AFTER_HOURS";
+}
+
 export interface AssetClassMarketHours {
   calendarLabel: string;
   isOpen: boolean;

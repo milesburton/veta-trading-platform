@@ -19,6 +19,7 @@ import {
   ASSET_CLASSES,
   type AssetClass,
   buildMarketHoursPayload,
+  isAssetClassExtendedHours,
   isAssetClassOpen,
 } from "./market-hours-by-asset-class.ts";
 import {
@@ -288,7 +289,8 @@ function buildBookForVenue(
  */
 function computeOrderBook(
   prices: Record<string, number>,
-  symbols: readonly string[]
+  symbols: readonly string[],
+  equityExtendedHours: boolean
 ): Record<string, OrderBookSnapshot> {
   const book: Record<string, OrderBookSnapshot> = {};
   const now = Date.now();
@@ -296,12 +298,13 @@ function computeOrderBook(
     const mid = prices[symbol];
     if (mid === undefined) continue;
     const asset = ALL_ASSET_MAP.get(symbol);
+    const extHours = equityExtendedHours && (asset?.assetClass === "equity" || !asset?.assetClass);
     book[symbol] = buildBookForVenue(
       mid,
       asset?.volatility ?? 0.02,
       asset?.dailyVolume ?? 1_000_000,
-      1.0,
-      1.0,
+      extHours ? 3.0 : 1.0,
+      extHours ? 0.25 : 1.0,
       now
     );
   }
@@ -310,7 +313,8 @@ function computeOrderBook(
 
 function computeVenueBooks(
   prices: Record<string, number>,
-  symbols: readonly string[]
+  symbols: readonly string[],
+  equityExtendedHours: boolean
 ): Record<SorVenueMIC, Record<string, OrderBookSnapshot>> {
   const result = {} as Record<SorVenueMIC, Record<string, OrderBookSnapshot>>;
   const now = Date.now();
@@ -320,12 +324,14 @@ function computeVenueBooks(
       const mid = prices[symbol];
       if (mid === undefined) continue;
       const asset = ALL_ASSET_MAP.get(symbol);
+      const extHours =
+        equityExtendedHours && (asset?.assetClass === "equity" || !asset?.assetClass);
       book[symbol] = buildBookForVenue(
         mid,
         asset?.volatility ?? 0.02,
         asset?.dailyVolume ?? 1_000_000,
-        venue.spreadMult,
-        venue.depthMult,
+        extHours ? venue.spreadMult * 3.0 : venue.spreadMult,
+        extHours ? venue.depthMult * 0.25 : venue.depthMult,
         now
       );
     }
@@ -369,12 +375,13 @@ function buildSnapshotMessage(feed: MarketFeed): string {
     marketMinute,
   };
   const allSymbols = Object.keys(marketData);
+  const equityExtendedHours = isAssetClassExtendedHours("equity");
   const snapshot =
     feed === "full"
       ? {
           ...base,
-          orderBook: computeOrderBook(marketData, allSymbols),
-          venueBooks: computeVenueBooks(marketData, allSymbols),
+          orderBook: computeOrderBook(marketData, allSymbols, equityExtendedHours),
+          venueBooks: computeVenueBooks(marketData, allSymbols, equityExtendedHours),
         }
       : base;
   return JSON.stringify({ event: "marketData", data: snapshot });
@@ -423,8 +430,9 @@ setInterval(() => {
   const volumes = computeTickVolumes(marketMinute);
   const now = Date.now();
   const freshBookSymbols = symbolsNeedingFreshBook(marketData, tickDiffState, now);
-  const orderBook = computeOrderBook(marketData, freshBookSymbols);
-  const venueBooks = computeVenueBooks(marketData, freshBookSymbols);
+  const equityExtendedHours = isAssetClassExtendedHours("equity");
+  const orderBook = computeOrderBook(marketData, freshBookSymbols, equityExtendedHours);
+  const venueBooks = computeVenueBooks(marketData, freshBookSymbols, equityExtendedHours);
   const sessionPhase = deriveSessionPhase(marketMinute);
 
   const { diff, nextState } = buildTickDiff(
