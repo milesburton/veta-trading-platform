@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.129.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.128.0...veta-trading-platform-v1.129.0) (2026-12-12)
+
+
+### Features
+
+* **signals:** add real-world signal ingestion via EDGAR + Finnhub ([#1300](https://github.com/milesburton/veta-trading-platform/issues/1300)) ([#1379](https://github.com/milesburton/veta-trading-platform/issues/1379)) ([0a13d4a](https://github.com/milesburton/veta-trading-platform/commit/0a13d4a6209323a4a06c045d73285adeba55cf86))
+
 ## [1.128.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.127.0...veta-trading-platform-v1.128.0) (2026-12-12)
 
 
