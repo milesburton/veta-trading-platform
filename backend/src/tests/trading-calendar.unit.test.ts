@@ -127,16 +127,23 @@ test("resolveCurrentSession allows order entry during the US equity regular sess
   assertEquals(session.allowsOrderEntry, true);
 });
 
-test("resolveCurrentSession rejects order entry outside the US equity session", () => {
-  const beforeOpen = resolveCurrentSession(US_EQUITY_CALENDAR, new Date("2026-07-29T12:00:00Z"));
-  assertEquals(beforeOpen.allowsOrderEntry, false);
+test("resolveCurrentSession rejects order entry before pre-market and on weekends", () => {
+  // 2026-07-29T07:00:00Z = 03:00 ET, before pre-market begins at 04:00 ET
+  const beforePreMarket = resolveCurrentSession(
+    US_EQUITY_CALENDAR,
+    new Date("2026-07-29T07:00:00Z")
+  );
+  assertEquals(beforePreMarket.allowsOrderEntry, false);
   const weekend = resolveCurrentSession(US_EQUITY_CALENDAR, new Date("2026-08-01T15:00:00Z"));
   assertEquals(weekend.allowsOrderEntry, false);
 });
 
 test("resolveCurrentSession follows the FX calendar's continuous week, not equity hours", () => {
+  // 07:00 UTC = 03:00 ET, before US equity pre-market begins — truly closed
+  const beforePreMarket = new Date("2026-07-29T07:00:00Z");
+  assertEquals(resolveCurrentSession(US_EQUITY_CALENDAR, beforePreMarket).allowsOrderEntry, false);
+  // FX is open at any time midweek
   const midweek = new Date("2026-07-29T12:00:00Z");
-  assertEquals(resolveCurrentSession(US_EQUITY_CALENDAR, midweek).allowsOrderEntry, false);
   assertEquals(resolveCurrentSession(FX_CALENDAR, midweek).allowsOrderEntry, true);
 });
 
@@ -186,10 +193,17 @@ test("extended hours: weekends and holidays stay closed", () => {
   assertEquals(usEquityPhaseAt("2026-07-03T12:00:00Z"), "CLOSED");
 });
 
-test("extended hours: phases block order entry like a closed market", () => {
+test("extended hours: phases allow limit-only order entry", () => {
   const session = resolveCurrentSession(US_EQUITY_CALENDAR, new Date("2026-07-29T21:00:00Z"));
   assertEquals(session.phaseLabel, "After Hours");
-  assertEquals(session.allowsOrderEntry, false);
+  assertEquals(session.allowsOrderEntry, true);
+  assertEquals(session.supportedStrategies, ["LIMIT"]);
+  assertEquals(session.allowsAmend, false);
+  assertEquals(session.allowsCancel, true);
+  const preMarket = resolveCurrentSession(US_EQUITY_CALENDAR, new Date("2026-07-29T09:00:00Z"));
+  assertEquals(preMarket.phaseLabel, "Pre-Market");
+  assertEquals(preMarket.allowsOrderEntry, true);
+  assertEquals(preMarket.supportedStrategies, ["LIMIT"]);
 });
 
 test("extended hours: calendars without extended hours stay closed", () => {

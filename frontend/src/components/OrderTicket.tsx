@@ -260,6 +260,7 @@ export function OrderTicket() {
   const lx = Number(limitPrice.value);
   const isOptions = instrumentType.value === "option";
   const isBond = instrumentType.value === "bond";
+  const isExtendedHours = sessionPhase === "PRE_MARKET" || sessionPhase === "AFTER_HOURS";
 
   const optionStrikeNum = Number(optionStrike.value);
   const selectedBondDef = BOND_UNIVERSE.find((b) => b.symbol === bondSymbol.value);
@@ -545,42 +546,101 @@ export function OrderTicket() {
               <option value="LIMIT" disabled={!limits.allowed_strategies.includes("LIMIT")}>
                 Limit Order{!limits.allowed_strategies.includes("LIMIT") ? " (not permitted)" : ""}
               </option>
-              <option value="TWAP" disabled={!limits.allowed_strategies.includes("TWAP")}>
+              <option
+                value="TWAP"
+                disabled={!limits.allowed_strategies.includes("TWAP") || isExtendedHours}
+              >
                 TWAP, Time Weighted Avg Price
-                {!limits.allowed_strategies.includes("TWAP") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("TWAP")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="POV" disabled={!limits.allowed_strategies.includes("POV")}>
+              <option
+                value="POV"
+                disabled={!limits.allowed_strategies.includes("POV") || isExtendedHours}
+              >
                 POV, Percentage of Volume
-                {!limits.allowed_strategies.includes("POV") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("POV")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="VWAP" disabled={!limits.allowed_strategies.includes("VWAP")}>
+              <option
+                value="VWAP"
+                disabled={!limits.allowed_strategies.includes("VWAP") || isExtendedHours}
+              >
                 VWAP, Volume Weighted Avg Price
-                {!limits.allowed_strategies.includes("VWAP") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("VWAP")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="ICEBERG" disabled={!limits.allowed_strategies.includes("ICEBERG")}>
+              <option
+                value="ICEBERG"
+                disabled={!limits.allowed_strategies.includes("ICEBERG") || isExtendedHours}
+              >
                 ICEBERG, Hidden quantity reveal
-                {!limits.allowed_strategies.includes("ICEBERG") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("ICEBERG")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="SNIPER" disabled={!limits.allowed_strategies.includes("SNIPER")}>
+              <option
+                value="SNIPER"
+                disabled={!limits.allowed_strategies.includes("SNIPER") || isExtendedHours}
+              >
                 SNIPER, Multi-venue smart routing
-                {!limits.allowed_strategies.includes("SNIPER") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("SNIPER")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
               <option
                 value="ARRIVAL_PRICE"
-                disabled={!limits.allowed_strategies.includes("ARRIVAL_PRICE")}
+                disabled={!limits.allowed_strategies.includes("ARRIVAL_PRICE") || isExtendedHours}
               >
                 ARRIVAL PRICE, Minimise arrival slippage
-                {!limits.allowed_strategies.includes("ARRIVAL_PRICE") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("ARRIVAL_PRICE")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="IS" disabled={!limits.allowed_strategies.includes("IS")}>
+              <option
+                value="IS"
+                disabled={!limits.allowed_strategies.includes("IS") || isExtendedHours}
+              >
                 IS, Implementation Shortfall
-                {!limits.allowed_strategies.includes("IS") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("IS")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
-              <option value="MOMENTUM" disabled={!limits.allowed_strategies.includes("MOMENTUM")}>
+              <option
+                value="MOMENTUM"
+                disabled={!limits.allowed_strategies.includes("MOMENTUM") || isExtendedHours}
+              >
                 MOMENTUM, EMA crossover entry
-                {!limits.allowed_strategies.includes("MOMENTUM") ? " (not permitted)" : ""}
+                {!limits.allowed_strategies.includes("MOMENTUM")
+                  ? " (not permitted)"
+                  : isExtendedHours
+                    ? " (not available out of hours)"
+                    : ""}
               </option>
             </select>
+            {isExtendedHours && (
+              <p className="mt-1 text-xs text-warning" role="note">
+                Extended hours: limit orders only. Algorithmic strategies are not permitted outside
+                regular market hours.
+              </p>
+            )}
           </div>
         )}
 

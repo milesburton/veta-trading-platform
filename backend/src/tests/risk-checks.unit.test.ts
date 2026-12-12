@@ -579,12 +579,13 @@ test("[risk-checks] market hours: equity order during regular session is allowed
   assertEquals(hit, null);
 });
 
-test("[risk-checks] market hours: equity order outside session hours is rejected", () => {
-  const beforeOpen = new Date("2026-07-30T13:00:00Z").getTime(); // Thu, 09:00 ET, before 09:30 open
+test("[risk-checks] market hours: equity order before pre-market is rejected", () => {
+  // 2026-07-30T07:59:00Z = 03:59 ET, one minute before the 04:00 pre-market window
+  const beforePreMarket = new Date("2026-07-30T07:59:00Z").getTime();
   const state = makeState({
     config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
     assetMeta: new Map([["AAPL", { exchange: "XNAS", assetClass: "equity" }]]),
-    now: () => beforeOpen,
+    now: () => beforePreMarket,
   });
   const hit = checkMarketHours(state, makeRequest({ symbol: "AAPL" }));
   assertHitCode(hit, "MARKET_CLOSED");
@@ -625,13 +626,14 @@ test("[risk-checks] market hours: FX order is NOT gated by the US equity calenda
   const hit = checkMarketHours(state, makeRequest({ symbol: "EUR/USD" }));
   assertEquals(hit, null);
 
-  // And confirm the same moment WOULD be rejected for equity, proving this
-  // isn't just "everything passes", it's specifically FX not being gated
-  // by the equity calendar.
+  // And confirm a time before US equity pre-market WOULD be rejected for equity,
+  // proving this isn't just "everything passes" — FX specifically isn't gated by equity hours.
+  // 03:59 ET = before the 04:00 pre-market window, unambiguously CLOSED for equity.
+  const beforeEquityPreMarket = new Date("2026-07-29T07:59:00Z").getTime();
   const equityState = makeState({
     config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
     assetMeta: new Map([["AAPL", { exchange: "XNAS", assetClass: "equity" }]]),
-    now: () => midweek,
+    now: () => beforeEquityPreMarket,
   });
   const equityHit = checkMarketHours(equityState, makeRequest({ symbol: "AAPL" }));
   assertHitCode(equityHit, "MARKET_CLOSED");
@@ -685,4 +687,52 @@ test("[risk-checks] market hours: unknown symbol falls back to the US equity cal
   });
   const hit = checkMarketHours(state, makeRequest({ symbol: "UNKNOWN_SYMBOL" }));
   assertHitCode(hit, "MARKET_CLOSED");
+});
+
+test("[risk-checks] extended hours: LIMIT equity order is allowed in pre-market", () => {
+  // 2026-07-30T10:00:00Z = 06:00 ET, inside pre-market window (04:00–09:30 ET)
+  const preMarket = new Date("2026-07-30T10:00:00Z").getTime();
+  const state = makeState({
+    config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
+    assetMeta: new Map([["AAPL", { exchange: "XNAS", assetClass: "equity" }]]),
+    now: () => preMarket,
+  });
+  const hit = checkMarketHours(state, makeRequest({ symbol: "AAPL", strategy: "LIMIT" }));
+  assertEquals(hit, null);
+});
+
+test("[risk-checks] extended hours: LIMIT equity order is allowed in after-hours", () => {
+  // 2026-07-30T22:00:00Z = 18:00 ET, inside after-hours window (16:00–20:00 ET)
+  const afterHours = new Date("2026-07-30T22:00:00Z").getTime();
+  const state = makeState({
+    config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
+    assetMeta: new Map([["AAPL", { exchange: "XNAS", assetClass: "equity" }]]),
+    now: () => afterHours,
+  });
+  const hit = checkMarketHours(state, makeRequest({ symbol: "AAPL", strategy: "LIMIT" }));
+  assertEquals(hit, null);
+});
+
+test("[risk-checks] extended hours: algo strategy in pre-market is rejected", () => {
+  const preMarket = new Date("2026-07-30T10:00:00Z").getTime();
+  const state = makeState({
+    config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
+    assetMeta: new Map([["AAPL", { exchange: "XNAS", assetClass: "equity" }]]),
+    now: () => preMarket,
+  });
+  const hit = checkMarketHours(state, makeRequest({ symbol: "AAPL", strategy: "VWAP" }));
+  assertHitCode(hit, "EXTENDED_HOURS_LIMIT_ONLY");
+});
+
+test("[risk-checks] extended hours: commodity is not gated by US equity pre-market hours", () => {
+  // CL1! routes to COMMODITY_CALENDAR via assetClass check, which is CONTINUOUS at 10:00 UTC.
+  // The extended-hours guard never fires because the commodity calendar is not in PRE_MARKET.
+  const preMarketEquityTime = new Date("2026-07-30T10:00:00Z").getTime();
+  const state = makeState({
+    config: { ...DEFAULT_CONFIG, marketHoursEnforced: true },
+    assetMeta: new Map([["CL1!", { assetClass: "commodity" }]]),
+    now: () => preMarketEquityTime,
+  });
+  const hit = checkMarketHours(state, makeRequest({ symbol: "CL1!", strategy: "LIMIT" }));
+  assertEquals(hit, null);
 });
