@@ -44,6 +44,7 @@
     "katex": "^0.18.2",
     "source-map-js": "^1.2.2",
     "postcss-selector-parser": "^7.1.6",
-    "http-cache-semantics": "^4.3.0"
+    "http-cache-semantics": "^4.3.0",
+    "css-what": "^8.1.0"
   }
 }
