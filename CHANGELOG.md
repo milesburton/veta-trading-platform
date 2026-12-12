@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.126.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.0...veta-trading-platform-v1.126.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** resolve 5 Dependabot security alerts ([#1371](https://github.com/milesburton/veta-trading-platform/issues/1371)) ([c6e3b5f](https://github.com/milesburton/veta-trading-platform/commit/c6e3b5f3750bea7a2d2f062e7c1ffc9240da4744))
+
 ## [1.126.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.2...veta-trading-platform-v1.126.0) (2026-12-12)
 
 
