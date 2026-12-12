@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.126.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.2...veta-trading-platform-v1.126.0) (2026-12-12)
+
+
+### Features
+
+* **algo:** settle in-flight child when EMS reports it done (ADR 0018 phase 1) ([#1367](https://github.com/milesburton/veta-trading-platform/issues/1367)) ([521a5ea](https://github.com/milesburton/veta-trading-platform/commit/521a5ea6a0ff997b31088670a84261f233db1f85))
+
 ## [1.125.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.1...veta-trading-platform-v1.125.2) (2026-12-11)
 
 
