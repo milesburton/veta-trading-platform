@@ -32,6 +32,24 @@ export interface MarketAdapterEvent {
   ts: number;
 }
 
+export type RealSignalCategory =
+  | "earnings"
+  | "acquisition"
+  | "regulatory"
+  | "management"
+  | "disclosure";
+
+export interface RealSignal {
+  id: string;
+  category: RealSignalCategory;
+  symbol: string;
+  headline: string;
+  source: "finnhub" | "edgar";
+  filingUrl?: string;
+  filedAt: number; // ms epoch
+  ts: number;
+}
+
 export interface FeatureVector {
   symbol: string;
   ts: number;

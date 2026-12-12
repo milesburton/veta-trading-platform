@@ -84,6 +84,7 @@ const JOURNAL_URL = `http://${process.env.JOURNAL_HOST ?? "localhost"}:${process
 const USER_SERVICE_URL = `http://${process.env.USER_SERVICE_HOST ?? "localhost"}:${process.env.USER_SERVICE_PORT ?? "5008"}`;
 const ANALYTICS_URL = `http://${process.env.ANALYTICS_HOST ?? "localhost"}:${process.env.ANALYTICS_PORT ?? "5014"}`;
 const MARKET_DATA_URL = `http://${process.env.MARKET_DATA_HOST ?? "localhost"}:${process.env.MARKET_DATA_PORT ?? "5015"}`;
+const MARKET_DATA_ADAPTERS_URL = `http://${process.env.MARKET_DATA_ADAPTERS_HOST ?? "localhost"}:${process.env.MARKET_DATA_ADAPTERS_PORT ?? "5016"}`;
 const FEATURE_ENGINE_URL = `http://${process.env.FEATURE_ENGINE_HOST ?? "localhost"}:${process.env.FEATURE_ENGINE_PORT ?? "5017"}`;
 const SIGNAL_ENGINE_URL = `http://${process.env.SIGNAL_ENGINE_HOST ?? "localhost"}:${process.env.SIGNAL_ENGINE_PORT ?? "5018"}`;
 const RECOMMENDATION_ENGINE_URL = `http://${process.env.RECOMMENDATION_ENGINE_HOST ?? "localhost"}:${process.env.RECOMMENDATION_ENGINE_PORT ?? "5019"}`;
@@ -149,7 +150,7 @@ const SVC_PROXY: Record<string, string> = {
   "news-aggregator": NEWS_AGGREGATOR_URL,
   analytics: ANALYTICS_URL,
   "market-data": MARKET_DATA_URL,
-  "market-data-adapters": `http://${process.env.MARKET_DATA_ADAPTERS_HOST ?? "localhost"}:${process.env.MARKET_DATA_ADAPTERS_PORT ?? "5016"}`,
+  "market-data-adapters": MARKET_DATA_ADAPTERS_URL,
   "feature-engine": FEATURE_ENGINE_URL,
   "signal-engine": SIGNAL_ENGINE_URL,
   "recommendation-engine": RECOMMENDATION_ENGINE_URL,
@@ -843,6 +844,7 @@ const gatewayContext: GatewayContext = {
     userService: USER_SERVICE_URL,
     analytics: ANALYTICS_URL,
     marketData: MARKET_DATA_URL,
+    marketDataAdapters: MARKET_DATA_ADAPTERS_URL,
     llmAdvisory: LLM_ADVISORY_URL,
     newsAggregator: NEWS_AGGREGATOR_URL,
     rfqService: RFQ_SERVICE_URL,
