@@ -51,6 +51,65 @@ Full documentation is at **[milesburton.github.io/veta-trading-platform](https:/
 
 The [Professional Standards](https://milesburton.github.io/veta-trading-platform/platform/professional-standards/) page lists what the platform implements to production-trading grade, what is partial, and what is still open.
 
+## What is running
+
+VETA is a full-stack simulation-first trading platform. The key services are:
+
+| Service | Description |
+| :--- | :--- |
+| OMS | Order management — accepts, validates and routes orders |
+| EMS | Execution management — routes child orders to venues and fills |
+| Risk engine | Pre-trade checks: fat-finger, market hours, duplicate, rate limit, concentration, P&L stop |
+| Market simulator | GBM price engine for 500+ equities, FX, commodities and bonds |
+| Journal | Immutable fill log, order progress, trade reconstruction |
+| Synthetic trader | Multi-desk algo trader: equity, FX, commodities, fixed income |
+| CCP | Central counterparty simulation — net settlement, T+1 US equity |
+| Gateway | Authenticated API gateway (Traefik + self-hosted OIDC) |
+| LLM quick-trade | Natural-language order entry powered by Ollama (Qwen) |
+| Market calendar | Per-venue session hours, 2027 holidays, warning UI |
+| Grafana / Prometheus | Resource and trade metrics; host-level cadvisor collector |
+
+**Algorithms:** TWAP, VWAP, POV, Limit, Iceberg, Momentum, Arrival Price, IS, Sniper.
+
+**Resting orders (ADR 0018):** passive child orders now emit done records (`EMS_CHILD_DONE_EVENTS`, phase 0 merged); algos respect done records so they don't over-send while a child is resting (phase 1). Full resting-book simulation behind `EMS_RESTING_ORDERS` flag is in progress.
+
+## Running locally
+
+```bash
+# Start all services
+docker compose up -d
+
+# Or individual stacks
+docker compose up -d market-sim oms ems risk-engine journal gateway
+```
+
+The gateway is exposed on port 443 (step-ca TLS). See the [quick start guide](https://milesburton.github.io/veta-trading-platform/guides/quick-start/) for first-run setup including the CA root certificate.
+
+## Tests
+
+```bash
+# Backend unit tests (Vitest)
+npm run test:backend
+
+# Frontend unit tests
+cd frontend && npm run test:unit -- --run
+
+# Full suite (backend + frontend)
+npm test
+
+# Integration tests (requires Docker)
+RUN_TESTCONTAINERS=1 DOCKER_HOST=unix:///var/run/docker.sock \
+  TESTCONTAINERS_RYUK_DISABLED=true npx vp test run --project integration
+```
+
+## Lint, format, typecheck
+
+```bash
+npm run lint        # oxlint + biome
+npm run format      # oxlint formatter — always run with -c .oxfmtrc.json
+npm run typecheck   # tsc strict
+```
+
 ## Discord log and feedback
 
 [Join the Discord](https://discord.gg/tSGgsKnz) for release notes, the platform alerts feed, and bug submission.

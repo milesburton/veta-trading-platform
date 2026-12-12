@@ -75,6 +75,7 @@ export function settleInFlight(
 ): InFlightChild | null {
   if (!inFlight) return null;
   if (progress.filledChildIds.includes(inFlight.childId)) return null;
+  if (progress.doneChildIds.includes(inFlight.childId)) return null;
   return now - inFlight.sentAt >= settleMs ? null : inFlight;
 }
 

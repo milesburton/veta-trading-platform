@@ -32,3 +32,7 @@ frontend/playwright-gate-report/
 coverage-tc/
 coverage-tc.lcov
 frontend/.npm-ci-lock.sha256
+
+# Python bytecode
+__pycache__/
+*.pyc
