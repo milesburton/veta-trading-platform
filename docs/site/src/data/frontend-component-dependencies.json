@@ -305,7 +305,7 @@
     {
       "name": "MarketLadder",
       "path": "components/MarketLadder.tsx",
-      "importCount": 3,
+      "importCount": 4,
       "importedByCount": 1
     },
     {
@@ -553,6 +553,12 @@
       "path": "components/SignalExplainabilityPanel.tsx",
       "importCount": 0,
       "importedByCount": 0
+    },
+    {
+      "name": "SignalIndicator",
+      "path": "components/SignalIndicator.tsx",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "SpreadAnalysisPanel",

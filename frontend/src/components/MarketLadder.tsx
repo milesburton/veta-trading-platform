@@ -20,6 +20,7 @@ import type { ContextMenuEntry } from "./ContextMenu.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
 import { PopOutButton } from "./PopOutButton.tsx";
+import { SignalIndicator } from "./SignalIndicator.tsx";
 
 const ROW_HEIGHT = 48;
 
@@ -223,13 +224,14 @@ const Row = memo(function Row({
       >
         <div style={{ width: colWidths.symbol ?? 90 }} className="px-3 flex-shrink-0">
           <div
-            className="font-semibold leading-tight"
+            className="font-semibold leading-tight flex items-center gap-1"
             style={{
               color: isSelected ? (accentColour ?? COLOR.UP) : "rgb(var(--gray-200))",
             }}
           >
             {asset.symbol}
             <ExchangeBadge symbol={asset.symbol} />
+            <SignalIndicator symbol={asset.symbol} />
           </div>
           <div className="text-muted text-[9px] leading-tight truncate">{asset.sector}</div>
           {asset.beta !== undefined && (
