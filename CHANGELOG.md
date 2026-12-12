@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.130.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.129.0...veta-trading-platform-v1.130.0) (2026-12-12)
+
+
+### Features
+
+* **ui:** real-world signals panel and per-symbol indicator ([#1301](https://github.com/milesburton/veta-trading-platform/issues/1301)) ([#1381](https://github.com/milesburton/veta-trading-platform/issues/1381)) ([0405c0d](https://github.com/milesburton/veta-trading-platform/commit/0405c0d0686cff4e34ab4aeeea2f992e1b30dc12))
+
 ## [1.129.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.128.0...veta-trading-platform-v1.129.0) (2026-12-12)
 
 
