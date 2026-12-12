@@ -90,6 +90,19 @@ test("settleInFlight clears a child once the journal shows its fill", () => {
   assertEquals(settleInFlight(inFlight, progress({ filledChildIds: ["c1"] }), 1_100, 3_000), null);
 });
 
+test("settleInFlight clears a resting child once the EMS reports it done with no fill", () => {
+  const inFlight = { childId: "c1", quantity: 100, sentAt: 1_000 };
+  assertEquals(settleInFlight(inFlight, progress({ doneChildIds: ["c1"] }), 1_100, 3_000), null);
+});
+
+test("settleInFlight keeps a resting child in-flight while it has not been filled or done", () => {
+  const inFlight = { childId: "c1", quantity: 100, sentAt: 1_000 };
+  assertEquals(
+    settleInFlight(inFlight, progress({ doneChildIds: ["c2"] }), 1_100, 3_000),
+    inFlight
+  );
+});
+
 test("settleInFlight keeps an unconfirmed child until the settle window passes", () => {
   const inFlight = { childId: "c1", quantity: 100, sentAt: 1_000 };
   assertEquals(settleInFlight(inFlight, progress(), 2_000, 3_000), inFlight);
