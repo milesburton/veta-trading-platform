@@ -1,0 +1,33 @@
+# Gitleaks configuration for VETA trading platform
+# Extends the default ruleset; allowlists known test/example values.
+title = "VETA gitleaks config"
+
+[extend]
+# Use the upstream default rules as a base
+useDefault = true
+
+[[allowlists]]
+description = "Test fixture placeholder secrets — not real credentials"
+regexes = [
+  # OIDC/OAuth test values used in unit and integration tests
+  "tc-client-secret-0123456789",
+  "client-secret-0123456789",
+  "shared-secret-value",
+  "veta-dev-passcode",
+  "test-secret",
+  "test-placeholder",
+  # Stub env value passed to vi.stubEnv in unit tests
+  "\"fk\"",
+]
+
+[[allowlists]]
+description = "Env template placeholder comments — not real values"
+paths = [
+  ".env.template",
+]
+
+[[allowlists]]
+description = "Generated docs dist — mirrors source content already scanned"
+paths = [
+  "docs/site/dist/",
+]
