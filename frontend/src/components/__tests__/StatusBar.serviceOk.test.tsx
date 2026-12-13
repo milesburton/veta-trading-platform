@@ -21,6 +21,14 @@ vi.mock("../MarketSessionBadge.tsx", () => ({ MarketSessionBadge: () => null }))
 vi.mock("../MarketHolidayBadge.tsx", () => ({ MarketHolidayBadge: () => null }));
 vi.mock("../UniverseBadge.tsx", () => ({ UniverseBadge: () => null }));
 
+vi.mock("../../store/gatewayApi.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../store/gatewayApi.ts")>();
+  return {
+    ...original,
+    useQueryLogsQuery: () => ({ data: undefined, isFetching: false, error: undefined, refetch: vi.fn() }),
+  };
+});
+
 vi.mock("../../store/servicesApi", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../store/servicesApi")>();
   return {

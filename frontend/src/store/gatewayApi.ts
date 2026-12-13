@@ -315,9 +315,8 @@ export interface TransactionReportResponse {
 
 export interface ReplayFrame {
   ts: number;
-  price: number;
-  signal: number;
-  features: Record<string, number>;
+  close: number;
+  signal: { score: number; direction: string; confidence: number };
 }
 
 export const {

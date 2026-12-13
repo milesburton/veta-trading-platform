@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { DrawersProvider, useDrawers } from "@veta/frontend/components/drawers/DrawersContext";
 import { LOGS_DRAWER_ID, LogsDrawer } from "@veta/frontend/components/drawers/LogsDrawer";
+import type { LogQueryParams, LogQueryResponse } from "@veta/frontend/store/gatewayApi";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 function Opener() {
   const { open } = useDrawers();
@@ -12,7 +13,31 @@ function Opener() {
   return null;
 }
 
-const sampleResponse = {
+const logsHolder = vi.hoisted(() => ({
+  data: undefined as LogQueryResponse | undefined,
+  error: null as unknown,
+  isFetching: false,
+  lastParams: null as LogQueryParams | null,
+}));
+const refetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../../../store/gatewayApi.ts", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useQueryLogsQuery: (params: LogQueryParams) => {
+      logsHolder.lastParams = params;
+      return {
+        data: logsHolder.data,
+        isFetching: logsHolder.isFetching,
+        error: logsHolder.error,
+        refetch: refetchMock,
+      };
+    },
+  };
+});
+
+const sampleResponse: LogQueryResponse = {
   lines: [
     {
       ts: 1_700_000_000_000,
@@ -34,118 +59,88 @@ const sampleResponse = {
   ringSize: 2000,
 };
 
-let lastUrl = "";
-
-beforeEach(() => {
-  lastUrl = "";
-  vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
-    lastUrl = String(input);
-    return Promise.resolve(
-      new Response(JSON.stringify(sampleResponse), { status: 200 })
-    ) as ReturnType<typeof fetch>;
-  });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+const renderDrawer = () =>
+  render(
+    <DrawersProvider>
+      <Opener />
+      <LogsDrawer />
+    </DrawersProvider>
+  );
 
 describe("LogsDrawer", () => {
-  it("loads recent logs and renders them when opened", async () => {
-    render(
-      <DrawersProvider>
-        <Opener />
-        <LogsDrawer />
-      </DrawersProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
-    });
+  it("loads recent logs and renders them when opened", () => {
+    logsHolder.data = sampleResponse;
+    renderDrawer();
+    expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
     expect(screen.getByText(/validated order/)).toBeInTheDocument();
     expect(screen.getByText(/fat-finger threshold breached/)).toBeInTheDocument();
   });
 
   it("re-queries with the chosen service filter", async () => {
-    render(
-      <DrawersProvider>
-        <Opener />
-        <LogsDrawer />
-      </DrawersProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
-    });
+    logsHolder.data = sampleResponse;
+    renderDrawer();
+    expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
 
     fireEvent.change(screen.getByTestId("logs-service"), { target: { value: "oms" } });
 
     await waitFor(() => {
-      expect(lastUrl).toContain("service=oms");
+      expect(logsHolder.lastParams?.service).toBe("oms");
     });
   });
 
-  it("shows the ring-buffer hint when Loki is unavailable", async () => {
-    render(
-      <DrawersProvider>
-        <Opener />
-        <LogsDrawer />
-      </DrawersProvider>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByText(/Loki unavailable/i)).toBeInTheDocument();
-    });
+  it("shows the ring-buffer hint when Loki is unavailable", () => {
+    logsHolder.data = sampleResponse;
+    renderDrawer();
+    expect(screen.getByText(/Loki unavailable/i)).toBeInTheDocument();
   });
 });
 
 describe("LogsDrawer error handling and filters", () => {
-  const renderDrawer = () =>
-    render(
-      <DrawersProvider>
-        <Opener />
-        <LogsDrawer />
-      </DrawersProvider>
-    );
-
-  it("shows the HTTP status when the query is rejected", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 503 }));
+  it("shows the HTTP status when the query is rejected", () => {
+    logsHolder.data = undefined;
+    logsHolder.error = { status: 503 };
     renderDrawer();
-    expect(await screen.findByText(/HTTP 503/)).toBeInTheDocument();
+    expect(screen.getByText(/HTTP 503/)).toBeInTheDocument();
     expect(screen.queryAllByTestId("logs-row")).toHaveLength(0);
   });
 
-  it("shows the failure message when the request throws", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+  it("shows the failure message when the request throws", () => {
+    logsHolder.data = undefined;
+    logsHolder.error = new Error("network down");
     renderDrawer();
-    expect(await screen.findByText(/network down/)).toBeInTheDocument();
+    expect(screen.getByText(/network down/)).toBeInTheDocument();
   });
 
   it("re-queries with the chosen level and window", async () => {
+    logsHolder.data = sampleResponse;
+    logsHolder.error = null;
     renderDrawer();
-    await waitFor(() => expect(screen.getAllByTestId("logs-row")).toHaveLength(2));
+    expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
 
     fireEvent.change(screen.getByTestId("logs-level"), { target: { value: "warn" } });
-    await waitFor(() => expect(lastUrl).toContain("level=warn"));
+    await waitFor(() => expect(logsHolder.lastParams?.level).toBe("warn"));
 
     fireEvent.click(screen.getByRole("button", { name: "1h" }));
-    await waitFor(() => expect(lastUrl).toContain("since=1h"));
+    await waitFor(() => expect(logsHolder.lastParams?.since).toBe("1h"));
   });
 
   it("debounces the search box and sends the trimmed query", async () => {
+    logsHolder.data = sampleResponse;
+    logsHolder.error = null;
     renderDrawer();
-    await waitFor(() => expect(screen.getAllByTestId("logs-row")).toHaveLength(2));
+    expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
 
     fireEvent.input(screen.getByTestId("logs-search"), { target: { value: "  fat finger " } });
-    await waitFor(() => expect(lastUrl).toContain("q=fat+finger"), { timeout: 2000 });
+    await waitFor(() => expect(logsHolder.lastParams?.q).toBe("fat finger"), { timeout: 2000 });
   });
 
-  it("refreshes on demand", async () => {
+  it("calls refetch on demand", () => {
+    logsHolder.data = sampleResponse;
+    logsHolder.error = null;
+    refetchMock.mockReset();
     renderDrawer();
-    await waitFor(() => expect(screen.getAllByTestId("logs-row")).toHaveLength(2));
-    const spy = vi.mocked(globalThis.fetch);
-    const before = spy.mock.calls.length;
+    expect(screen.getAllByTestId("logs-row")).toHaveLength(2);
     fireEvent.click(screen.getByTestId("logs-refresh"));
-    await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThan(before));
+    expect(refetchMock).toHaveBeenCalled();
   });
 });

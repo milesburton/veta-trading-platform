@@ -40,6 +40,14 @@ const dataDepthHolder = vi.hoisted(() => ({
 
 const logoutMock = vi.hoisted(() => vi.fn(() => Promise.resolve({ data: undefined })));
 
+vi.mock("../../store/gatewayApi.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../store/gatewayApi.ts")>();
+  return {
+    ...original,
+    useQueryLogsQuery: () => ({ data: undefined, isFetching: false, error: undefined, refetch: vi.fn() }),
+  };
+});
+
 vi.mock("../../store/userApi", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../store/userApi")>();
   return {

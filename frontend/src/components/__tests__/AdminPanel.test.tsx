@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const updateLimits = vi.fn();
 const updateMarketHours = vi.fn();
 
+const journalHolder = vi.hoisted(() => ({ entries: [] as unknown[] }));
+
 vi.mock("../../store/gatewayApi.ts", () => ({
   useGetMarketHoursQuery: () => ({
     data: {
@@ -41,6 +43,7 @@ vi.mock("../../store/gatewayApi.ts", () => ({
   useUpdateMarketHoursMutation: () => [updateMarketHours, { isLoading: false, error: null }],
   useGetSyntheticInstrumentsQuery: () => ({ data: { enabled: true }, isLoading: false }),
   useUpdateSyntheticInstrumentsMutation: () => [vi.fn(), { isLoading: false, error: null }],
+  useGetJournalQuery: () => ({ data: journalHolder.entries }),
 }));
 
 vi.mock("../../store/userApi.ts", () => ({
@@ -176,25 +179,14 @@ describe("AdminPanel", () => {
     await waitFor(() => expect(updateLimits).toHaveBeenCalled());
   });
 
-  it("renders empty journal placeholder when fetch returns nothing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ json: () => Promise.resolve({ entries: [] }) })
-    );
+  it("renders empty journal placeholder when fetch returns nothing", () => {
+    journalHolder.entries = [];
     render(<AdminPanel />);
-    await waitFor(() => {
-      expect(screen.getByText(/No journal entries yet/i)).toBeInTheDocument();
-    });
-    vi.unstubAllGlobals();
+    expect(screen.getByText(/No journal entries yet/i)).toBeInTheDocument();
   });
 
-  it("renders journal rows when fetch returns entries", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            entries: [
+  it("renders journal rows when fetch returns entries", () => {
+    journalHolder.entries = [
               {
                 id: 1,
                 event_type: "orders.filled",
@@ -251,16 +243,10 @@ describe("AdminPanel", () => {
                 filled_qty: 0,
                 market_price: 2000,
               },
-            ],
-          }),
-      })
-    );
+            ];
     render(<AdminPanel />);
-    await waitFor(() => {
-      expect(screen.getByText("AAPL")).toBeInTheDocument();
-      expect(screen.getByText("MSFT")).toBeInTheDocument();
-      expect(screen.getByText("GOOGL")).toBeInTheDocument();
-    });
-    vi.unstubAllGlobals();
+    expect(screen.getByText("AAPL")).toBeInTheDocument();
+    expect(screen.getByText("MSFT")).toBeInTheDocument();
+    expect(screen.getByText("GOOGL")).toBeInTheDocument();
   });
 });
