@@ -381,13 +381,14 @@ export function CandlestickChart({ symbol, candles }: Props) {
     lastSizeRef
   );
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- theme is a trigger; getChartTheme reads CSS vars from the DOM
+  // oxlint-disable react/exhaustive-deps -- theme is a trigger; getChartTheme reads CSS vars from the DOM
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
       chartRef.current?.applyOptions(getChartTheme());
     });
     return () => cancelAnimationFrame(raf);
   }, [theme]);
+  // oxlint-enable react/exhaustive-deps
 
   useCandlestickData(
     candles,

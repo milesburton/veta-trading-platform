@@ -121,8 +121,9 @@ export function AlgoLeaderboardPanel() {
     };
   }, [tick]);
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- tick is intentional for timed refresh
+  // oxlint-disable react/exhaustive-deps -- tick is intentional for timed refresh
   const metrics = useMemo(() => computeMetrics(allOrders, 300_000), [allOrders, tick.value]);
+  // oxlint-enable react/exhaustive-deps
 
   return (
     <div

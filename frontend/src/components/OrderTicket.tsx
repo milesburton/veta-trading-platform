@@ -109,7 +109,7 @@ export function OrderTicket() {
     }
   }, [limits.allowed_desks, instrumentType]);
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- one-shot mount-time prefill from URL
+  // oxlint-disable react/exhaustive-deps -- one-shot mount-time prefill from URL
   useEffect(() => {
     if (typeof window === "undefined") return;
     const search = new URLSearchParams(globalThis.location.search);
@@ -137,6 +137,7 @@ export function OrderTicket() {
       return;
     }
   }, []);
+  // oxlint-enable react/exhaustive-deps
 
   const selectedAsset = assets.find((a) => a.symbol === assetSearch.value) ?? assets[0];
   const currentPrice = selectedAsset ? prices[selectedAsset.symbol] : undefined;
@@ -175,12 +176,13 @@ export function OrderTicket() {
   }
 
   const channelAsset = channelIn.selectedAsset;
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- signal read is reactive, selectAsset is stable
+  // oxlint-disable react/exhaustive-deps -- signal read is reactive, selectAsset is stable
   useEffect(() => {
     if (channelAsset && channelAsset !== assetSearch.value) {
       selectAsset(channelAsset);
     }
   }, [channelAsset]);
+  // oxlint-enable react/exhaustive-deps
 
   function scheduleQuoteFetch() {
     if (instrumentType.value !== "option") return;

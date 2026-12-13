@@ -377,7 +377,7 @@ export function MarketLadder() {
 
   const incomingAsset = channelIn.selectedAsset;
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- localSelected, search and sectorFilter are stable signal refs
+  // oxlint-disable react/exhaustive-deps -- localSelected, search and sectorFilter are stable signal refs
   useEffect(() => {
     if (!incomingAsset || incomingAsset === localSelected.value) return;
     const target = assets.find((a) => a.symbol === incomingAsset);
@@ -390,6 +390,7 @@ export function MarketLadder() {
     localSelected.value = incomingAsset;
     scrollPending.current = true;
   }, [incomingAsset, assets]);
+  // oxlint-enable react/exhaustive-deps
 
   useEffect(() => {
     if (!scrollPending.current) return;
@@ -443,7 +444,7 @@ export function MarketLadder() {
     ctxMenu.value = { x: e.clientX, y: e.clientY, items };
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- localSelected and broadcast are stable signal/callback refs
+  // oxlint-disable react/exhaustive-deps -- localSelected and broadcast are stable signal/callback refs
   useEffect(() => {
     if (localSelected.value !== null) return;
     const first = assets[0];
@@ -452,6 +453,7 @@ export function MarketLadder() {
       broadcast({ selectedAsset: first.symbol });
     }
   }, [assets, prices]);
+  // oxlint-enable react/exhaustive-deps
 
   const rowData: RowData = {
     filtered,
