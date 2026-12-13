@@ -504,6 +504,9 @@ consumer?.onMessage((_topic, raw) => {
 });
 
 logger.info(`Listening for orders.fi.rfq on message bus (window=${QUOTE_WINDOW_MS}ms)`);
+// Known limitation (#1405): rfqStore and sellSideRfqStore are in-process only.
+// All live RFQs are lost on restart. For production, persist to Redis or Postgres.
+logger.warn("RFQ store is in-process only — all active RFQs lost on restart (see issue #1405)");
 
 setInterval(() => {
   const cutoff = Date.now() - RFQ_RETENTION_MS;
