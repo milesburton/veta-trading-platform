@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.132.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.0...veta-trading-platform-v1.132.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **algo:** POV_PERCENTAGE=0 silently falling back to 10% ([#1408](https://github.com/milesburton/veta-trading-platform/issues/1408)) ([08e3a91](https://github.com/milesburton/veta-trading-platform/commit/08e3a91558c25d2113e613988e9e581dac4c0d5c)), closes [#1400](https://github.com/milesburton/veta-trading-platform/issues/1400)
+* convert forEach to for..of in messaging, market-sim, earnings-adapter ([#1410](https://github.com/milesburton/veta-trading-platform/issues/1410)) ([8466005](https://github.com/milesburton/veta-trading-platform/commit/84660053b15b5747af56b1feeadcf3b7707fd621)), closes [#1393](https://github.com/milesburton/veta-trading-platform/issues/1393)
+* **ems:** derive FIX ordType from limitPrice rather than hardcoding Limit ([#1412](https://github.com/milesburton/veta-trading-platform/issues/1412)) ([694d3c1](https://github.com/milesburton/veta-trading-platform/commit/694d3c19cb10f57aa69481cea57046f24909e186)), closes [#1403](https://github.com/milesburton/veta-trading-platform/issues/1403)
+* **oms:** add orderId secondary index for O(1) active-order lookup ([#1413](https://github.com/milesburton/veta-trading-platform/issues/1413)) ([c3d022e](https://github.com/milesburton/veta-trading-platform/commit/c3d022e0a9ad7f9290cbe01c91c1b4f9ca4f514c)), closes [#1401](https://github.com/milesburton/veta-trading-platform/issues/1401)
+
 ## [1.132.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.131.0...veta-trading-platform-v1.132.0) (2026-12-13)
 
 
