@@ -29,7 +29,7 @@ import {
 const PORT = Number(process.env.POV_ALGO_PORT) || 5005;
 const MARKET_SIM_PORT = Number(process.env.MARKET_SIM_PORT) || 5000;
 const MARKET_SIM_HOST = process.env.MARKET_SIM_HOST || "localhost";
-const POV_RATE = Number(process.env.POV_PERCENTAGE) / 100 || 0.1;
+const POV_RATE = Number(process.env.POV_PERCENTAGE ?? "10") / 100;
 const MIN_SLICE = Number(process.env.POV_MIN_SLICE) || 10;
 const MAX_SLICE = Number(process.env.POV_MAX_SLICE) || 5_000;
 const VERSION = process.env.COMMIT_SHA || "dev";
