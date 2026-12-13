@@ -1,5 +1,7 @@
 BEGIN;
 
+CREATE SCHEMA IF NOT EXISTS rfq;
+
 -- Buy-side RFQs (client requests for quotes)
 CREATE TABLE IF NOT EXISTS rfq.rfq_records (
   rfq_id      TEXT          PRIMARY KEY,
