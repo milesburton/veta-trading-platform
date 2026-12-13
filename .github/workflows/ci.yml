@@ -379,11 +379,10 @@ jobs:
           status=$?
           if [ -s ../fallow-backend-audit.sarif ]; then
             count=$(jq '.runs[0].results | length' ../fallow-backend-audit.sarif 2>/dev/null || echo "?")
-            echo "Backend findings detected: $count (reported for review, not blocking)"
+            echo "Backend findings: $count"
             jq -r '.runs[0].results | group_by(.ruleId) | map("  \(.[0].ruleId): \(length)") | .[]' ../fallow-backend-audit.sarif 2>/dev/null || true
           fi
-          # Temporarily non-blocking for local debugging - will fix issues then re-enable
-          exit 0
+          exit $status
 
       - name: "Fallow audit (frontend)"
         id: frontend_audit
@@ -399,11 +398,10 @@ jobs:
           status=$?
           if [ -s ../fallow-frontend-audit.sarif ]; then
             count=$(jq '.runs[0].results | length' ../fallow-frontend-audit.sarif 2>/dev/null || echo "?")
-            echo "Frontend findings detected: $count (reported for review, not blocking)"
+            echo "Frontend findings: $count"
             jq -r '.runs[0].results | group_by(.ruleId) | map("  \(.[0].ruleId): \(length)") | .[]' ../fallow-frontend-audit.sarif 2>/dev/null || true
           fi
-          # Temporarily non-blocking for local debugging - will fix issues then re-enable
-          exit 0
+          exit $status
 
       - name: Upload SARIF
         if: always()
