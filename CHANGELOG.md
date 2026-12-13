@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.132.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.131.0...veta-trading-platform-v1.132.0) (2026-12-13)
+
+
+### Features
+
+* **#1302:** data source registry — health, API key, test endpoint ([#1383](https://github.com/milesburton/veta-trading-platform/issues/1383)) ([bb316da](https://github.com/milesburton/veta-trading-platform/commit/bb316dad3f013da5402379153c485c8ba440dcbe))
+
+
+### Bug Fixes
+
+* **#1385:** restrict news source CRUD to admin role ([#1396](https://github.com/milesburton/veta-trading-platform/issues/1396)) ([a567749](https://github.com/milesburton/veta-trading-platform/commit/a56774939d052cfad24bf3116fb79a26e9a5b51f)), closes [#1385](https://github.com/milesburton/veta-trading-platform/issues/1385)
+
 ## [1.131.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.130.0...veta-trading-platform-v1.131.0) (2026-12-13)
 
 
