@@ -100,10 +100,11 @@ export function LogsDrawer() {
     }
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  // oxlint-disable react/exhaustive-deps -- run once on mount
   useEffect(() => {
     runQuery();
   }, []);
+  // oxlint-enable react/exhaustive-deps
 
   function scheduleRun(delayMs = 250) {
     if (debounceRef.current) clearTimeout(debounceRef.current);

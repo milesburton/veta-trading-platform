@@ -36,7 +36,7 @@ export function OverflowBar({
   const widthCache = useRef<WeakMap<HTMLElement, number>>(new WeakMap());
   const burgerRef = useRef<HTMLButtonElement>(null);
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the child set changes
+  // oxlint-disable react/exhaustive-deps -- re-measure when the child set changes
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -82,6 +82,7 @@ export function OverflowBar({
     recompute();
     return () => obs.disconnect();
   }, [items.length, visibleCount]);
+  // oxlint-enable react/exhaustive-deps
 
   useEffect(() => {
     if (!menuOpen.value) return;
