@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.131.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.130.0...veta-trading-platform-v1.131.0) (2026-12-13)
+
+
+### Features
+
+* **ems:** resting book fill model — ADR 0018 phase 2 ([#1370](https://github.com/milesburton/veta-trading-platform/issues/1370)) ([695c8cb](https://github.com/milesburton/veta-trading-platform/commit/695c8cb67991ec33c8b5a772c776e83e3b888ea1))
+
 ## [1.130.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.129.0...veta-trading-platform-v1.130.0) (2026-12-12)
 
 
