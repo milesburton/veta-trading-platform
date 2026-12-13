@@ -123,7 +123,7 @@ function makePool(...clientSequence: PooledClient[]): Pool {
     end() {
       return Promise.resolve();
     },
-  };
+  } as unknown as Pool;
 }
 
 test("pg ledger returns allowed when upsert succeeds", async () => {
