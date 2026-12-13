@@ -1,0 +1,55 @@
+---
+title: Market Data Adapters
+description: Seeds earnings, economic events, and EDGAR 8-K signals from external data sources.
+---
+
+import Svc from "../../../../components/Svc.astro";
+
+The Market Data Adapters service ingests real-world event data from external providers and publishes it on the message bus as `market.external.events`. These events feed the market simulator regime-shift model and the signal-scoring pipeline.
+
+## Adapters
+
+### Earnings adapter
+
+Seeds upcoming and historical earnings release dates for every tracked symbol. With a Finnhub API key (`FINNHUB_KEY`) it fetches real earnings calendars; without one it generates synthetic earnings dates spread across the next 85 days.
+
+### Economic events adapter
+
+Seeds macro economic event dates (CPI, NFP, FOMC, GDP). With a Finnhub key it fetches the real economic calendar; without one it uses a static set of synthetic events.
+
+### EDGAR adapter
+
+Fetches recent 8-K filings from the SEC EDGAR full-text search API. Each filing is converted to a `market.external.events` entry with an estimated impact derived from the filing subject matter. The SEC EDGAR API requires a contact email in the User-Agent header (`SEC_EDGAR_CONTACT_EMAIL`).
+
+### Finnhub earnings signals
+
+An alternative earnings-signal path that maps Finnhub earnings surprises directly to signal-strength estimates. Active when `FINNHUB_KEY` is set.
+
+## Topics
+
+| Direction | Topic | Description |
+|---|---|---|
+| Produces | `market.external.events` | Earnings, economic, and EDGAR 8-K events |
+
+## HTTP surface
+
+| Path | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+| `GET /signals` | Cached event signal list |
+| `GET /events` | Raw event store |
+| `POST /signals/refresh` | Trigger a manual refresh from all adapters |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `MARKET_DATA_ADAPTERS_PORT` | `5016` | Listening port |
+| `MARKET_SIM_URL` | `http://localhost:5000` | Market simulator URL (to look up tracked symbols) |
+| `FINNHUB_KEY` | (unset) | Finnhub API key — enables real earnings and economic data |
+| `SEC_EDGAR_CONTACT_EMAIL` | (unset) | Required for EDGAR API User-Agent header |
+| `MARKET_DATA_ADAPTERS_IDLE_TIMEOUT_SECONDS` | `600` | Exit after this many seconds with no refresh activity |
+
+## Source
+
+`backend/src/market-data-adapters/adapter-server.ts`, `backend/src/market-data-adapters/earnings-adapter.ts`, `backend/src/market-data-adapters/economic-adapter.ts`, `backend/src/market-data-adapters/edgar-adapter.ts`

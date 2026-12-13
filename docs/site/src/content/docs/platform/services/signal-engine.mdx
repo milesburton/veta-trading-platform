@@ -1,0 +1,46 @@
+---
+title: Signal Engine
+description: Scores real-time feature vectors into tradeable signals.
+---
+
+import Svc from "../../../../components/Svc.astro";
+
+The Signal Engine consumes feature vectors produced by the Feature Engine and converts them into scored signals. Each signal carries a direction (BUY/SELL), confidence score, and contributing feature weights. Signals feed the Recommendation Engine and the momentum algo strategy.
+
+## Signal scoring
+
+Feature vectors arrive on `market.features`. For each vector the Signal Engine:
+
+1. Applies per-feature weights (configurable via `GET /weights` and updatable at runtime)
+2. Computes a direction score in `[-1, 1]` from a weighted sum of bullish and bearish features
+3. Emits a `market.signals` message when the score magnitude exceeds the publish threshold
+
+Signals include an `explainability` payload listing the top contributing features and their weight fractions, surfaced in the Signal Explainability panel in the UI.
+
+## Topics
+
+| Direction | Topic | Description |
+|---|---|---|
+| Consumes | `market.features` | Real-time feature vectors from the Feature Engine |
+| Produces | `market.signals` | Scored directional signals with explainability |
+
+## HTTP surface
+
+| Path | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+| `GET /signals` | All currently cached signals |
+| `GET /signals/:symbol` | Signal for a specific symbol |
+| `GET /weights` | Current feature weights |
+| `POST /replay` | Replay the last N feature vectors through the scorer |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SIGNAL_ENGINE_PORT` | `5018` | Listening port |
+| `SIGNAL_ENGINE_IDLE_TIMEOUT_SECONDS` | `300` | Exit after this many seconds with no input |
+
+## Source
+
+`backend/src/signal-engine/signal-engine.ts`

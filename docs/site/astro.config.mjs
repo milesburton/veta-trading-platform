@@ -99,6 +99,15 @@ export default defineConfig({
             { label: "FIX protocol", slug: "platform/fix-protocol" },
             { label: "Scenarios", slug: "platform/scenarios" },
             { label: "LLM advisory", slug: "platform/llm-advisory" },
+            {
+              label: "Service reference",
+              items: [
+                { label: "EMS", slug: "platform/services/ems" },
+                { label: "Risk Engine", slug: "platform/services/risk-engine" },
+                { label: "Signal Engine", slug: "platform/services/signal-engine" },
+                { label: "Market Data Adapters", slug: "platform/services/market-data-adapters" },
+              ],
+            },
           ],
         },
         {
