@@ -12,11 +12,11 @@ export interface QueryResult<Row> {
 export interface PooledClient {
   queryArray<Row extends unknown[] = unknown[]>(
     sql: string,
-    args?: unknown[]
+    args?: unknown[],
   ): Promise<QueryResult<Row>>;
   queryObject<Row = Record<string, unknown>>(
     sql: string,
-    args?: unknown[]
+    args?: unknown[],
   ): Promise<QueryResult<Row>>;
   release(): void;
 }
@@ -88,3 +88,4 @@ export const replayPool = lazyExport("REPLAY", 3, true);
 export const riskPool = lazyExport("RISK", 3, true);
 export const scenariosPool = lazyExport("SCENARIOS", 4, true);
 export const marketSimPool = lazyExport("MARKET_SIM", 2, true);
+export const omsPool = lazyExport("OMS", 4, true);

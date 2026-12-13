@@ -33,9 +33,11 @@ import {
 } from "#veta/schemas/orders";
 import { waitForUrl } from "#veta/wait-for";
 import { nowMicros } from "../lib/clock.ts";
+import { omsPool } from "#veta/db";
 import {
   createDailyNotionalLedger,
   createMarketPriceSource,
+  createPgDailyNotionalLedger,
   orderReferencePrice,
   tradingDayKey,
 } from "./daily-notional.ts";
@@ -90,7 +92,9 @@ const MARKET_SIM_URL = `http://${
   process.env.MARKET_SIM_HOST ?? "localhost"
 }:${process.env.MARKET_SIM_PORT ?? "5000"}`;
 
-const dailyNotional = createDailyNotionalLedger();
+const dailyNotional = process.env.OMS_DATABASE_URL
+  ? createPgDailyNotionalLedger(omsPool)
+  : createDailyNotionalLedger();
 const marketPrices = createMarketPriceSource(MARKET_SIM_URL);
 
 const limitsCache = new Map<string, { limits: TradingLimits; expiresAt: number }>();
@@ -246,7 +250,7 @@ const orderIdIndex = new Map<string, string>();
 function findActiveOrder(
   orderId: string | null,
   clientOrderId: string | null,
-  userId: string | null
+  userId: string | null,
 ): ActiveOrder | undefined {
   let key = clientOrderId;
   if (key === null && orderId !== null) {
@@ -303,7 +307,7 @@ consumer?.onMessage(async (_topic, raw) => {
                   ? "Risk Manager (read-only oversight)"
                   : "External-client";
     logger.warn(
-      `Order rejected, ${order.userRole} user ${order.userId} attempted to submit an order`
+      `Order rejected, ${order.userRole} user ${order.userId} attempted to submit an order`,
     );
     await producer
       ?.send("orders.rejected", {
@@ -350,7 +354,7 @@ consumer?.onMessage(async (_topic, raw) => {
   } else {
     const riskPrice = orderReferencePrice(
       order.limitPrice,
-      order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined
+      order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined,
     );
     const riskResult =
       riskPrice === null
@@ -459,7 +463,7 @@ consumer?.onMessage(async (_topic, raw) => {
 
   const referencePrice = orderReferencePrice(
     order.limitPrice,
-    order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined
+    order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined,
   );
   if (referencePrice === null) {
     await producer
@@ -474,11 +478,11 @@ consumer?.onMessage(async (_topic, raw) => {
   }
 
   const notional = order.quantity * referencePrice;
-  const dailyDecision = dailyNotional.reserve(
+  const dailyDecision = await dailyNotional.reserve(
     order.userId ?? "unknown",
     tradingDayKey(Date.now()),
     notional,
-    limits.max_daily_notional
+    limits.max_daily_notional,
   );
   if (!dailyDecision.allowed) {
     await producer
@@ -496,7 +500,7 @@ consumer?.onMessage(async (_topic, raw) => {
   const lotSize = await getAssetLotSize(order.asset);
   if (lotSize > 1 && order.quantity % lotSize !== 0) {
     logger.warn(
-      `Order qty ${order.quantity} is not a multiple of lot size ${lotSize} for ${order.asset}`
+      `Order qty ${order.quantity} is not a multiple of lot size ${lotSize} for ${order.asset}`,
     );
     // Attach note to the order but do not reject
   }
@@ -543,7 +547,7 @@ consumer?.onMessage(async (_topic, raw) => {
     `Accepted ${strategy} order ${orderId}: ${order.side} ${order.quantity} ${order.asset} ` +
       `desk=${desk} marketType=${marketType} venue=${destinationVenue} (user=${
         order.userId ?? "unknown"
-      })`
+      })`,
   );
 
   if (order.clientOrderId) {
@@ -587,7 +591,7 @@ killConsumer?.onMessage(async (topic, raw) => {
 
     if (issuedByRole !== "admin" && targetUserId && targetUserId !== issuedBy) {
       logger.warn(
-        `Kill rejected, trader ${issuedBy} attempted to kill orders for user ${targetUserId}`
+        `Kill rejected, trader ${issuedBy} attempted to kill orders for user ${targetUserId}`,
       );
       return;
     }
@@ -620,13 +624,13 @@ killConsumer?.onMessage(async (topic, raw) => {
       logger.info(
         `Kill command from ${issuedBy}: no matching active orders (scope=${scope} scopeValue=${
           scopeValue ?? "n/a"
-        })`
+        })`,
       );
       return;
     }
 
     logger.info(
-      `Kill command from ${issuedBy} (role=${issuedByRole}): cancelling ${toCancel.length} orders`
+      `Kill command from ${issuedBy} (role=${issuedByRole}): cancelling ${toCancel.length} orders`,
     );
 
     for (const order of toCancel) {
@@ -680,7 +684,7 @@ killConsumer?.onMessage(async (topic, raw) => {
       logger.info(
         `Resume command from ${issuedBy} (role=${issuedByRole}): scope=${scope} scopeValue=${
           scopeValue ?? "n/a"
-        }`
+        }`,
       );
       await producer
         ?.send("orders.resumed", {
@@ -717,10 +721,11 @@ killConsumer?.onMessage(async (topic, raw) => {
 });
 
 logger.info(`Listening for orders.new on message bus`);
-// Known limitation (#1402): daily notional is in-process only. It resets on restart
-// and is not shared across OMS replicas. For production, persist to Redis or rebuild
-// from the message log on startup.
-logger.warn("daily-notional ledger is in-process only — resets on restart (see issue #1402)");
+if (!process.env.OMS_DATABASE_URL) {
+  logger.warn(
+    "OMS_DATABASE_URL not set — daily notional ledger is in-process only (resets on restart, not shared across replicas)",
+  );
+}
 
 interface JournalOrder {
   id: string;
@@ -741,7 +746,7 @@ async function expireOrphanedOrders() {
     const orders = (await res.json()) as JournalOrder[];
     const now = Date.now();
     const expired = orders.filter(
-      (o) => (o.status === "pending" || o.status === "working") && o.expiresAt < now
+      (o) => (o.status === "pending" || o.status === "working") && o.expiresAt < now,
     );
     await Promise.all(
       expired.map((o) =>
@@ -753,8 +758,8 @@ async function expireOrphanedOrders() {
             ts: now,
             reason: "expired_on_oms_restart",
           })
-          .catch(() => {})
-      )
+          .catch(() => {}),
+      ),
     );
     for (const o of expired) {
       logger.info(`Expired orphaned order ${o.id}`);
