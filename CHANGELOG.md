@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.132.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.1...veta-trading-platform-v1.132.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **analytics:** remove dead bucketAttribution pass in computeDurationLadder ([#1416](https://github.com/milesburton/veta-trading-platform/issues/1416)) ([4c29673](https://github.com/milesburton/veta-trading-platform/commit/4c296731209661d63581d0fd9743cf546238323d)), closes [#1387](https://github.com/milesburton/veta-trading-platform/issues/1387)
+* **oms:** log startup warning for in-process daily notional limitation ([#1417](https://github.com/milesburton/veta-trading-platform/issues/1417)) ([c165bde](https://github.com/milesburton/veta-trading-platform/commit/c165bded610b9e3ccce17d325ed37f739c7061cc))
+* **oms:** read account ID from OMS_ACCOUNT_ID env var instead of hardcoding ([#1418](https://github.com/milesburton/veta-trading-platform/issues/1418)) ([898c9ee](https://github.com/milesburton/veta-trading-platform/commit/898c9eefc086d37ec5942d630e4d891501af0b94)), closes [#1404](https://github.com/milesburton/veta-trading-platform/issues/1404)
+* **rfq:** log startup warning for in-process RFQ store limitation ([#1419](https://github.com/milesburton/veta-trading-platform/issues/1419)) ([b54f6aa](https://github.com/milesburton/veta-trading-platform/commit/b54f6aa5e51f79ad02c6d4aeb9d1d7890094d13d))
+
 ## [1.132.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.0...veta-trading-platform-v1.132.1) (2026-12-13)
 
 
