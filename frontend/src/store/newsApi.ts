@@ -5,12 +5,21 @@ const NEWS_AGGREGATOR_BASE =
   (import.meta.env?.VITE_NEWS_AGGREGATOR_URL as string | undefined) ??
   "/api/gateway/api/news-aggregator";
 
+export interface SourceHealth {
+  lastSuccess: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  itemCount: number;
+}
+
 export interface NewsSource {
   id: string;
   label: string;
   rssTemplate?: string;
   enabled: boolean;
   symbolSpecific: boolean;
+  apiKeyConfigured: boolean;
+  health: SourceHealth;
 }
 
 interface CreateNewsSourcePayload {
@@ -18,6 +27,7 @@ interface CreateNewsSourcePayload {
   rssTemplate: string;
   symbolSpecific: boolean;
   enabled: boolean;
+  apiKey?: string;
 }
 
 interface UpdateNewsSourcePayload {
@@ -26,6 +36,13 @@ interface UpdateNewsSourcePayload {
   rssTemplate?: string;
   symbolSpecific?: boolean;
   enabled?: boolean;
+  apiKey?: string | null;
+}
+
+export interface TestSourceResult {
+  ok: boolean;
+  itemCount: number;
+  url: string;
 }
 
 export const newsApi = createApi({
@@ -72,6 +89,12 @@ export const newsApi = createApi({
       }),
       invalidatesTags: ["NewsSources"],
     }),
+    testNewsSource: builder.mutation<TestSourceResult, string>({
+      query: (id) => ({
+        url: `/sources/${encodeURIComponent(id)}/test`,
+        method: "POST",
+      }),
+    }),
   }),
 });
 
@@ -82,4 +105,5 @@ export const {
   useCreateNewsSourceMutation,
   useUpdateNewsSourceMutation,
   useDeleteNewsSourceMutation,
+  useTestNewsSourceMutation,
 } = newsApi;

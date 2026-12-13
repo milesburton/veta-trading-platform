@@ -23,6 +23,55 @@ interface NewsSource {
   rssTemplate: string;
   enabled: boolean;
   symbolSpecific: boolean;
+  /** API key stored server-side only; never sent to the UI */
+  apiKey?: string;
+}
+
+interface SourceHealth {
+  lastSuccess: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  itemCount: number;
+}
+
+const sourceHealth = new Map<string, SourceHealth>();
+
+function getHealth(id: string): SourceHealth {
+  let h = sourceHealth.get(id);
+  if (!h) {
+    h = { lastSuccess: null, lastError: null, lastErrorAt: null, itemCount: 0 };
+    sourceHealth.set(id, h);
+  }
+  return h;
+}
+
+function recordHealthSuccess(id: string): void {
+  const h = getHealth(id);
+  h.lastSuccess = Date.now();
+  h.lastError = null;
+  h.lastErrorAt = null;
+}
+
+function recordHealthError(id: string, err: string): void {
+  const h = getHealth(id);
+  h.lastError = err;
+  h.lastErrorAt = Date.now();
+}
+
+function incrementItemCount(id: string, n: number): void {
+  getHealth(id).itemCount += n;
+}
+
+function sourceToPublic(source: NewsSource) {
+  return {
+    id: source.id,
+    label: source.label,
+    rssTemplate: source.rssTemplate,
+    enabled: source.enabled,
+    symbolSpecific: source.symbolSpecific,
+    apiKeyConfigured: Boolean(source.apiKey),
+    health: getHealth(source.id),
+  };
 }
 
 const DEFAULT_SOURCES: NewsSource[] = [
@@ -124,19 +173,61 @@ interface RssItem {
   description?: string;
 }
 
-async function fetchRss(url: string): Promise<RssItem[]> {
+function extractTag(xml: string, tag: string): string | undefined {
+  const m = xml.match(
+    new RegExp(`<${tag}[^>]*>(?:<![CDATA[)?([\\s\\S]*?)(?:\\]\\]>)?</${tag}>`, "i")
+  );
+  if (!m) return undefined;
+  return m[1]
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .trim();
+}
+
+function parseRss(xml: string): RssItem[] {
+  const blocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  return blocks.map((block) => {
+    const linkTag = extractTag(block, "link");
+    const fbMatch = block.match(/<feedburner:origLink>([^<]+)<\/feedburner:origLink>/i);
+    return {
+      title: extractTag(block, "title"),
+      link: linkTag ?? fbMatch?.[1],
+      pubDate: extractTag(block, "pubDate") ?? extractTag(block, "dc:date"),
+      guid: extractTag(block, "guid"),
+      description: extractTag(block, "description"),
+    };
+  });
+}
+
+const VETA_USER_AGENT = "veta-news-aggregator/1.0 (+https://veta-trading-platform)";
+
+async function fetchRss(url: string, sourceId: string): Promise<RssItem[]> {
   try {
-    const res = await fetch(
-      `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`,
-      {
-        signal: AbortSignal.timeout(10_000),
-      }
-    );
-    if (!res.ok) return [];
-    const data = (await res.json()) as { status: string; items?: RssItem[] };
-    if (data.status !== "ok" || !Array.isArray(data.items)) return [];
-    return data.items;
-  } catch {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": VETA_USER_AGENT,
+        Accept: "application/rss+xml, application/xml, text/xml",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      recordHealthError(sourceId, `HTTP ${res.status}`);
+      return [];
+    }
+    const contentType = res.headers.get("content-type") ?? "";
+    let items: RssItem[];
+    if (contentType.includes("json")) {
+      const data = (await res.json()) as { status?: string; items?: RssItem[] };
+      items = data.status === "ok" && Array.isArray(data.items) ? data.items : [];
+    } else {
+      items = parseRss(await res.text());
+    }
+    if (items.length > 0) recordHealthSuccess(sourceId);
+    return items;
+  } catch (err) {
+    recordHealthError(sourceId, err instanceof Error ? err.message : String(err));
     return [];
   }
 }
@@ -221,18 +312,19 @@ async function ingestAll(
 
 async function pollSymbolSpecific(source: NewsSource, symbol: string): Promise<void> {
   const url = source.rssTemplate.replace("{symbol}", encodeURIComponent(symbol));
-  const items = await fetchRss(url);
+  const items = await fetchRss(url, source.id);
   const newCount = await ingestAll(
     source,
     items.map((raw) => [symbol, raw] as const)
   );
   if (newCount > 0) {
+    incrementItemCount(source.id, newCount);
     logger.info(`${source.label} → ${symbol}: +${newCount} items`);
   }
 }
 
 async function pollGeneral(source: NewsSource): Promise<void> {
-  const items = await fetchRss(source.rssTemplate);
+  const items = await fetchRss(source.rssTemplate, source.id);
   const symbols = new Set(knownSymbols);
   const pairs = items.flatMap((raw) =>
     extractTickers(`${raw.title ?? ""} ${raw.description ?? ""}`)
@@ -241,6 +333,7 @@ async function pollGeneral(source: NewsSource): Promise<void> {
   );
   const newCount = await ingestAll(source, pairs);
   if (newCount > 0) {
+    incrementItemCount(source.id, newCount);
     logger.info(`${source.label}: +${newCount} items`);
   }
 }
@@ -334,43 +427,40 @@ serveFetch({ port: PORT }, async (req) => {
   }
 
   if (req.method === "GET" && path === "/sources") {
-    return json(
-      SOURCES.map(({ id, label, enabled, symbolSpecific }) => ({
-        id,
-        label,
-        enabled,
-        symbolSpecific,
-      }))
-    );
+    return json(SOURCES.map(sourceToPublic));
   }
 
-  const sourceMatch = path.match(/^\/sources\/([^/]+)\/(enable|disable|toggle)$/);
+  const sourceMatch = path.match(/^\/sources\/([^/]+)\/(enable|disable|toggle|test)$/);
   if (req.method === "POST" && sourceMatch) {
     const [, id, action] = sourceMatch;
     const source = SOURCES.find((s) => s.id === id);
     if (!source) return json({ error: "source not found" }, 404);
+
+    if (action === "test") {
+      const testUrl = source.symbolSpecific
+        ? source.rssTemplate.replace("{symbol}", encodeURIComponent(knownSymbols[0] ?? "AAPL"))
+        : source.rssTemplate;
+      const items = await fetchRss(testUrl, source.id);
+      return json({ ok: items.length > 0, itemCount: items.length, url: testUrl });
+    }
+
     if (action === "enable") source.enabled = true;
     else if (action === "disable") source.enabled = false;
     else source.enabled = !source.enabled;
     saveSources();
     logger.info(`Source ${id} → enabled=${source.enabled}`);
-    return json({
-      id: source.id,
-      label: source.label,
-      enabled: source.enabled,
-      symbolSpecific: source.symbolSpecific,
-    });
+    return json(sourceToPublic(source));
   }
 
   // POST /sources, create a new source
   if (req.method === "POST" && path === "/sources") {
-    let body: Partial<NewsSource>;
+    let body: Partial<NewsSource & { apiKey?: string }>;
     try {
       body = (await req.json()) as Partial<NewsSource>;
     } catch {
       return json({ error: "invalid JSON" }, 400);
     }
-    const { label, rssTemplate, symbolSpecific = false, enabled = true } = body;
+    const { label, rssTemplate, symbolSpecific = false, enabled = true, apiKey } = body;
     if (!label || !rssTemplate) {
       return json({ error: "label and rssTemplate are required" }, 400);
     }
@@ -381,28 +471,23 @@ serveFetch({ port: PORT }, async (req) => {
     if (SOURCES.some((s) => s.id === id)) {
       return json({ error: "source with this id already exists" }, 409);
     }
-    const newSource: NewsSource = {
-      id,
-      label,
-      rssTemplate,
-      enabled,
-      symbolSpecific,
-    };
+    const newSource: NewsSource = { id, label, rssTemplate, enabled, symbolSpecific };
+    if (apiKey) newSource.apiKey = apiKey;
     SOURCES.push(newSource);
     saveSources();
     logger.info(`Source created: ${id}`);
-    return json(newSource, 201);
+    return json(sourceToPublic(newSource), 201);
   }
 
-  // PUT /sources/:id, update label, rssTemplate, symbolSpecific
+  // PUT /sources/:id, update label, rssTemplate, symbolSpecific, apiKey
   const putMatch = path.match(/^\/sources\/([^/]+)$/);
   if (req.method === "PUT" && putMatch) {
     const [, id] = putMatch;
     const source = SOURCES.find((s) => s.id === id);
     if (!source) return json({ error: "source not found" }, 404);
-    let body: Partial<NewsSource>;
+    let body: Partial<NewsSource & { apiKey?: string | null }>;
     try {
-      body = (await req.json()) as Partial<NewsSource>;
+      body = (await req.json()) as Partial<NewsSource & { apiKey?: string | null }>;
     } catch {
       return json({ error: "invalid JSON" }, 400);
     }
@@ -411,13 +496,15 @@ serveFetch({ port: PORT }, async (req) => {
     }
     if (body.label !== undefined) source.label = body.label;
     if (body.rssTemplate !== undefined) source.rssTemplate = body.rssTemplate;
-    if (body.symbolSpecific !== undefined) {
-      source.symbolSpecific = body.symbolSpecific;
-    }
+    if (body.symbolSpecific !== undefined) source.symbolSpecific = body.symbolSpecific;
     if (body.enabled !== undefined) source.enabled = body.enabled;
+    if ("apiKey" in body) {
+      if (body.apiKey) source.apiKey = body.apiKey;
+      else delete source.apiKey;
+    }
     saveSources();
     logger.info(`Source updated: ${id}`);
-    return json(source);
+    return json(sourceToPublic(source));
   }
 
   // DELETE /sources/:id, remove a source

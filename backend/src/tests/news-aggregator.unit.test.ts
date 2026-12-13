@@ -40,8 +40,8 @@ vi.mock("#veta/messaging", () => ({
 }));
 
 function feedFor(url: URL): unknown {
-  const rss = decodeURIComponent(url.searchParams.get("rss_url") ?? "");
-  if (rss.includes("yahoo") && rss.includes("s=AAPL")) {
+  const href = url.href;
+  if (href.includes("yahoo") && href.includes("s=AAPL")) {
     return {
       status: "ok",
       items: [
@@ -55,7 +55,7 @@ function feedFor(url: URL): unknown {
       ],
     };
   }
-  if (rss.includes("marketwatch")) {
+  if (href.includes("marketwatch")) {
     return {
       status: "ok",
       items: [
@@ -68,8 +68,10 @@ function feedFor(url: URL): unknown {
       ],
     };
   }
-  if (rss.includes("investing")) return { status: "error" };
-  return captured.feeds[rss];
+  if (href.includes("investing")) return { status: "error" };
+  // legacy rss2json proxy lookup
+  const rss = decodeURIComponent(url.searchParams.get("rss_url") ?? "");
+  return rss ? captured.feeds[rss] : captured.feeds[href];
 }
 
 async function call(method: string, path: string, body?: unknown) {
@@ -94,7 +96,11 @@ beforeAll(async () => {
           : new Response("{}", { status: 500 })
       );
     }
-    return Promise.resolve(new Response(JSON.stringify(feedFor(url) ?? { status: "error" })));
+    return Promise.resolve(
+      new Response(JSON.stringify(feedFor(url) ?? { status: "error" }), {
+        headers: { "Content-Type": "application/json" },
+      })
+    );
   });
   await import("../news/news-aggregator.ts");
   await vi.advanceTimersByTimeAsync(0);
@@ -165,7 +171,11 @@ test("[news] keeps polling when symbols cannot be refreshed", async () => {
 test("[news] lists sources and toggles them, persisting each change", async () => {
   const listed = await (await call("GET", "/sources")).json();
   assertEquals(listed.length, 3);
-  assertEquals(Object.keys(listed[0]).sort(), ["enabled", "id", "label", "symbolSpecific"]);
+  // sourceToPublic adds health and apiKeyConfigured; check the core fields are present
+  const listedKeys = Object.keys(listed[0]).sort();
+  for (const k of ["enabled", "id", "label", "symbolSpecific", "apiKeyConfigured", "health"]) {
+    assert(listedKeys.includes(k), `missing key: ${k}`);
+  }
 
   captured.writes.length = 0;
   const disabled = await (await call("POST", "/sources/marketwatch/disable")).json();
@@ -186,13 +196,13 @@ test("[news] creates sources with validation and rejects duplicates", async () =
     rssTemplate: "https://r.example.com/feed",
   });
   assertEquals(created.status, 201);
-  assertEquals(await created.json(), {
-    id: "reuters-wire",
-    label: "Reuters Wire",
-    rssTemplate: "https://r.example.com/feed",
-    enabled: true,
-    symbolSpecific: false,
-  });
+  const createdBody = await created.json();
+  assertEquals(createdBody.id, "reuters-wire");
+  assertEquals(createdBody.label, "Reuters Wire");
+  assertEquals(createdBody.rssTemplate, "https://r.example.com/feed");
+  assertEquals(createdBody.enabled, true);
+  assertEquals(createdBody.symbolSpecific, false);
+  assertEquals(createdBody.apiKeyConfigured, false);
   assertEquals(
     (
       await call("POST", "/sources", {
