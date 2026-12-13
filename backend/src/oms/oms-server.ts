@@ -717,6 +717,10 @@ killConsumer?.onMessage(async (topic, raw) => {
 });
 
 logger.info(`Listening for orders.new on message bus`);
+// Known limitation (#1402): daily notional is in-process only. It resets on restart
+// and is not shared across OMS replicas. For production, persist to Redis or rebuild
+// from the message log on startup.
+logger.warn("daily-notional ledger is in-process only — resets on restart (see issue #1402)");
 
 interface JournalOrder {
   id: string;
