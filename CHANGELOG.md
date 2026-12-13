@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.132.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.2...veta-trading-platform-v1.132.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **frontend:** enforce react/exhaustive-deps and fix stale closures ([#1422](https://github.com/milesburton/veta-trading-platform/issues/1422)) ([e7463f7](https://github.com/milesburton/veta-trading-platform/commit/e7463f708b2779df6a5e8a8c5df060411a253cff)), closes [#1406](https://github.com/milesburton/veta-trading-platform/issues/1406)
+
 ## [1.132.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.1...veta-trading-platform-v1.132.2) (2026-12-13)
 
 
