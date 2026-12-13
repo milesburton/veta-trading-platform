@@ -575,7 +575,7 @@ export function ObservabilityPanel() {
                   <th className="text-right px-3 py-2" title="Number of child execution slices">
                     Slices
                   </th>
-                  <th className="px-3 py-2" />
+                  <th className="px-3 py-2" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>

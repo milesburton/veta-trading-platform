@@ -304,7 +304,7 @@ export function ProductBuilderPanel() {
                   >
                     Weight %
                   </th>
-                  <th className="px-1 py-1.5 font-normal" />
+                  <th className="px-1 py-1.5 font-normal" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>

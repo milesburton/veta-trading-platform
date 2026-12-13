@@ -19,6 +19,10 @@ vi.mock("@veta/frontend/components/ExchangeBadge.tsx", () => ({
   useExchangeStatus: exchangeStatusMock,
 }));
 
+vi.mock("@veta/frontend/components/SignalIndicator.tsx", () => ({
+  SignalIndicator: () => null,
+}));
+
 const assets: AssetDef[] = [
   { symbol: "AAPL", initialPrice: 150, volatility: 0.02, sector: "Technology" },
   {

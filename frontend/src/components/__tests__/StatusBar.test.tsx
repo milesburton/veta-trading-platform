@@ -790,6 +790,7 @@ import { afterEach, beforeEach } from "vite-plus/test";
 vi.mock("../MarketHoursModeBadge.tsx", () => ({ MarketHoursModeBadge: () => null }));
 vi.mock("../MarketSessionBadge.tsx", () => ({ MarketSessionBadge: () => null }));
 vi.mock("../MarketHolidayBadge.tsx", () => ({ MarketHolidayBadge: () => null }));
+vi.mock("../UniverseBadge.tsx", () => ({ UniverseBadge: () => null }));
 
 const DEFAULT_SERVICE_RESULT = {
   data: undefined,

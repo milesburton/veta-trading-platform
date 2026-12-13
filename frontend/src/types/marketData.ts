@@ -18,3 +18,21 @@ export interface DataSource {
 export interface OverridesResponse {
   overrides: Record<string, string>;
 }
+
+export type RealSignalCategory =
+  | "earnings"
+  | "acquisition"
+  | "regulatory"
+  | "management"
+  | "disclosure";
+
+export interface RealSignal {
+  id: string;
+  category: RealSignalCategory;
+  symbol: string;
+  headline: string;
+  source: "finnhub" | "edgar";
+  filingUrl?: string;
+  filedAt: number;
+  ts: number;
+}

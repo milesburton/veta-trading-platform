@@ -288,6 +288,7 @@ function TradeRow({
               return (
                 <td
                   key={col.key}
+                  aria-hidden="true"
                   style={stickyStyle}
                   className={`px-3 py-1.5 text-muted ${stickyClass}`}
                 />

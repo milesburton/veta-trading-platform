@@ -475,7 +475,7 @@ export function AlgoMonitor() {
                     {col.label}
                   </ResizableHeader>
                 ))}
-                {isNeedsAction && <th className="px-3 py-2 w-24" />}
+                {isNeedsAction && <th className="px-3 py-2 w-24" aria-label="Actions" />}
               </tr>
             </thead>
             <tbody>

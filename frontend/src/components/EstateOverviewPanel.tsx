@@ -74,7 +74,11 @@ function ServiceRow({ health, category }: { health: ServiceHealth; category: str
   return (
     <tr className="border-b border-panel/50 hover:bg-surface/40">
       <td className="py-1 pl-3 pr-2 w-3">
-        <span className={`inline-block w-1.5 h-1.5 rounded-full ${dotClass}`} />
+        <span
+          role="img"
+          aria-label={displayState}
+          className={`inline-block w-1.5 h-1.5 rounded-full ${dotClass}`}
+        />
       </td>
       <td className={`py-1 pr-3 text-[10px] font-mono whitespace-nowrap ${nameClass}`}>
         {health.link ? (
@@ -105,7 +109,7 @@ function ServiceHealthTable() {
       <table className="w-full text-left border-collapse">
         <thead className="sticky top-0 bg-page z-10">
           <tr className="border-b border-panel">
-            <th className="py-1 pl-3 pr-2 w-3" />
+            <th className="py-1 pl-3 pr-2 w-3" aria-label="Status" />
             <th className="py-1 pr-3 text-[9px] font-semibold text-subtle uppercase tracking-wider">
               Service
             </th>

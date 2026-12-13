@@ -112,6 +112,7 @@ export const OrderChildSchema = z.object({
   side: OrderSideSchema,
   quantity: z.number().positive(),
   limitPrice: z.number().positive().optional(),
+  expiresAt: TimestampMsSchema.optional(),
   marketPrice: z.number().positive().optional(),
   ts: TimestampMsSchema,
   venue: z.string().optional(),
@@ -138,6 +139,7 @@ export type OrderChild = z.infer<typeof OrderChildSchema>;
 export const ChildDoneReasonSchema = z.enum([
   "filled",
   "ioc",
+  "expired",
   "parent-cancelled",
   "parent-inactive",
   "unknown-asset",

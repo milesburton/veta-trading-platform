@@ -52,6 +52,7 @@ export interface ServiceUrls {
   userService: string;
   analytics: string;
   marketData: string;
+  marketDataAdapters: string;
   llmAdvisory: string;
   newsAggregator: string;
   rfqService: string;

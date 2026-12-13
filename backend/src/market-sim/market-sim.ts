@@ -7,13 +7,19 @@ import { createProducer } from "#veta/messaging";
 import { recordGauge } from "#veta/telemetry";
 import { intradayVolumeFactor } from "#veta/time-scale";
 import { BOND_ASSET_MAP, BOND_ASSETS } from "./bond-assets.ts";
-import { COMMODITY_ASSET_MAP, COMMODITY_ASSETS } from "./commodity-assets.ts";
-import { FX_ASSET_MAP, FX_ASSETS } from "./fx-assets.ts";
+import {
+  COMMODITY_ASSET_MAP,
+  COMMODITY_ASSETS,
+  REAL_COMMODITY_ASSETS,
+  REAL_COMMODITY_ASSET_MAP,
+} from "./commodity-assets.ts";
+import { FX_ASSET_MAP, FX_ASSETS, REAL_FX_ASSETS, REAL_FX_ASSET_MAP } from "./fx-assets.ts";
 import { buildMarketCalendarPayload } from "./market-calendar.ts";
 import {
   ASSET_CLASSES,
   type AssetClass,
   buildMarketHoursPayload,
+  isAssetClassExtendedHours,
   isAssetClassOpen,
 } from "./market-hours-by-asset-class.ts";
 import {
@@ -37,7 +43,16 @@ import {
 } from "./price-engine.ts";
 import { nextBookRandom, nextRandom } from "./rng.ts";
 import { handleSeedRoute } from "./seed-route.ts";
-import { ASSET_MAP, SP500_ASSETS } from "./sp500-assets.ts";
+import {
+  ASSET_MAP,
+  REAL_EQUITY_ASSETS,
+  REAL_EQUITY_ASSET_MAP,
+  SP500_ASSETS,
+} from "./sp500-assets.ts";
+import {
+  createSyntheticInstrumentsSettingsStore,
+  syntheticInstrumentsUpdateSchema,
+} from "./synthetic-instruments-settings.ts";
 import {
   buildTickDiff,
   createSingleFlightPublisher,
@@ -116,13 +131,28 @@ const publishMarketTick = createSingleFlightPublisher<unknown>(
   (value) => producer?.send("market.ticks", value) ?? Promise.resolve()
 );
 
-const ALL_ASSETS = [...SP500_ASSETS, ...FX_ASSETS, ...COMMODITY_ASSETS, ...BOND_ASSETS];
-const ALL_ASSET_MAP = new Map([
-  ...ASSET_MAP,
-  ...FX_ASSET_MAP,
-  ...COMMODITY_ASSET_MAP,
-  ...BOND_ASSET_MAP,
-]);
+let syntheticInstrumentsEnabled = true;
+
+function buildAssetLists() {
+  const equities = syntheticInstrumentsEnabled ? SP500_ASSETS : REAL_EQUITY_ASSETS;
+  const fx = syntheticInstrumentsEnabled ? FX_ASSETS : REAL_FX_ASSETS;
+  const commodities = syntheticInstrumentsEnabled ? COMMODITY_ASSETS : REAL_COMMODITY_ASSETS;
+  return {
+    all: [...equities, ...fx, ...commodities, ...BOND_ASSETS],
+    map: new Map([
+      ...(syntheticInstrumentsEnabled ? ASSET_MAP : REAL_EQUITY_ASSET_MAP),
+      ...(syntheticInstrumentsEnabled ? FX_ASSET_MAP : REAL_FX_ASSET_MAP),
+      ...(syntheticInstrumentsEnabled ? COMMODITY_ASSET_MAP : REAL_COMMODITY_ASSET_MAP),
+      ...BOND_ASSET_MAP,
+    ]),
+  };
+}
+
+let { all: ALL_ASSETS, map: ALL_ASSET_MAP } = buildAssetLists();
+
+function refreshAssetLists() {
+  ({ all: ALL_ASSETS, map: ALL_ASSET_MAP } = buildAssetLists());
+}
 
 async function seedFromJournal(): Promise<void> {
   const symbols = ALL_ASSETS.map((a) => a.symbol);
@@ -177,6 +207,14 @@ marketHoursStore.load(allowOutOfHours).then((saved) => {
   if (!saved) return;
   allowOutOfHours = saved;
   logger.info("Loaded saved market hours mode", { allowOutOfHours: saved });
+});
+
+const syntheticInstrumentsStore = createSyntheticInstrumentsSettingsStore(marketSimPool);
+syntheticInstrumentsStore.load(true).then((saved) => {
+  if (saved === null) return;
+  syntheticInstrumentsEnabled = saved;
+  refreshAssetLists();
+  logger.info("Loaded saved synthetic instruments mode", { syntheticInstrumentsEnabled: saved });
 });
 
 function assetClassOf(symbol: string): AssetClass {
@@ -251,7 +289,8 @@ function buildBookForVenue(
  */
 function computeOrderBook(
   prices: Record<string, number>,
-  symbols: readonly string[]
+  symbols: readonly string[],
+  equityExtendedHours: boolean
 ): Record<string, OrderBookSnapshot> {
   const book: Record<string, OrderBookSnapshot> = {};
   const now = Date.now();
@@ -259,12 +298,13 @@ function computeOrderBook(
     const mid = prices[symbol];
     if (mid === undefined) continue;
     const asset = ALL_ASSET_MAP.get(symbol);
+    const extHours = equityExtendedHours && (asset?.assetClass === "equity" || !asset?.assetClass);
     book[symbol] = buildBookForVenue(
       mid,
       asset?.volatility ?? 0.02,
       asset?.dailyVolume ?? 1_000_000,
-      1.0,
-      1.0,
+      extHours ? 3.0 : 1.0,
+      extHours ? 0.25 : 1.0,
       now
     );
   }
@@ -273,7 +313,8 @@ function computeOrderBook(
 
 function computeVenueBooks(
   prices: Record<string, number>,
-  symbols: readonly string[]
+  symbols: readonly string[],
+  equityExtendedHours: boolean
 ): Record<SorVenueMIC, Record<string, OrderBookSnapshot>> {
   const result = {} as Record<SorVenueMIC, Record<string, OrderBookSnapshot>>;
   const now = Date.now();
@@ -283,12 +324,14 @@ function computeVenueBooks(
       const mid = prices[symbol];
       if (mid === undefined) continue;
       const asset = ALL_ASSET_MAP.get(symbol);
+      const extHours =
+        equityExtendedHours && (asset?.assetClass === "equity" || !asset?.assetClass);
       book[symbol] = buildBookForVenue(
         mid,
         asset?.volatility ?? 0.02,
         asset?.dailyVolume ?? 1_000_000,
-        venue.spreadMult,
-        venue.depthMult,
+        extHours ? venue.spreadMult * 3.0 : venue.spreadMult,
+        extHours ? venue.depthMult * 0.25 : venue.depthMult,
         now
       );
     }
@@ -332,12 +375,13 @@ function buildSnapshotMessage(feed: MarketFeed): string {
     marketMinute,
   };
   const allSymbols = Object.keys(marketData);
+  const equityExtendedHours = isAssetClassExtendedHours("equity");
   const snapshot =
     feed === "full"
       ? {
           ...base,
-          orderBook: computeOrderBook(marketData, allSymbols),
-          venueBooks: computeVenueBooks(marketData, allSymbols),
+          orderBook: computeOrderBook(marketData, allSymbols, equityExtendedHours),
+          venueBooks: computeVenueBooks(marketData, allSymbols, equityExtendedHours),
         }
       : base;
   return JSON.stringify({ event: "marketData", data: snapshot });
@@ -386,8 +430,9 @@ setInterval(() => {
   const volumes = computeTickVolumes(marketMinute);
   const now = Date.now();
   const freshBookSymbols = symbolsNeedingFreshBook(marketData, tickDiffState, now);
-  const orderBook = computeOrderBook(marketData, freshBookSymbols);
-  const venueBooks = computeVenueBooks(marketData, freshBookSymbols);
+  const equityExtendedHours = isAssetClassExtendedHours("equity");
+  const orderBook = computeOrderBook(marketData, freshBookSymbols, equityExtendedHours);
+  const venueBooks = computeVenueBooks(marketData, freshBookSymbols, equityExtendedHours);
   const sessionPhase = deriveSessionPhase(marketMinute);
 
   const { diff, nextState } = buildTickDiff(
@@ -505,6 +550,49 @@ serveFetch({ port: PORT }, async (req) => {
       { updatedBy: parsed.data.updatedBy }
     );
     return new Response(JSON.stringify(buildMarketHoursPayload(allowOutOfHours)), {
+      headers: jsonHeaders,
+    });
+  }
+
+  if (url.pathname === "/admin/synthetic-instruments" && req.method === "GET") {
+    return new Response(JSON.stringify({ enabled: syntheticInstrumentsEnabled }), {
+      headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+    });
+  }
+
+  if (url.pathname === "/admin/synthetic-instruments" && req.method === "PUT") {
+    const jsonHeaders = { "Content-Type": "application/json", ...CORS_HEADERS };
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
+    }
+    const parsed = syntheticInstrumentsUpdateSchema.safeParse(raw);
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "enabled must be a boolean" }), {
+        status: 400,
+        headers: jsonHeaders,
+      });
+    }
+    try {
+      await syntheticInstrumentsStore.save(parsed.data.enabled, parsed.data.updatedBy ?? "unknown");
+    } catch (err) {
+      logger.error("Failed to save synthetic instruments setting", { err: err as Error });
+      return new Response(
+        JSON.stringify({ error: "Unable to save synthetic instruments setting" }),
+        { status: 503, headers: jsonHeaders }
+      );
+    }
+    syntheticInstrumentsEnabled = parsed.data.enabled;
+    refreshAssetLists();
+    logger.info(`Synthetic instruments ${parsed.data.enabled ? "enabled" : "disabled"}`, {
+      updatedBy: parsed.data.updatedBy,
+    });
+    return new Response(JSON.stringify({ enabled: syntheticInstrumentsEnabled }), {
       headers: jsonHeaders,
     });
   }

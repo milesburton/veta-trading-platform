@@ -11,14 +11,15 @@ test("[synthetic-trader-desk-calendar] equity desk is closed on a weekend", () =
 });
 
 test("[synthetic-trader-desk-calendar] fx desk is NOT gated by the US equity calendar (regression)", () => {
-  // Wed 12:00 UTC is outside US equity regular session (08:00 ET) but
-  // squarely inside FX's continuous Sun22:00-Fri22:00 UTC week.
-  const midweek = new Date("2026-07-29T12:00:00Z");
+  // 2026-07-29T07:00:00Z = 03:00 ET, before the 04:00 pre-market window → equity closed;
+  // FX is squarely inside its Sun22:00-Fri22:00 UTC continuous week.
+  const beforeEquityPreMarket = new Date("2026-07-29T07:00:00Z");
   assertEquals(
-    isDeskOpen("equity", midweek),
+    isDeskOpen("equity", beforeEquityPreMarket),
     false,
-    "equity desk should be closed at this instant, sanity-checking the test setup"
+    "equity desk should be closed before pre-market, sanity-checking the test setup"
   );
+  const midweek = new Date("2026-07-29T12:00:00Z");
   assert(isDeskOpen("fx", midweek), "fx desk should not be gated by the US equity calendar");
 });
 

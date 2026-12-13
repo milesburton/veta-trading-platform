@@ -88,9 +88,9 @@ export function MyPositionsPanel() {
               ))}
               <tr className="border-t border-divider bg-surface/40">
                 <td className="px-3 py-2 font-medium text-default">Total</td>
-                <td />
-                <td />
-                <td />
+                <td aria-hidden="true" />
+                <td aria-hidden="true" />
+                <td aria-hidden="true" />
                 <td
                   className={`px-3 py-2 text-right tabular-nums font-medium ${pnlColor(totalUnrealised)}`}
                 >

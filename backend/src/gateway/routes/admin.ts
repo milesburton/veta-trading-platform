@@ -1,4 +1,5 @@
 import { CORS_HEADERS } from "#veta/http";
+import { broadcastAll } from "../connections.ts";
 import { type AuthResult, type GatewayContext, isResponse } from "../context.ts";
 
 type OrderSpec = {
@@ -625,11 +626,52 @@ async function proxyMarketHours(
   }
 }
 
+async function handleSyntheticInstruments(req: Request, ctx: GatewayContext): Promise<Response> {
+  const auth = await ctx.requireAuth(req);
+  if (isResponse(auth)) return auth;
+  const rej = requireAdmin(auth);
+  if (rej) return rej;
+  const headers = { "Content-Type": "application/json", ...CORS_HEADERS };
+  try {
+    const init: RequestInit = { method: req.method, signal: AbortSignal.timeout(5_000) };
+    if (req.method === "PUT") {
+      const body = await req.json().catch(() => null);
+      if (body === null || typeof body !== "object" || Array.isArray(body)) {
+        return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+          status: 400,
+          headers,
+        });
+      }
+      init.headers = { "Content-Type": "application/json" };
+      init.body = JSON.stringify({ ...body, updatedBy: auth.user.id });
+    }
+    const upstream = await fetch(`${ctx.urls.marketSim}/admin/synthetic-instruments`, init);
+    if (req.method === "PUT" && upstream.ok) {
+      const data = (await upstream
+        .clone()
+        .json()
+        .catch(() => null)) as {
+        enabled: boolean;
+      } | null;
+      if (data) broadcastAll({ event: "syntheticInstrumentsUpdate", data });
+    }
+    return new Response(upstream.body, { status: upstream.status, headers });
+  } catch {
+    return new Response(JSON.stringify({ error: "Market simulator unavailable" }), {
+      status: 502,
+      headers,
+    });
+  }
+}
+
 export function handleAdminRoute(
   req: Request,
   path: string,
   ctx: GatewayContext
 ): Promise<Response | null> | null {
+  if (path === "/admin/synthetic-instruments" && (req.method === "GET" || req.method === "PUT")) {
+    return handleSyntheticInstruments(req, ctx);
+  }
   if (path === "/admin/market-hours" && (req.method === "GET" || req.method === "PUT")) {
     return handleMarketHours(req, ctx);
   }

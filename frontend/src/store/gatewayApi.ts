@@ -145,7 +145,7 @@ interface BugReportResponse {
 
 export const gatewayApi = createApi({
   reducerPath: "gatewayApi",
-  tagTypes: ["MarketHours"],
+  tagTypes: ["MarketHours", "SyntheticInstruments"],
   baseQuery: fetchBaseQuery({
     baseUrl: import.meta.env.VITE_GATEWAY_URL ?? "/api/gateway",
     credentials: "include",
@@ -171,6 +171,18 @@ export const gatewayApi = createApi({
         body,
       }),
       invalidatesTags: ["MarketHours"],
+    }),
+    getSyntheticInstruments: builder.query<{ enabled: boolean }, void>({
+      query: () => "/admin/synthetic-instruments",
+      providesTags: ["SyntheticInstruments"],
+    }),
+    updateSyntheticInstruments: builder.mutation<{ enabled: boolean }, { enabled: boolean }>({
+      query: (body) => ({
+        url: "/admin/synthetic-instruments",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["SyntheticInstruments"],
     }),
     runLoadTest: builder.mutation<LoadTestResult, LoadTestRequest>({
       query: (body) => ({
@@ -220,6 +232,8 @@ export const gatewayApi = createApi({
 });
 
 export const {
+  useGetSyntheticInstrumentsQuery,
+  useUpdateSyntheticInstrumentsMutation,
   useGetMarketHoursQuery,
   useGetMarketCalendarQuery,
   useGetMarketHoursModeQuery,

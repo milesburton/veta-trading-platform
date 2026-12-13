@@ -3,7 +3,7 @@ import { serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
 import { DailyBudget } from "./daily-budget.ts";
 import { DecisionEngine } from "./decision-engine.ts";
-import { isDeskOpen } from "./desk-calendar.ts";
+import { isDeskExtendedHours, isDeskOpen } from "./desk-calendar.ts";
 import { GatewaySocket } from "./gateway-socket.ts";
 import { nextDelayMs } from "./pacing.ts";
 import { interpretOrderEvent, PricesSchema } from "./payloads.ts";
@@ -162,6 +162,15 @@ function startTrading(): void {
     if (!isDeskOpen(order.desk, new Date())) {
       logger.info("synthetic-trader: tick skipped, outside market hours", { desk: order.desk });
       return;
+    }
+    if (isDeskExtendedHours(order.desk, new Date())) {
+      if (Math.random() > 0.1) {
+        logger.info("synthetic-trader: tick skipped, reduced activity in extended hours", {
+          desk: order.desk,
+        });
+        return;
+      }
+      order.strategy = "LIMIT";
     }
     if (DRY_RUN) {
       logger.info("synthetic-trader: dry-run, would submit order", { order });

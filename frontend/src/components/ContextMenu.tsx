@@ -47,25 +47,69 @@ export function ContextMenu({ items, x, y, onClose }: ContextMenuProps) {
         onClose();
       }
     }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
     }
     document.addEventListener("mousedown", handleDown);
-    document.addEventListener("keydown", handleKey);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("mousedown", handleDown);
-      document.removeEventListener("keydown", handleKey);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);
+
+  function focusableItems(): HTMLButtonElement[] {
+    return Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>(
+        'button[role="menuitem"]:not(:disabled)'
+      ) ?? []
+    );
+  }
+
+  function handleMenuKeyDown(e: React.KeyboardEvent) {
+    const btns = focusableItems();
+    const idx = btns.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      btns[(idx + 1) % btns.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      btns[(idx - 1 + btns.length) % btns.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      btns[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      btns[btns.length - 1]?.focus();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      onClose();
+    }
+  }
+
+  // Move focus into the first menu item when the menu opens.
+  useEffect(() => {
+    menuRef.current
+      ?.querySelector<HTMLButtonElement>('button[role="menuitem"]:not(:disabled)')
+      ?.focus();
+  }, []);
 
   return createPortal(
     <div
       ref={menuRef}
       role="menu"
       aria-label="Context menu"
+      tabIndex={-1}
       style={{ top, left }}
       className="fixed z-[9999] min-w-[180px] max-w-[240px] bg-surface border border-divider rounded shadow-2xl py-1 text-xs select-none"
       onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={handleMenuKeyDown}
     >
       {items.map((entry, i) => {
         if (isSeparator(entry)) {
@@ -118,7 +162,11 @@ export function ContextMenu({ items, x, y, onClose }: ContextMenuProps) {
 
 /** Hook for managing context menu state with signals */
 export function useContextMenu() {
-  const menu = useSignal<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null);
+  const menu = useSignal<{
+    x: number;
+    y: number;
+    items: ContextMenuEntry[];
+  } | null>(null);
 
   return {
     menu,

@@ -24,6 +24,9 @@
     "GET /admin/market-hours": [
       "admin"
     ],
+    "GET /admin/synthetic-instruments": [
+      "admin"
+    ],
     "GET /advisory/admin/state": [
       "admin"
     ],
@@ -83,6 +86,7 @@
     ],
     "GET /market-calendar": "all",
     "GET /market-data/overrides": "all",
+    "GET /market-data/signals": "all",
     "GET /market-data/sources": "all",
     "GET /market-hours": "all",
     "GET /me": "all",
@@ -161,6 +165,9 @@
       "sales",
       "trader"
     ],
+    "POST /market-data/signals/refresh": [
+      "admin"
+    ],
     "POST /market-data/sources/x/toggle": [
       "admin"
     ],
@@ -186,6 +193,9 @@
     "POST /telemetry/frontend": "all",
     "POST /ticket-attachments/presign": "all",
     "PUT /admin/market-hours": [
+      "admin"
+    ],
+    "PUT /admin/synthetic-instruments": [
       "admin"
     ],
     "PUT /advisory/admin/state": [

@@ -39,6 +39,8 @@ vi.mock("../../store/gatewayApi.ts", () => ({
     error: null,
   }),
   useUpdateMarketHoursMutation: () => [updateMarketHours, { isLoading: false, error: null }],
+  useGetSyntheticInstrumentsQuery: () => ({ data: { enabled: true }, isLoading: false }),
+  useUpdateSyntheticInstrumentsMutation: () => [vi.fn(), { isLoading: false, error: null }],
 }));
 
 vi.mock("../../store/userApi.ts", () => ({

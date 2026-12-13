@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.130.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.129.0...veta-trading-platform-v1.130.0) (2026-12-12)
+
+
+### Features
+
+* **ui:** real-world signals panel and per-symbol indicator ([#1301](https://github.com/milesburton/veta-trading-platform/issues/1301)) ([#1381](https://github.com/milesburton/veta-trading-platform/issues/1381)) ([0405c0d](https://github.com/milesburton/veta-trading-platform/commit/0405c0d0686cff4e34ab4aeeea2f992e1b30dc12))
+
+## [1.129.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.128.0...veta-trading-platform-v1.129.0) (2026-12-12)
+
+
+### Features
+
+* **signals:** add real-world signal ingestion via EDGAR + Finnhub ([#1300](https://github.com/milesburton/veta-trading-platform/issues/1300)) ([#1379](https://github.com/milesburton/veta-trading-platform/issues/1379)) ([0a13d4a](https://github.com/milesburton/veta-trading-platform/commit/0a13d4a6209323a4a06c045d73285adeba55cf86))
+
+## [1.128.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.127.0...veta-trading-platform-v1.128.0) (2026-12-12)
+
+
+### Features
+
+* **trading:** extended hours order entry ([#1297](https://github.com/milesburton/veta-trading-platform/issues/1297)) ([#1377](https://github.com/milesburton/veta-trading-platform/issues/1377)) ([51eba4c](https://github.com/milesburton/veta-trading-platform/commit/51eba4c9abeb37498032b4d91770024fb0dbe71f))
+
+## [1.127.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.2...veta-trading-platform-v1.127.0) (2026-12-12)
+
+
+### Features
+
+* **admin:** synthetic instrument toggle + universe badge ([#1299](https://github.com/milesburton/veta-trading-platform/issues/1299)) ([#1375](https://github.com/milesburton/veta-trading-platform/issues/1375)) ([e6d832c](https://github.com/milesburton/veta-trading-platform/commit/e6d832cb97a449efc23dc06c28b6fae249108de1))
+
+## [1.126.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.1...veta-trading-platform-v1.126.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **a11y:** address WCAG issues from [#1309](https://github.com/milesburton/veta-trading-platform/issues/1309) — status dots, empty headers, keyboard nav ([#1373](https://github.com/milesburton/veta-trading-platform/issues/1373)) ([b19a2b7](https://github.com/milesburton/veta-trading-platform/commit/b19a2b7f7412da771338635fd8341e4e66b6469f))
+
+## [1.126.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.126.0...veta-trading-platform-v1.126.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** resolve 5 Dependabot security alerts ([#1371](https://github.com/milesburton/veta-trading-platform/issues/1371)) ([c6e3b5f](https://github.com/milesburton/veta-trading-platform/commit/c6e3b5f3750bea7a2d2f062e7c1ffc9240da4744))
+
 ## [1.126.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.125.2...veta-trading-platform-v1.126.0) (2026-12-12)
 
 

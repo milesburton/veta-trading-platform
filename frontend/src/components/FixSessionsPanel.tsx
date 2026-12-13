@@ -53,8 +53,10 @@ function SessionsSection() {
                     {s.counterparty ?? <span className="text-subtle">(pending logon)</span>}
                   </td>
                   <td className="px-3 py-1">
+                    {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- decorative dot; adjacent text provides the accessible label */}
                     <span className="flex items-center gap-1.5">
                       <span
+                        aria-hidden="true"
                         className={`inline-block w-1.5 h-1.5 rounded-full ${
                           active ? "bg-green-500" : "bg-amber-500"
                         }`}

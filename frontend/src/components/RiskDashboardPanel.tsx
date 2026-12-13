@@ -181,7 +181,7 @@ function UserPositionRow({
       )}
       {positions.map((p) => (
         <tr key={`${userId}-${p.symbol}`} className="border-t border-panel/20">
-          <td className="px-3 py-1 pl-8 text-muted text-[10px]" />
+          <td aria-hidden="true" className="px-3 py-1 pl-8 text-muted text-[10px]" />
           <td className="px-3 py-1 text-label">
             {p.symbol}
             <span
@@ -194,7 +194,7 @@ function UserPositionRow({
           <td className="px-3 py-1 text-right tabular-nums text-muted text-[10px]">
             {p.avgPrice.toFixed(2)} → {p.markPrice.toFixed(2)}
           </td>
-          <td />
+          <td aria-hidden="true" />
           <td
             className={`px-3 py-1 text-right tabular-nums text-[10px] ${pnlColor(p.unrealisedPnl)}`}
           >
@@ -402,7 +402,7 @@ export function RiskDashboardPanel() {
           <table className="w-full">
             <thead className="sticky top-0 bg-surface/95 backdrop-blur">
               <tr className="text-muted text-left text-[10px] uppercase tracking-wider">
-                <th className="px-3 py-1.5" />
+                <th className="px-3 py-1.5" aria-label="User" />
                 <th className="px-3 py-1.5" title="Instrument symbol">
                   Symbol
                 </th>

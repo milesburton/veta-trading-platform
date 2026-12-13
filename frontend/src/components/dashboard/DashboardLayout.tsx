@@ -305,6 +305,7 @@ function PanelDialog({
   }, [onClose]);
 
   return createPortal(
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role="dialog" is interactive; oxlint false positive
     <div
       role="dialog"
       aria-modal="true"

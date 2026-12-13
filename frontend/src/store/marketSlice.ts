@@ -87,7 +87,9 @@ export type MarketPhase =
   | "CONTINUOUS"
   | "CLOSING_AUCTION"
   | "HALTED"
-  | "CLOSED";
+  | "CLOSED"
+  | "PRE_MARKET"
+  | "AFTER_HOURS";
 
 export interface MarketState {
   assets: AssetDef[];

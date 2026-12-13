@@ -27,8 +27,11 @@ test("[market-hours-by-asset-class] equity is closed on a weekend", () => {
 });
 
 test("[market-hours-by-asset-class] fx is NOT gated by the US equity calendar (regression)", () => {
+  // 2026-07-29T07:00:00Z = 03:00 ET, before the 04:00 pre-market window → equity closed
+  const beforeEquityPreMarket = new Date("2026-07-29T07:00:00Z");
+  assertEquals(isAssetClassOpen("equity", beforeEquityPreMarket), false);
+  // FX is open at any midweek time
   const midweek = new Date("2026-07-29T12:00:00Z");
-  assertEquals(isAssetClassOpen("equity", midweek), false);
   assert(isAssetClassOpen("fx", midweek), "fx should not be gated by the US equity calendar");
 });
 
@@ -52,8 +55,9 @@ test("[market-hours-by-asset-class] buildMarketHoursPayload covers every asset c
 });
 
 test("[market-hours-by-asset-class] buildMarketHoursPayload reflects real session state per class", () => {
-  const midweek = new Date("2026-07-29T12:00:00Z");
-  const payload = buildMarketHoursPayload(allowNone(), midweek);
+  // 03:00 ET on a weekday: before equity pre-market, clearly closed; FX is open
+  const beforeEquityPreMarket = new Date("2026-07-29T07:00:00Z");
+  const payload = buildMarketHoursPayload(allowNone(), beforeEquityPreMarket);
   assertEquals(payload.assetClasses.equity.isOpen, false);
   assertEquals(payload.assetClasses.fx.isOpen, true);
 });

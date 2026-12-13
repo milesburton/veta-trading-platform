@@ -418,6 +418,7 @@ export function WorkspaceSidebar({
 
   return (
     <>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- nav is a landmark; onMouseEnter/Leave only control visual expansion, no keyboard equivalent needed */}
       <nav
         data-testid="workspace-sidebar"
         aria-label="Workspace navigation"

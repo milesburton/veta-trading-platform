@@ -337,6 +337,7 @@ export function ScenarioMatrixPanel() {
               {(result.value.impliedVol * 100).toFixed(1)}% · Base $
               {result.value.baselinePrice.toFixed(4)} · Hover for all metrics
             </div>
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- onMouseLeave only clears hover state; no keyboard interaction required */}
             <table
               className="border-collapse text-[10px] w-full"
               data-testid="scenario-table"

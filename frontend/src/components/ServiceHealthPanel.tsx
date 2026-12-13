@@ -44,8 +44,12 @@ function RowDisplay({ health, index, now }: RowDisplayProps) {
         {health.optional && <span className="ml-1 text-muted text-[10px]">(opt)</span>}
       </td>
       <td className="px-3 py-1 text-xs font-mono">
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- decorative dot; adjacent text span provides the accessible label */}
         <span className="flex items-center gap-1.5">
-          <span className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${style.dot}`} />
+          <span
+            aria-hidden="true"
+            className={`inline-block w-2 h-2 rounded-full flex-shrink-0 ${style.dot}`}
+          />
           <span className={style.text}>{style.label}</span>
         </span>
       </td>

@@ -119,6 +119,8 @@ export function checkFatFingerPrice(state: RiskState, req: CheckRequest): CheckH
   return null;
 }
 
+const EXTENDED_PHASES = new Set(["PRE_MARKET", "AFTER_HOURS"]);
+
 export function checkMarketHours(state: RiskState, req: CheckRequest): CheckHit {
   if (state.config.marketHoursEnforced === false) return null;
 
@@ -140,6 +142,23 @@ export function checkMarketHours(state: RiskState, req: CheckRequest): CheckHit 
       message: `${calendar.exchangeMic} is closed (${reason}) for ${req.symbol}, market hours are ${calendar.timezone} ${String(calendar.openHour).padStart(2, "0")}:${String(calendar.openMinute).padStart(2, "0")}`,
     };
   }
+
+  if (EXTENDED_PHASES.has(session.phase)) {
+    const assetClass = meta?.assetClass ?? "equity";
+    if (assetClass !== "equity") {
+      return {
+        code: "EXTENDED_HOURS_EQUITY_ONLY",
+        message: `Extended-hours order entry is available for equities only; ${req.symbol} is ${assetClass}`,
+      };
+    }
+    if (req.strategy && req.strategy !== "LIMIT") {
+      return {
+        code: "EXTENDED_HOURS_LIMIT_ONLY",
+        message: `Only LIMIT orders are permitted during ${session.phaseLabel}; received strategy ${req.strategy}`,
+      };
+    }
+  }
+
   return null;
 }
 
