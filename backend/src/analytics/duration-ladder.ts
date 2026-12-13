@@ -112,43 +112,8 @@ export function computeDurationLadder(positions: BondPosition[]): DurationLadder
     // Total DV01 scaled by quantity (signed)
     const totalDv01 = priceResult.dv01 * quantity;
 
-    // Build cash flow schedule for attribution
     const couponPerPeriod = (couponRate * faceValue) / periodsPerYear;
 
-    // DV01 attribution per bucket for this position
-    const bucketAttribution = new Map<string, number>(
-      KEY_RATE_BUCKETS.map((b) => [b.tenorLabel, 0])
-    );
-
-    for (let i = 1; i <= totalPeriods; i++) {
-      const t = i / periodsPerYear;
-      const cf = i === totalPeriods ? couponPerPeriod + faceValue : couponPerPeriod;
-      const pv = cf * Math.exp(-yieldAnnual * t);
-
-      // DV01 contribution of this cash flow = pv × t × 0.0001 (from modified duration formula)
-      // Then distribute across key-rate buckets proportionally to pv attribution
-      const cfDv01 = pv * t * 0.0001 * quantity;
-
-      // Attribution weights sum to 1 for this cash flow
-      const pvAttrib = attributeToBuckets(t, pv * Math.abs(quantity));
-      for (const [label, pvAmt] of pvAttrib) {
-        // Scale dv01 by the fraction of pv attributed to this bucket
-        const fraction =
-          priceResult.price * Math.abs(quantity) > 0
-            ? pvAmt / (priceResult.price * Math.abs(quantity))
-            : 0;
-        const bucketDv01 =
-          (cfDv01 * fraction * priceResult.price * Math.abs(quantity)) / (pv > 0 ? pv : 1);
-        bucketAttribution.set(
-          label,
-          (bucketAttribution.get(label) ?? 0) +
-            bucketDv01 * (pv > 0 ? pv / (priceResult.price * Math.abs(quantity)) : 0)
-        );
-      }
-    }
-
-    // Simpler, more accurate approach: attribute total DV01 by proportion of each bucket's
-    // accumulated PV-weighted duration contribution
     const bucketDv01Direct = new Map<string, number>(
       KEY_RATE_BUCKETS.map((b) => [b.tenorLabel, 0])
     );
@@ -157,12 +122,7 @@ export function computeDurationLadder(positions: BondPosition[]): DurationLadder
       const t = i / periodsPerYear;
       const cf = i === totalPeriods ? couponPerPeriod + faceValue : couponPerPeriod;
       const pv = cf * Math.exp(-yieldAnnual * t);
-      // This cash flow contributes t × pv to duration numerator
-      // Its DV01 contribution = t × pv × 0.0001 × quantity
       const cfDv01Contribution = t * pv * 0.0001 * quantity;
-
-      // Distribute this DV01 contribution to buckets proportional to pv attribution
-      // (using equal pv for weight since cfDv01 = t × pv × 0.0001, and t is the duration weight)
       const pvAttrib = attributeToBuckets(t, cfDv01Contribution);
       for (const [label, dv01Amt] of pvAttrib) {
         bucketDv01Direct.set(label, (bucketDv01Direct.get(label) ?? 0) + dv01Amt);
