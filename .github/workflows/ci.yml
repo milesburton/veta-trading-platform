@@ -182,10 +182,23 @@ jobs:
           git add docs/badges/backend-tests.json
           if ! git diff --staged --quiet; then
             git -c core.hooksPath=/dev/null commit -m "chore(ci): update backend test badge [skip ci]"
-            git stash --include-untracked --quiet || true
-            git pull --rebase origin main || { git rebase --abort 2>/dev/null; git stash pop --quiet 2>/dev/null || true; exit 0; }
-            git stash pop --quiet 2>/dev/null || true
-            git push || true
+            for i in 1 2 3; do
+              git stash --include-untracked --quiet || true
+              if git pull --rebase origin main; then
+                git stash pop --quiet 2>/dev/null || true
+                if git push; then
+                  echo "Pushed backend test badge on attempt $i"
+                  exit 0
+                fi
+              else
+                git rebase --abort 2>/dev/null || true
+                git stash pop --quiet 2>/dev/null || true
+              fi
+              echo "Backend test badge push attempt $i failed, retrying..."
+              sleep 2
+            done
+            echo "⚠️ Failed to publish backend test badge after 3 attempts, treating as non-fatal"
+            exit 0
           fi
 
       - name: Upload backend coverage
@@ -414,6 +427,36 @@ jobs:
             fallow-backend-audit.sarif
             fallow-frontend-audit.sarif
           retention-days: 14
+
+  docker-lint:
+    name: Dockerfile digest check
+    runs-on: ubuntu-latest
+    needs: changes
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify all FROM lines are digest-pinned
+        run: |
+          # Every external base image must be pinned to a digest (sha256) to prevent
+          # silent image drift. Internal images built from this repo (ghcr.io/milesburton/*)
+          # use build-time ARG tags and are exempt.
+          undigested=$(grep -rE "^FROM " --include="Dockerfile*" . \
+            | grep -v "node_modules" \
+            | grep -v "@sha256:" \
+            | grep -v "ghcr\.io/milesburton/" \
+            | grep -v "^FROM scratch" || true)
+          if [ -n "$undigested" ]; then
+            echo "❌ The following FROM lines are not digest-pinned:"
+            echo "$undigested"
+            echo ""
+            echo "Pin each image with its sha256 digest, e.g.:"
+            echo "  FROM node:24-slim@sha256:<digest>"
+            echo "Fetch current digest: docker pull <image> && docker inspect <image> --format='{{index .RepoDigests 0}}'"
+            exit 1
+          fi
+          echo "✅ All external FROM lines are digest-pinned"
 
   prometheus-rules:
     name: Prometheus alert rules
@@ -732,10 +775,23 @@ jobs:
           git add docs/badges/integration-tests.json docs/badges/smoke-tests.json
           if ! git diff --staged --quiet; then
             git -c core.hooksPath=/dev/null commit -m "chore(ci): update integration and smoke test badges [skip ci]"
-            git stash --include-untracked --quiet || true
-            git pull --rebase origin main || { git rebase --abort 2>/dev/null; git stash pop --quiet 2>/dev/null || true; exit 0; }
-            git stash pop --quiet 2>/dev/null || true
-            git push || true
+            for i in 1 2 3; do
+              git stash --include-untracked --quiet || true
+              if git pull --rebase origin main; then
+                git stash pop --quiet 2>/dev/null || true
+                if git push; then
+                  echo "Pushed integration/smoke test badges on attempt $i"
+                  exit 0
+                fi
+              else
+                git rebase --abort 2>/dev/null || true
+                git stash pop --quiet 2>/dev/null || true
+              fi
+              echo "Integration test badge push attempt $i failed, retrying..."
+              sleep 2
+            done
+            echo "⚠️ Failed to publish integration test badges after 3 attempts, treating as non-fatal"
+            exit 0
           fi
 
   playwright-ui:
@@ -853,10 +909,23 @@ jobs:
           git add docs/badges/e2e-tests.json
           if ! git diff --staged --quiet; then
             git -c core.hooksPath=/dev/null commit -m "chore(ci): update e2e test badge [skip ci]"
-            git stash --include-untracked --quiet || true
-            git pull --rebase origin main || { git rebase --abort 2>/dev/null; git stash pop --quiet 2>/dev/null || true; exit 0; }
-            git stash pop --quiet 2>/dev/null || true
-            git push || true
+            for i in 1 2 3; do
+              git stash --include-untracked --quiet || true
+              if git pull --rebase origin main; then
+                git stash pop --quiet 2>/dev/null || true
+                if git push; then
+                  echo "Pushed e2e test badge on attempt $i"
+                  exit 0
+                fi
+              else
+                git rebase --abort 2>/dev/null || true
+                git stash pop --quiet 2>/dev/null || true
+              fi
+              echo "E2E test badge push attempt $i failed, retrying..."
+              sleep 2
+            done
+            echo "⚠️ Failed to publish e2e test badge after 3 attempts, treating as non-fatal"
+            exit 0
           fi
 
   screenshots:
