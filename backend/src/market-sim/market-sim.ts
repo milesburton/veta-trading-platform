@@ -470,7 +470,7 @@ setInterval(() => {
       return feed !== undefined && !processedFeeds.has(feed);
     });
     laggingClients = new Set([...carriedLagging, ...results.flatMap((r) => [...r.result.lagging])]);
-    results.flatMap((r) => r.result.failed).forEach((socket) => clients.delete(socket));
+    for (const socket of results.flatMap((r) => r.result.failed)) clients.delete(socket);
     // docs: /platform/market-simulator/
     // #region docs:venuebooks-sniper-only
     const { venueBooks: _venueBooks, ...kafkaDiff } = diff;

@@ -122,7 +122,7 @@ export function createProducer(
   }
 
   function wakeConnectionWaiters() {
-    connectionWaiters.splice(0).forEach((wake) => wake());
+    for (const wake of connectionWaiters.splice(0)) wake();
   }
 
   function setSaturated(next: boolean) {
@@ -255,10 +255,10 @@ export function createProducer(
     },
     async disconnect(): Promise<void> {
       stopped = true;
-      slotWaiters.splice(0).forEach((wake) => {
+      for (const wake of slotWaiters.splice(0)) {
         inFlight += 1;
         wake();
-      });
+      }
       wakeConnectionWaiters();
       await activeProducer?.disconnect();
     },
