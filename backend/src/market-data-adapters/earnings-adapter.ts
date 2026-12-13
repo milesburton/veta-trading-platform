@@ -57,7 +57,7 @@ function syntheticEarningsEvents(symbols: string[]): MarketAdapterEvent[] {
   const dayMs = 24 * 60 * 60 * 1000;
   const events: MarketAdapterEvent[] = [];
 
-  symbols.forEach((symbol, i) => {
+  for (const [i, symbol] of symbols.entries()) {
     const daysAhead = (i % 85) + 5;
     const daysBehind = 30 + (i % 30);
     const impact = IMPACT_ROTATION[i % IMPACT_ROTATION.length];
@@ -82,7 +82,7 @@ function syntheticEarningsEvents(symbols: string[]): MarketAdapterEvent[] {
       impact,
       ts: now - daysBehind * dayMs,
     });
-  });
+  }
 
   return events;
 }
