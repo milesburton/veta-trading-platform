@@ -27,7 +27,9 @@ import { newsSlice } from "./newsSlice.ts";
 import { observabilitySlice } from "./observabilitySlice.ts";
 import { ordersSlice } from "./ordersSlice.ts";
 import { parseTicketApi } from "./parseTicketApi.ts";
+import { productsApi } from "./productsApi.ts";
 import { replayApi } from "./replayApi.ts";
+import { rfqApi } from "./rfqApi.ts";
 import { riskApi } from "./riskApi.ts";
 import { scenariosApi } from "./scenariosApi.ts";
 import { servicesApi } from "./servicesApi.ts";
@@ -63,7 +65,9 @@ const combinedReducer = combineReducers({
   [gridApi.reducerPath]: gridApi.reducer,
   [newsApi.reducerPath]: newsApi.reducer,
   [parseTicketApi.reducerPath]: parseTicketApi.reducer,
+  [productsApi.reducerPath]: productsApi.reducer,
   [replayApi.reducerPath]: replayApi.reducer,
+  [rfqApi.reducerPath]: rfqApi.reducer,
   [riskApi.reducerPath]: riskApi.reducer,
   [scenariosApi.reducerPath]: scenariosApi.reducer,
   [userApi.reducerPath]: userApi.reducer,
@@ -93,7 +97,9 @@ export const store = configureStore({
       .concat(gridApi.middleware)
       .concat(newsApi.middleware)
       .concat(parseTicketApi.middleware)
+      .concat(productsApi.middleware)
       .concat(replayApi.middleware)
+      .concat(rfqApi.middleware)
       .concat(riskApi.middleware)
       .concat(scenariosApi.middleware)
       .concat(userApi.middleware)
