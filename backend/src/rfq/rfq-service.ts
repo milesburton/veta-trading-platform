@@ -21,6 +21,8 @@ import {
   type SellSideAction,
   type SellSideRfqState,
 } from "./sellside-transitions.ts";
+import { createInMemoryRfqStore, createPgRfqStore, type RfqStoreOps } from "./rfq-store.ts";
+import { rfqPool } from "#veta/db";
 
 interface SellSideRfq {
   rfqId: string;
@@ -49,7 +51,6 @@ interface SellSideRfq {
   ts: number;
 }
 
-const sellSideRfqStore = new Map<string, SellSideRfq>();
 let ssRfqSeq = 1;
 function nextSsRfqId(): string {
   return `SSRFQ${String(ssRfqSeq++).padStart(6, "0")}`;
@@ -202,7 +203,14 @@ interface RfqRecord {
   settlementDate: string;
 }
 
-const rfqStore = new Map<string, RfqRecord>();
+const usePg = Boolean(process.env.RFQ_DATABASE_URL ?? process.env.DATABASE_URL);
+const rfqStore: RfqStoreOps<RfqRecord> = usePg
+  ? createPgRfqStore<RfqRecord>(rfqPool, "rfq.rfq_records")
+  : createInMemoryRfqStore<RfqRecord>();
+const sellSideRfqStore: RfqStoreOps<SellSideRfq> = usePg
+  ? createPgRfqStore<SellSideRfq>(rfqPool, "rfq.sell_side_rfqs")
+  : createInMemoryRfqStore<SellSideRfq>();
+
 let rfqSeq = 1;
 const nextExecId = createExecIdGenerator("FI");
 
@@ -271,6 +279,7 @@ async function executeRfq(rfq: RfqRecord, quote: DealerQuote): Promise<void> {
   rfq.executedQuote = quote;
   rfq.execId = execId;
   rfq.executedAt = now;
+  await rfqStore.set(rfq.rfqId, rfq);
 
   logger.info(
     `Execute ${execId}: ${rfq.side} ${rfq.quantity} ${rfq.asset} @ yield=${quote.yield.toFixed(
@@ -373,6 +382,7 @@ async function executeRfq(rfq: RfqRecord, quote: DealerQuote): Promise<void> {
 async function expireRfq(rfq: RfqRecord): Promise<void> {
   const newState: RfqState = rfq.quotes.length > 0 ? "EXPIRED" : "NO_QUOTES";
   rfq.state = newState;
+  await rfqStore.set(rfq.rfqId, rfq);
   logger.info(`RFQ ${rfq.rfqId} ${newState} (${rfq.quotes.length} quotes received)`);
 
   await producer
@@ -423,7 +433,7 @@ async function processRfq(req: RfqRequest): Promise<void> {
     settlementDate: sd,
   };
 
-  rfqStore.set(rfqId, rfq);
+  await rfqStore.set(rfqId, rfq);
 
   logger.info(
     `New RFQ ${rfqId}: ${req.side} ${req.quantity} ${req.asset} @ yield=${req.bondSpec.yieldAtOrder.toFixed(
@@ -464,6 +474,7 @@ async function processRfq(req: RfqRequest): Promise<void> {
     rfq.quotes.push(quote);
     rfq.state = "QUOTED";
     rfq.bestQuote = selectBestQuote(rfq.quotes, rfq.side);
+    await rfqStore.set(rfq.rfqId, rfq);
 
     // Push live update to frontend on each incoming quote
     await producer
@@ -504,15 +515,17 @@ consumer?.onMessage((_topic, raw) => {
 });
 
 logger.info(`Listening for orders.fi.rfq on message bus (window=${QUOTE_WINDOW_MS}ms)`);
-// Known limitation (#1405): rfqStore and sellSideRfqStore are in-process only.
-// All live RFQs are lost on restart. For production, persist to Redis or Postgres.
-logger.warn("RFQ store is in-process only — all active RFQs lost on restart (see issue #1405)");
+if (!usePg) {
+  logger.warn("RFQ store is in-process only — all active RFQs lost on restart; set RFQ_DATABASE_URL to enable Postgres persistence");
+}
 
 setInterval(() => {
   const cutoff = Date.now() - RFQ_RETENTION_MS;
-  for (const [id, rfq] of rfqStore) {
-    if (rfq.createdAt < cutoff) rfqStore.delete(id);
-  }
+  rfqStore.values().then((all) => {
+    for (const rfq of all) {
+      if (rfq.createdAt < cutoff) rfqStore.delete(rfq.rfqId).catch(() => {});
+    }
+  }).catch(() => {});
 }, 60_000);
 
 async function publishSsRfqUpdate(rfq: SellSideRfq): Promise<void> {
@@ -536,14 +549,14 @@ serveFetch({ port: PORT }, async (req) => {
   // GET /rfq, list recent RFQs (most recent first, capped at 100)
   if (path === "/rfq" && req.method === "GET") {
     const userId = url.searchParams.get("userId");
-    let records = [...rfqStore.values()].sort((a, b) => b.createdAt - a.createdAt);
+    let records = (await rfqStore.values()).sort((a, b) => b.createdAt - a.createdAt);
     if (userId) records = records.filter((r) => r.userId === userId);
     return json({ rfqs: records.slice(0, 100), total: records.length });
   }
 
   // GET /rfq/stats, must be checked before /rfq/:id to avoid "stats" being treated as an id
   if (path === "/rfq/stats" && req.method === "GET") {
-    const all = [...rfqStore.values()];
+    const all = await rfqStore.values();
     const byState = all.reduce<Record<string, number>>((acc, r) => {
       acc[r.state] = (acc[r.state] ?? 0) + 1;
       return acc;
@@ -561,7 +574,7 @@ serveFetch({ port: PORT }, async (req) => {
   // GET /rfq/:id, fetch a single RFQ
   const matchGet = path.match(/^\/rfq\/([^/]+)$/);
   if (matchGet && matchGet[1] !== "sellside" && req.method === "GET") {
-    const rfq = rfqStore.get(matchGet[1]);
+    const rfq = await rfqStore.get(matchGet[1]);
     if (!rfq) return jsonError("Not found", 404);
     return json(rfq);
   }
@@ -569,7 +582,7 @@ serveFetch({ port: PORT }, async (req) => {
   // POST /rfq/:id/execute, manually select a specific dealer quote
   const matchExec = path.match(/^\/rfq\/([^/]+)\/execute$/);
   if (matchExec && req.method === "POST") {
-    const rfq = rfqStore.get(matchExec[1]);
+    const rfq = await rfqStore.get(matchExec[1]);
     if (!rfq) return jsonError("Not found", 404);
     if (rfq.state === "EXECUTED") return jsonError("Already executed", 409);
     if (rfq.state === "EXPIRED" || rfq.state === "NO_QUOTES") {
@@ -625,7 +638,7 @@ serveFetch({ port: PORT }, async (req) => {
       createdAt: now,
       ts: now,
     };
-    sellSideRfqStore.set(rfqId, rfq);
+    await sellSideRfqStore.set(rfqId, rfq);
     await publishSsRfqUpdate(rfq);
     logger.info(`New sell-side RFQ ${rfqId}: ${side} ${quantity} ${asset} from ${clientUserId}`);
     return json({ rfqId, state: rfq.state });
@@ -633,18 +646,19 @@ serveFetch({ port: PORT }, async (req) => {
 
   // GET /rfq/sellside/stats, must be before /rfq/sellside/:id
   if (path === "/rfq/sellside/stats" && req.method === "GET") {
-    const byState = [...sellSideRfqStore.values()].reduce<Record<string, number>>((acc, r) => {
+    const ssAll = await sellSideRfqStore.values();
+    const byState = ssAll.reduce<Record<string, number>>((acc, r) => {
       acc[r.state] = (acc[r.state] ?? 0) + 1;
       return acc;
     }, {});
-    return json({ total: sellSideRfqStore.size, byState });
+    return json({ total: ssAll.length, byState });
   }
 
   // GET /rfq/sellside, list sell-side RFQs
   if (path === "/rfq/sellside" && req.method === "GET") {
     const userId = url.searchParams.get("userId");
     const stateFilter = url.searchParams.get("state");
-    let records = [...sellSideRfqStore.values()].sort((a, b) => b.createdAt - a.createdAt);
+    let records = (await sellSideRfqStore.values()).sort((a, b) => b.createdAt - a.createdAt);
     if (userId) {
       records = records.filter((r) => r.clientUserId === userId || r.salesUserId === userId);
     }
@@ -655,7 +669,7 @@ serveFetch({ port: PORT }, async (req) => {
   // Action routes: /rfq/sellside/:id/(route|markup|confirm|reject)
   const ssActionMatch = path.match(/^\/rfq\/sellside\/([^/]+)\/(route|markup|confirm|reject)$/);
   if (ssActionMatch && req.method === "PUT") {
-    const rfq = sellSideRfqStore.get(ssActionMatch[1]);
+    const rfq = await sellSideRfqStore.get(ssActionMatch[1]);
     if (!rfq) return jsonError("Not found", 404);
     const action = ssActionMatch[2] as SellSideAction;
     let actionBody: Record<string, unknown> = {};
@@ -678,6 +692,7 @@ serveFetch({ port: PORT }, async (req) => {
       rfq.state = "SALES_MARKUP";
       rfq.salesRoutedAt = Date.now();
       rfq.ts = Date.now();
+      await sellSideRfqStore.set(rfq.rfqId, rfq);
       await publishSsRfqUpdate(rfq);
       return json(rfq);
     }
@@ -693,6 +708,7 @@ serveFetch({ port: PORT }, async (req) => {
       rfq.state = "CLIENT_CONFIRMATION";
       rfq.salesMarkupAppliedAt = Date.now();
       rfq.ts = Date.now();
+      await sellSideRfqStore.set(rfq.rfqId, rfq);
       await publishSsRfqUpdate(rfq);
       return json(rfq);
     }
@@ -706,6 +722,7 @@ serveFetch({ port: PORT }, async (req) => {
       rfq.state = "CONFIRMED";
       rfq.clientConfirmedAt = Date.now();
       rfq.ts = Date.now();
+      await sellSideRfqStore.set(rfq.rfqId, rfq);
       await publishSsRfqUpdate(rfq);
       await producer
         ?.send("orders.new", {
@@ -730,6 +747,7 @@ serveFetch({ port: PORT }, async (req) => {
       rfq.rejectionReason = actionBody.reason as string | undefined;
       rfq.state = "REJECTED";
       rfq.ts = Date.now();
+      await sellSideRfqStore.set(rfq.rfqId, rfq);
       await publishSsRfqUpdate(rfq);
       return json(rfq);
     }
@@ -738,7 +756,7 @@ serveFetch({ port: PORT }, async (req) => {
   // GET /rfq/sellside/:id, get one sell-side RFQ
   const ssIdMatch = path.match(/^\/rfq\/sellside\/([^/]+)$/);
   if (ssIdMatch && req.method === "GET") {
-    const rfq = sellSideRfqStore.get(ssIdMatch[1]);
+    const rfq = await sellSideRfqStore.get(ssIdMatch[1]);
     if (!rfq) return jsonError("Not found", 404);
     return json(rfq);
   }

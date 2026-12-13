@@ -1019,6 +1019,7 @@ services:
       RFQ_SERVICE_PORT: "5029"
       RFQ_QUOTE_WINDOW_MS: "3000"
       REDPANDA_BROKERS: redpanda:9092
+      RFQ_DATABASE_URL: ${RFQ_DATABASE_URL:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -sf -m 3 http://localhost:5029/health || exit 1"]
       interval: 15s
