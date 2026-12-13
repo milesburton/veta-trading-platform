@@ -1169,6 +1169,10 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
         proxyActor = auth;
         const ownPositionsMatch =
           svcName === "risk-engine" ? svcPath.match(/^\/positions\/([^/]+)$/) : null;
+        const isNewsSourceMutation =
+          svcName === "news-aggregator" &&
+          (svcPath === "/sources" || /^\/sources\/[^/]+(\/|$)/.test(svcPath)) &&
+          (req.method === "POST" || req.method === "PUT" || req.method === "DELETE");
         const allowedRoles =
           svcName === "market-sim" && svcPath.startsWith("/admin/")
             ? new Set(["admin"])
@@ -1176,7 +1180,9 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
               ? new Set<string>()
               : svcName === "journal" && svcPath.startsWith("/audit")
                 ? new Set(["admin", "compliance"])
-                : (SVC_MIN_ROLES[svcName] ?? new Set(["admin"]));
+                : isNewsSourceMutation
+                  ? new Set(["admin"])
+                  : (SVC_MIN_ROLES[svcName] ?? new Set(["admin"]));
         const isOwnPositions =
           ownPositionsMatch !== null && decodePathSegment(ownPositionsMatch[1]) === auth.user.id;
         const isRecordingParticipantRoute =
