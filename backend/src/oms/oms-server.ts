@@ -240,19 +240,23 @@ const killConsumer = await createConsumer("oms-kill-orders", [
 });
 
 const activeOrders = new Map<string, ActiveOrder>();
+// Secondary index: orderId → clientOrderId for O(1) reverse lookup
+const orderIdIndex = new Map<string, string>();
 
 function findActiveOrder(
   orderId: string | null,
   clientOrderId: string | null,
   userId: string | null
 ): ActiveOrder | undefined {
-  for (const order of activeOrders.values()) {
-    if (orderId !== null && order.orderId !== orderId) continue;
-    if (clientOrderId !== null && order.clientOrderId !== clientOrderId) continue;
-    if (userId !== null && order.userId !== userId) continue;
-    return order;
+  let key = clientOrderId;
+  if (key === null && orderId !== null) {
+    key = orderIdIndex.get(orderId) ?? null;
   }
-  return undefined;
+  if (key === null) return undefined;
+  const order = activeOrders.get(key);
+  if (!order) return undefined;
+  if (userId !== null && order.userId !== userId) return undefined;
+  return order;
 }
 
 consumer?.onMessage(async (_topic, raw) => {
@@ -552,6 +556,7 @@ consumer?.onMessage(async (_topic, raw) => {
       desk,
       status: "pending",
     });
+    orderIdIndex.set(orderId, order.clientOrderId);
   }
 
   await producer?.send("orders.submitted", enriched).catch(() => {});
@@ -626,6 +631,7 @@ killConsumer?.onMessage(async (topic, raw) => {
 
     for (const order of toCancel) {
       activeOrders.delete(order.clientOrderId);
+      orderIdIndex.delete(order.orderId);
       await producer
         ?.send("orders.cancelled", {
           orderId: order.orderId,
