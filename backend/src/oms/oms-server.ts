@@ -515,7 +515,7 @@ consumer?.onMessage(async (_topic, raw) => {
     ts,
     timeInForce,
     destinationVenue,
-    accountId: "ACC-001",
+    accountId: process.env.OMS_ACCOUNT_ID ?? "ACC-001",
     asset: order.asset,
     side: order.side,
     quantity: order.quantity,
