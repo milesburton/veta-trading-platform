@@ -291,7 +291,7 @@ async function executeChild(child: ChildOrder): Promise<ChildOutcome> {
       origClOrdId: child.parentOrderId,
       symbol: child.asset,
       side: child.side === "BUY" ? "1" : "2",
-      ordType: "2", // Limit
+      ordType: child.limitPrice != null ? "2" : "1", // 2=Limit, 1=Market
       execType: remainingQty === 0 ? "2" : "1", // 2=Fill, 1=PartialFill
       ordStatus: remainingQty === 0 ? "2" : "1",
       leavesQty: remainingQty,
