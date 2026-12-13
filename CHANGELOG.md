@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.133.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.3...veta-trading-platform-v1.133.0) (2026-12-13)
+
+
+### Features
+
+* **oms:** persist daily notional ledger to Postgres ([#1425](https://github.com/milesburton/veta-trading-platform/issues/1425)) ([bafa73f](https://github.com/milesburton/veta-trading-platform/commit/bafa73f17e75d171efae37d9440461c31600186d))
+
 ## [1.132.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.2...veta-trading-platform-v1.132.3) (2026-12-13)
 
 
