@@ -2,7 +2,7 @@
 # All per-service images FROM this. Contains the Node runtime, the production
 # dependencies and the entire repo source tree. Service images add only CMD.
 # Build context: repo root (required: COPY . . copies backend/, observability/, etc.)
-FROM node:24-slim
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV NODE_ENV=production

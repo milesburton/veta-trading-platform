@@ -1,5 +1,5 @@
 # ── Stage 1: Build frontend assets ────────────────────────────────────────────
-FROM node:24-alpine AS builder
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS builder
 WORKDIR /src/frontend
 
 ARG VITE_DEPLOYMENT=uat
@@ -19,7 +19,7 @@ RUN npm ci --silent
 RUN npm run build
 
 # ── Stage 2: Serve static assets with the Node static file server ─────────────
-FROM node:24-slim
+FROM node:24-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 ENV NODE_ENV=production
 
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
