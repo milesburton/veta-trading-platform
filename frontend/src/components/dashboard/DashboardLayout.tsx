@@ -760,7 +760,7 @@ export function DashboardLayout() {
         </button>
       );
     },
-    [dispatch, storageKey, model.doAction]
+    [dispatch, storageKey, model]
   );
 
   const onContextMenu = useCallback(

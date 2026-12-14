@@ -85,10 +85,11 @@ export function ProductBookPanel() {
     }
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- fetchProducts is stable (no deps change)
+  // oxlint-disable react/exhaustive-deps -- fetchProducts is stable (no deps change)
   useEffect(() => {
     void fetchProducts();
   }, [stateFilter.value]);
+  // oxlint-enable react/exhaustive-deps
 
   function showFeedback(productId: string, ok: boolean, msg: string) {
     feedback.value = { productId, ok, msg };

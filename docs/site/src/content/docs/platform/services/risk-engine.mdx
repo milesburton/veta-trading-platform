@@ -1,0 +1,66 @@
+---
+title: Risk Engine
+description: Synchronous pre-trade risk checks for every order submission.
+---
+
+import Svc from "../../../../components/Svc.astro";
+
+The Risk Engine runs 11 synchronous pre-trade checks on every order before it is accepted by the OMS. It also monitors the order lifecycle to maintain an accurate picture of open positions and daily P&L.
+
+## Checks
+
+| Check | Description |
+|---|---|
+| Fat-finger price | Rejects orders priced more than a configurable multiple away from the last mid |
+| Market hours | Enforces trading-hours windows per instrument type |
+| Duplicate order | Detects resubmitted orders with the same client order ID |
+| Max open orders | Caps the number of live orders per user/desk |
+| Self-cross | Flags buy and sell orders for the same instrument and desk submitted close together |
+| Order size vs ADV | Rejects orders exceeding a percentage of average daily volume |
+| Rate limit | Per-user order rate throttle |
+| Position notional | Gross position notional limit per instrument |
+| Daily P&L stop | Per-desk daily loss limit; triggers a circuit breaker when hit |
+| Concentration | Single-instrument concentration limit as a fraction of total portfolio |
+| Daily notional | Total notional traded today versus a per-desk cap |
+
+When the daily P&L stop or concentration limit is tripped the risk engine publishes `orders.kill` and `risk.breaker` to halt affected algo strategies.
+
+## Topics
+
+| Direction | Topic | Description |
+|---|---|---|
+| Consumes | `orders.submitted` | Tracks new order submissions |
+| Consumes | `orders.routed` | Updates order status to working |
+| Consumes | `orders.filled` | Updates positions and realised P&L |
+| Consumes | `orders.expired` | Removes expired orders |
+| Consumes | `orders.rejected` | Removes rejected orders |
+| Consumes | `orders.cancelled` | Removes cancelled orders |
+| Consumes | `market.ticks` | Live prices for position mark-to-market |
+| Produces | `orders.kill` | Circuit breaker: cancel all orders for a desk |
+| Produces | `risk.breaker` | Breaker event record for audit |
+
+## HTTP surface
+
+| Path | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+| `GET /breakers` | Active circuit breakers |
+| `GET /positions` | Aggregate position snapshot |
+| `GET /positions/:userId` | Per-user position snapshot |
+| `POST /check` | Synchronous pre-trade check (called by OMS) |
+| `GET /config` | Current risk limits configuration |
+| `GET /config/history` | Historical config changes |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `RISK_ENGINE_PORT` | `5032` | Listening port |
+| `MARKET_SIM_HOST` | `localhost` | Market simulator hostname |
+| `MARKET_SIM_PORT` | `5000` | Market simulator port |
+| `RISK_ENGINE_MARKET_HOURS_ENFORCED` | (unset) | Override market hours enforcement |
+| `RISK_ENGINE_TEST_MODE` | `0` | Enables test-only `/test/*` routes |
+
+## Source
+
+`backend/src/risk-engine/risk-engine.ts`, `backend/src/risk-engine/checks.ts`

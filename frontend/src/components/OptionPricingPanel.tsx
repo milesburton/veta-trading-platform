@@ -114,7 +114,7 @@ export function OptionPricingPanel() {
   }, [currentPrice, strike]);
 
   const optionPrefill = useAppSelector((s) => s.ui.optionPrefill);
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- intentional, consume once and clear
+  // oxlint-disable react/exhaustive-deps -- intentional, consume once and clear
   useEffect(() => {
     if (optionPrefill) {
       strike.value = optionPrefill.strike.toFixed(2);
@@ -123,6 +123,7 @@ export function OptionPricingPanel() {
       dispatch(setOptionPrefill(null));
     }
   }, [optionPrefill]);
+  // oxlint-enable react/exhaustive-deps
 
   function handleCustomDate(dateStr: string) {
     customDate.value = dateStr;

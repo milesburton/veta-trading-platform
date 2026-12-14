@@ -94,8 +94,8 @@ on any failure:
 16. Final clean working directory assertion
 
 The Fallow step (step 13) is **advisory locally** — findings are printed but
-do not fail the commit. CI has a separate hard gate; check CI if Fallow output
-looks concerning.
+do not fail the commit. CI has a **hard gate** (exits non-zero on any finding);
+check CI if Fallow output looks concerning.
 
 ---
 

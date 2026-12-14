@@ -68,7 +68,7 @@ export function useColumnLayout(
 
   const frozenSet = useMemo(() => new Set(frozenColumns ?? []), [frozenColumns]);
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- columnWidths drives getWidth; listing it covers the dependency
+  // oxlint-disable react/exhaustive-deps -- columnWidths drives getWidth; listing it covers the dependency
   const stickyOffsets = useMemo(() => {
     const offsets: Record<string, number> = {};
     let left = 0;
@@ -80,6 +80,7 @@ export function useColumnLayout(
     }
     return offsets;
   }, [orderedCols, frozenSet, columnWidths]);
+  // oxlint-enable react/exhaustive-deps
 
   function getStickyProps(
     key: string

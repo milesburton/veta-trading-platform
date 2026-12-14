@@ -20,6 +20,8 @@ const EXCHANGES: ExchangeInfo[] = [
   { mic: "XCHI", name: "Chicago SE" },
 ];
 
+const EMPTY_OVERRIDES: Record<string, string> = {};
+
 function sessionBadge(isOpen: boolean): { label: string; cls: string } {
   return isOpen
     ? { label: "Open", cls: "bg-emerald-900/40 text-emerald-400 border border-emerald-700/50" }
@@ -41,7 +43,7 @@ export function MarketFeedControlPanel() {
 
   const search = useSignal("");
 
-  const serverOverrides = overridesData?.overrides ?? {};
+  const serverOverrides = overridesData?.overrides ?? EMPTY_OVERRIDES;
   // Consider feed paused if any togglable external source is paused
   const anySourcePaused = sources.some((s) => s.id !== "synthetic" && !s.active && s.enabled);
 

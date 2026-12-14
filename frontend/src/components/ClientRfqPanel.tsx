@@ -32,10 +32,11 @@ export function ClientRfqPanel() {
     }
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- fetchRfqs is stable (no deps change)
+  // oxlint-disable react/exhaustive-deps -- fetchRfqs is stable (no deps change)
   useEffect(() => {
     fetchRfqs();
   }, [user?.id]);
+  // oxlint-enable react/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

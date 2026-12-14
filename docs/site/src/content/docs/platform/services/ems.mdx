@@ -1,0 +1,49 @@
+---
+title: Execution Management System (EMS)
+description: Fills algo child orders against the market simulator, publishes FIX execution reports.
+---
+
+import Svc from "../../../../components/Svc.astro";
+
+The EMS is the execution layer between algo strategies and the market. Algo services publish child orders onto the message bus; the EMS picks them up, computes fill prices against live market data, and emits fill confirmations and FIX execution reports.
+
+## Responsibilities
+
+- **Fill computation** — receives `orders.child` slices from every algo, checks price against the current mid/bid/ask from <Svc name="market-sim" />, applies spread cost, market impact (configurable via `EMS_IMPACT_PER_1000_BPS`), and participation cap (`EMS_PARTICIPATION_CAP`).
+- **Venue selection** — routes fills to the venue specified by the child order, defaulting to lit market. Dark-pool children are tagged separately.
+- **Commission and settlement** — adds commission in USD and computes the settlement date per market calendar before publishing fills.
+- **FIX bridge** — publishes a FIX-formatted execution report on `fix.execution` for every fill, consumed by the FIX Archive service.
+- **Cancellation suppression** — tracks in-flight cancellations from the OMS; suppressed child orders are discarded without filling.
+- **Child-done events** — when `EMS_CHILD_DONE_EVENTS=true`, emits `orders.child.done` for each settled child.
+
+## Topics
+
+| Direction | Topic | Description |
+|---|---|---|
+| Consumes | `orders.child` | Child order slices from algo services |
+| Consumes | `orders.cancelled` | Cancellations to suppress in-flight children |
+| Produces | `orders.filled` | Fill confirmation with enrichment fields |
+| Produces | `fix.execution` | FIX 4.4-style execution report |
+| Produces | `orders.child.done` | Per-child settlement event (optional) |
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `EMS_PORT` | `5001` | Listening port |
+| `MARKET_SIM_HOST` | `localhost` | Market simulator hostname |
+| `MARKET_SIM_PORT` | `5000` | Market simulator port |
+| `OMS_URL` | `http://localhost:5002` | OMS active-order gate URL |
+| `EMS_PARTICIPATION_CAP` | `0.3` | Maximum fraction of tick volume per child |
+| `EMS_IMPACT_PER_1000_BPS` | `0.5` | Market impact cost per 1 000 shares in bps |
+| `EMS_CHILD_DONE_EVENTS` | `false` | Emit `orders.child.done` per child |
+
+## HTTP surface
+
+| Path | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+
+## Source
+
+`backend/src/ems/ems-server.ts`

@@ -32,7 +32,7 @@ export function SalesWorkbenchPanel() {
     }
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- fetchAll is stable (no deps change)
+  // oxlint-disable react/exhaustive-deps -- fetchAll is stable (no deps change)
   useEffect(() => {
     fetchAll();
     intervalRef.current = setInterval(fetchAll, 10_000);
@@ -40,6 +40,7 @@ export function SalesWorkbenchPanel() {
       if (intervalRef.current != null) clearInterval(intervalRef.current);
     };
   }, []);
+  // oxlint-enable react/exhaustive-deps
 
   async function handleRoute(rfqId: string) {
     if (!user) return;
