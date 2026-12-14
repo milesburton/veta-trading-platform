@@ -228,8 +228,102 @@ export const gatewayApi = createApi({
         body,
       }),
     }),
+    getJournal: builder.query<JournalEntry[], { limit?: number } | undefined>({
+      query: (args) => `/api/journal/journal?limit=${args?.limit ?? 50}`,
+      transformResponse: (raw: { entries?: JournalEntry[] } | JournalEntry[]) =>
+        Array.isArray(raw) ? raw : (raw.entries ?? []),
+    }),
+    queryLogs: builder.query<LogQueryResponse, LogQueryParams>({
+      query: ({ since, service, level, q, limit = 300 }) => {
+        const params = new URLSearchParams({ since, limit: String(limit) });
+        if (service && service !== "all") params.set("service", service);
+        if (level && level !== "all") params.set("level", level);
+        if (q && q.trim()) params.set("q", q.trim());
+        return `/logs/query?${params.toString()}`;
+      },
+    }),
+    getTransactionReport: builder.query<TransactionReportResponse, { date: string }>({
+      query: ({ date }) => `/reports/transactions?date=${encodeURIComponent(date)}`,
+    }),
+    getIntelligenceReplay: builder.mutation<
+      ReplayFrame[],
+      { symbol: string; from: number; to: number }
+    >({
+      query: (body) => ({
+        url: "/intelligence/replay",
+        method: "POST",
+        body,
+      }),
+    }),
   }),
 });
+
+// fallow-ignore-next-line unused-type
+export interface JournalEntry {
+  id: number;
+  event_type: string;
+  ts: number;
+  algo: string | null;
+  instrument: string | null;
+  side: string | null;
+  order_id: string | null;
+  quantity: number | null;
+  limit_price: number | null;
+  fill_price: number | null;
+  filled_qty: number | null;
+  market_price: number | null;
+}
+
+export interface LogLine {
+  ts: number;
+  service: string;
+  level: string;
+  message: string;
+  trace_id?: string;
+  raw: string;
+}
+
+export interface LogQueryParams {
+  since: string;
+  service?: string;
+  level?: string;
+  q?: string;
+  limit?: number;
+}
+
+export interface LogQueryResponse {
+  lines: LogLine[];
+  source: "loki" | "ring-buffer";
+  lokiConfigured: boolean;
+  ringSize: number;
+}
+
+// fallow-ignore-next-line unused-type
+export interface TransactionReportRow {
+  transactionReference: string;
+  tradingDateTime: string;
+  instrumentId: string;
+  buyerCode: string;
+  sellerCode: string;
+  quantity: number;
+  price: number;
+  venueMic: string | null;
+  algoIndicator: boolean;
+}
+
+// fallow-ignore-next-line unused-type
+export interface TransactionReportResponse {
+  date: string;
+  count: number;
+  unsupportedFields: string[];
+  reports: TransactionReportRow[];
+}
+
+export interface ReplayFrame {
+  ts: number;
+  close: number;
+  signal: { score: number; direction: string; confidence: number };
+}
 
 export const {
   useGetSyntheticInstrumentsQuery,
@@ -245,4 +339,8 @@ export const {
   useGetLoadGenStatusQuery,
   useSubmitBugReportMutation,
   usePresignTicketAttachmentMutation,
+  useGetJournalQuery,
+  useQueryLogsQuery,
+  useGetTransactionReportQuery,
+  useGetIntelligenceReplayMutation,
 } = gatewayApi;

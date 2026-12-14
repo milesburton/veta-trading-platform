@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const updateLimits = vi.fn();
 const updateMarketHours = vi.fn();
 
+const journalHolder = vi.hoisted(() => ({ entries: [] as unknown[] }));
+
 vi.mock("../../store/gatewayApi.ts", () => ({
   useGetMarketHoursQuery: () => ({
     data: {
@@ -41,6 +43,7 @@ vi.mock("../../store/gatewayApi.ts", () => ({
   useUpdateMarketHoursMutation: () => [updateMarketHours, { isLoading: false, error: null }],
   useGetSyntheticInstrumentsQuery: () => ({ data: { enabled: true }, isLoading: false }),
   useUpdateSyntheticInstrumentsMutation: () => [vi.fn(), { isLoading: false, error: null }],
+  useGetJournalQuery: () => ({ data: journalHolder.entries }),
 }));
 
 vi.mock("../../store/userApi.ts", () => ({
@@ -176,91 +179,74 @@ describe("AdminPanel", () => {
     await waitFor(() => expect(updateLimits).toHaveBeenCalled());
   });
 
-  it("renders empty journal placeholder when fetch returns nothing", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({ json: () => Promise.resolve({ entries: [] }) })
-    );
+  it("renders empty journal placeholder when fetch returns nothing", () => {
+    journalHolder.entries = [];
     render(<AdminPanel />);
-    await waitFor(() => {
-      expect(screen.getByText(/No journal entries yet/i)).toBeInTheDocument();
-    });
-    vi.unstubAllGlobals();
+    expect(screen.getByText(/No journal entries yet/i)).toBeInTheDocument();
   });
 
-  it("renders journal rows when fetch returns entries", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        json: () =>
-          Promise.resolve({
-            entries: [
-              {
-                id: 1,
-                event_type: "orders.filled",
-                ts: Date.now(),
-                algo: "TWAP",
-                instrument: "AAPL",
-                side: "BUY",
-                order_id: "o1",
-                quantity: 100,
-                limit_price: 150,
-                fill_price: 150,
-                filled_qty: 100,
-                market_price: 150,
-              },
-              {
-                id: 2,
-                event_type: "orders.submitted",
-                ts: Date.now(),
-                algo: null,
-                instrument: "MSFT",
-                side: "SELL",
-                order_id: "o2",
-                quantity: 50,
-                limit_price: 300,
-                fill_price: null,
-                filled_qty: 0,
-                market_price: 300,
-              },
-              {
-                id: 3,
-                event_type: "orders.expired",
-                ts: Date.now(),
-                algo: null,
-                instrument: null,
-                side: null,
-                order_id: "o3",
-                quantity: null,
-                limit_price: null,
-                fill_price: null,
-                filled_qty: null,
-                market_price: null,
-              },
-              {
-                id: 4,
-                event_type: "orders.routed",
-                ts: Date.now(),
-                algo: "POV",
-                instrument: "GOOGL",
-                side: null,
-                order_id: "o4",
-                quantity: 25,
-                limit_price: 2000,
-                fill_price: null,
-                filled_qty: 0,
-                market_price: 2000,
-              },
-            ],
-          }),
-      })
-    );
+  it("renders journal rows when fetch returns entries", () => {
+    journalHolder.entries = [
+      {
+        id: 1,
+        event_type: "orders.filled",
+        ts: Date.now(),
+        algo: "TWAP",
+        instrument: "AAPL",
+        side: "BUY",
+        order_id: "o1",
+        quantity: 100,
+        limit_price: 150,
+        fill_price: 150,
+        filled_qty: 100,
+        market_price: 150,
+      },
+      {
+        id: 2,
+        event_type: "orders.submitted",
+        ts: Date.now(),
+        algo: null,
+        instrument: "MSFT",
+        side: "SELL",
+        order_id: "o2",
+        quantity: 50,
+        limit_price: 300,
+        fill_price: null,
+        filled_qty: 0,
+        market_price: 300,
+      },
+      {
+        id: 3,
+        event_type: "orders.expired",
+        ts: Date.now(),
+        algo: null,
+        instrument: null,
+        side: null,
+        order_id: "o3",
+        quantity: null,
+        limit_price: null,
+        fill_price: null,
+        filled_qty: null,
+        market_price: null,
+      },
+      {
+        id: 4,
+        event_type: "orders.routed",
+        ts: Date.now(),
+        algo: "POV",
+        instrument: "GOOGL",
+        side: null,
+        order_id: "o4",
+        quantity: 25,
+        limit_price: 2000,
+        fill_price: null,
+        filled_qty: 0,
+        market_price: 2000,
+      },
+    ];
     render(<AdminPanel />);
-    await waitFor(() => {
-      expect(screen.getByText("AAPL")).toBeInTheDocument();
-      expect(screen.getByText("MSFT")).toBeInTheDocument();
-      expect(screen.getByText("GOOGL")).toBeInTheDocument();
-    });
-    vi.unstubAllGlobals();
+    expect(screen.getByText("AAPL")).toBeInTheDocument();
+    expect(screen.getByText("MSFT")).toBeInTheDocument();
+    expect(screen.getByText("GOOGL")).toBeInTheDocument();
   });
 });

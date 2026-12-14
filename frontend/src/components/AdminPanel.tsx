@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import {
+  useGetJournalQuery,
   useGetMarketHoursQuery,
   useGetSyntheticInstrumentsQuery,
   useUpdateMarketHoursMutation,
@@ -14,23 +15,7 @@ import {
 } from "@veta/frontend/store/userApi.ts";
 import type { MarketHoursAssetClass } from "@veta/frontend/types/marketHours.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
-import { useEffect } from "react";
 import { MarketHoursModeSwitch } from "./MarketHoursModeSwitch.tsx";
-
-interface JournalEntry {
-  id: number;
-  event_type: string;
-  ts: number;
-  algo: string | null;
-  instrument: string | null;
-  side: string | null;
-  order_id: string | null;
-  quantity: number | null;
-  limit_price: number | null;
-  fill_price: number | null;
-  filled_qty: number | null;
-  market_price: number | null;
-}
 
 const ALL_STRATEGIES = ["LIMIT", "TWAP", "POV", "VWAP"];
 
@@ -183,7 +168,7 @@ function UserLimitsRow({ user, isAdmin, idx }: UserLimitsRowProps) {
 export function AdminPanel() {
   const currentUser = useAppSelector((s) => s.auth.user);
   const { data: users = [] } = useGetUsersQuery();
-  const journal = useSignal<JournalEntry[]>([]);
+  const { data: journal = [] } = useGetJournalQuery({ limit: 50 });
   const {
     data: marketHours,
     isLoading: marketHoursLoading,
@@ -199,15 +184,6 @@ export function AdminPanel() {
   const [updateSynthetic, { isLoading: syntheticSaving, error: syntheticSaveError }] =
     useUpdateSyntheticInstrumentsMutation();
   const syntheticEnabled = syntheticData?.enabled ?? true;
-
-  useEffect(() => {
-    fetch("/api/gateway/api/journal/journal?limit=50", { credentials: "include" })
-      .then((r) => r.json())
-      .then((data: { entries: JournalEntry[] }) => {
-        journal.value = data.entries ?? [];
-      })
-      .catch(() => {});
-  }, [journal]);
 
   const isAdmin = currentUser?.role === "admin";
   const traderUsers = users.filter((u) => u.role !== "admin");
@@ -401,14 +377,14 @@ export function AdminPanel() {
               </tr>
             </thead>
             <tbody>
-              {journal.value.length === 0 ? (
+              {journal.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-3 py-4 text-center text-subtle">
                     No journal entries yet
                   </td>
                 </tr>
               ) : (
-                journal.value.map((entry, idx) => (
+                journal.map((entry, idx) => (
                   <tr
                     key={entry.id}
                     className={`border-t border-panel ${

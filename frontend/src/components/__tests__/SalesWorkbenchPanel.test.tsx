@@ -1,43 +1,38 @@
-import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SellSideRfq } from "@veta/frontend/components/rfq/shared";
 import { SalesWorkbenchPanel } from "@veta/frontend/components/SalesWorkbenchPanel";
-import { authSlice } from "@veta/frontend/store/authSlice";
-import { Provider } from "react-redux";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-function makeStore() {
-  return configureStore({
-    reducer: { auth: authSlice.reducer },
-    preloadedState: {
+const rfqsHolder = vi.hoisted(() => ({ rfqs: [] as SellSideRfq[] }));
+const routeRfqMock = vi.hoisted(() => vi.fn());
+const markupRfqMock = vi.hoisted(() => vi.fn());
+const rejectRfqMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../../store/rfqApi.ts", () => ({
+  useListRfqsQuery: () => ({
+    data: rfqsHolder.rfqs,
+    isFetching: false,
+  }),
+  useRouteRfqMutation: () => [routeRfqMock, { isLoading: false }],
+  useMarkupRfqMutation: () => [markupRfqMock, { isLoading: false }],
+  useRejectRfqMutation: () => [rejectRfqMock, { isLoading: false }],
+}));
+
+vi.mock("../../store/hooks.ts", () => ({
+  useAppSelector: (selector: (state: unknown) => unknown) => {
+    const state = {
       auth: {
         user: {
           id: "sales-1",
           name: "Sales User",
-          role: "trader" as const,
+          role: "trader",
           avatar_emoji: "S",
         },
-        limits: {
-          max_order_qty: 10_000,
-          max_daily_notional: 1_000_000,
-          allowed_strategies: ["LIMIT"],
-          allowed_desks: ["equity"],
-          dark_pool_access: false,
-        },
-        status: "authenticated" as const,
-        sessionExpired: false,
       },
-    },
-  });
-}
-
-function renderPanel() {
-  render(
-    <Provider store={makeStore()}>
-      <SalesWorkbenchPanel />
-    </Provider>
-  );
-}
+    };
+    return selector(state);
+  },
+}));
 
 function makeRfq(overrides: Partial<SellSideRfq> = {}): SellSideRfq {
   return {
@@ -54,92 +49,43 @@ function makeRfq(overrides: Partial<SellSideRfq> = {}): SellSideRfq {
 }
 
 beforeEach(() => {
-  vi.restoreAllMocks();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
+  rfqsHolder.rfqs = [];
+  routeRfqMock.mockReset();
+  markupRfqMock.mockReset();
+  rejectRfqMock.mockReset();
 });
 
 describe("SalesWorkbenchPanel", () => {
-  it("shows empty state when no RFQs are available", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ rfqs: [] }),
-    } as Response);
-
-    renderPanel();
-
-    expect(await screen.findByText(/No RFQs in the system/i)).toBeInTheDocument();
+  it("shows empty state when no RFQs are available", () => {
+    rfqsHolder.rfqs = [];
+    render(<SalesWorkbenchPanel />);
+    expect(screen.getByText(/No RFQs in the system/i)).toBeInTheDocument();
     expect(screen.getByText(/0 RFQs/i)).toBeInTheDocument();
   });
 
   it("routes an actionable RFQ", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq()] }),
-      } as Response)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({}) } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              state: "SALES_MARKUP",
-              salesUserId: "sales-1",
-              dealerBestPrice: 100,
-            }),
-          ],
-        }),
-      } as Response);
+    rfqsHolder.rfqs = [makeRfq()];
+    routeRfqMock.mockReturnValue({ unwrap: () => Promise.resolve() });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText("rfq-1");
     fireEvent.click(screen.getByRole("button", { name: "Route" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside/rfq-1/route",
-        expect.objectContaining({ method: "PUT" })
+      expect(routeRfqMock).toHaveBeenCalledWith(
+        expect.objectContaining({ rfqId: "rfq-1", salesUserId: "sales-1" })
       );
     });
-
-    expect(await screen.findByText(/Apply Markup/i)).toBeInTheDocument();
   });
 
   it("submits markup and shows computed client price", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              state: "SALES_MARKUP",
-              salesUserId: "sales-1",
-              dealerBestPrice: 100,
-            }),
-          ],
-        }),
-      } as Response)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({}) } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              state: "CLIENT_CONFIRMATION",
-              salesUserId: "sales-1",
-              dealerBestPrice: 100,
-            }),
-          ],
-        }),
-      } as Response);
+    rfqsHolder.rfqs = [
+      makeRfq({ state: "SALES_MARKUP", salesUserId: "sales-1", dealerBestPrice: 100 }),
+    ];
+    markupRfqMock.mockReturnValue({ unwrap: () => Promise.resolve() });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText(/Apply Markup/i);
     fireEvent.change(screen.getByLabelText(/Markup \(bps\)/i), {
@@ -150,29 +96,19 @@ describe("SalesWorkbenchPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Send Quote to Client/i }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside/rfq-1/markup",
-        expect.objectContaining({
-          method: "PUT",
-          body: JSON.stringify({ salesUserId: "sales-1", markupBps: 50 }),
-        })
+      expect(markupRfqMock).toHaveBeenCalledWith(
+        expect.objectContaining({ rfqId: "rfq-1", salesUserId: "sales-1", markupBps: 50 })
       );
     });
   });
 
   it("shows backend error when route action fails", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq()] }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 400,
-        json: async () => ({ error: "cannot route" }),
-      } as Response);
+    rfqsHolder.rfqs = [makeRfq()];
+    routeRfqMock.mockReturnValue({
+      unwrap: () => Promise.reject({ data: { error: "cannot route" } }),
+    });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText("rfq-1");
     fireEvent.click(screen.getByRole("button", { name: "Route" }));
@@ -180,48 +116,31 @@ describe("SalesWorkbenchPanel", () => {
     expect(await screen.findByText("cannot route")).toBeInTheDocument();
   });
 
-  it("shows second age for fresh RFQs", async () => {
-    const freshRfq = makeRfq({ createdAt: Date.now() - 5_000 });
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ rfqs: [freshRfq] }),
-    } as Response);
-    renderPanel();
-    await screen.findByText(/^\d+s$/);
+  it("shows second age for fresh RFQs", () => {
+    rfqsHolder.rfqs = [makeRfq({ createdAt: Date.now() - 5_000 })];
+    render(<SalesWorkbenchPanel />);
     expect(screen.getByText(/^\d+s$/)).toBeInTheDocument();
   });
 
-  it("shows minute age for older RFQs", async () => {
-    const oldRfq = makeRfq({ createdAt: Date.now() - 5 * 60_000 });
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ rfqs: [oldRfq] }),
-    } as Response);
-    renderPanel();
-    await screen.findByText(/^5m$/);
+  it("shows minute age for older RFQs", () => {
+    rfqsHolder.rfqs = [makeRfq({ createdAt: Date.now() - 5 * 60_000 })];
+    render(<SalesWorkbenchPanel />);
     expect(screen.getByText(/^5m$/)).toBeInTheDocument();
   });
 
-  it("shows hour age for very old RFQs", async () => {
-    const oldRfq = makeRfq({ createdAt: Date.now() - 2 * 3_600_000 });
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ rfqs: [oldRfq] }),
-    } as Response);
-    renderPanel();
-    await screen.findByText(/^2h$/);
+  it("shows hour age for very old RFQs", () => {
+    rfqsHolder.rfqs = [makeRfq({ createdAt: Date.now() - 2 * 3_600_000 })];
+    render(<SalesWorkbenchPanel />);
     expect(screen.getByText(/^2h$/)).toBeInTheDocument();
   });
 
   it("shows thrown error message when route action rejects", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq()] }),
-      } as Response)
-      .mockRejectedValueOnce(new Error("network down"));
+    rfqsHolder.rfqs = [makeRfq()];
+    routeRfqMock.mockReturnValue({
+      unwrap: () => Promise.reject(new Error("network down")),
+    });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText("rfq-1");
     fireEvent.click(screen.getByRole("button", { name: "Route" }));
@@ -230,26 +149,14 @@ describe("SalesWorkbenchPanel", () => {
   });
 
   it("shows backend error when markup action fails", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              state: "SALES_MARKUP",
-              salesUserId: "sales-1",
-              dealerBestPrice: 100,
-            }),
-          ],
-        }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 400,
-        json: async () => ({ error: "cannot markup" }),
-      } as Response);
+    rfqsHolder.rfqs = [
+      makeRfq({ state: "SALES_MARKUP", salesUserId: "sales-1", dealerBestPrice: 100 }),
+    ];
+    markupRfqMock.mockReturnValue({
+      unwrap: () => Promise.reject({ data: { error: "cannot markup" } }),
+    });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText(/Apply Markup/i);
     fireEvent.click(screen.getByRole("button", { name: /Send Quote to Client/i }));
@@ -258,51 +165,30 @@ describe("SalesWorkbenchPanel", () => {
   });
 
   it("rejects an RFQ from the incoming table", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq()] }),
-      } as Response)
-      .mockResolvedValueOnce({ ok: true, json: async () => ({}) } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq({ state: "REJECTED" })] }),
-      } as Response);
+    rfqsHolder.rfqs = [makeRfq()];
+    rejectRfqMock.mockReturnValue({ unwrap: () => Promise.resolve() });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText("rfq-1");
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside/rfq-1/reject",
-        expect.objectContaining({
-          method: "PUT",
-          body: JSON.stringify({ rejectedBy: "sales-1" }),
-        })
+      expect(rejectRfqMock).toHaveBeenCalledWith(
+        expect.objectContaining({ rfqId: "rfq-1", rejectedBy: "sales-1" })
       );
     });
   });
 
   it("clears selection and shows error when reject throws", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              state: "SALES_MARKUP",
-              salesUserId: "sales-1",
-              dealerBestPrice: 100,
-            }),
-          ],
-        }),
-      } as Response)
-      .mockRejectedValueOnce(new Error("reject failed"));
+    rfqsHolder.rfqs = [
+      makeRfq({ state: "SALES_MARKUP", salesUserId: "sales-1", dealerBestPrice: 100 }),
+    ];
+    rejectRfqMock.mockReturnValue({
+      unwrap: () => Promise.reject(new Error("reject failed")),
+    });
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
     await screen.findByText(/Apply Markup/i);
     const rejectButtons = screen.getAllByRole("button", { name: /^Reject$/ });
@@ -311,22 +197,12 @@ describe("SalesWorkbenchPanel", () => {
     expect(await screen.findByText("reject failed")).toBeInTheDocument();
   });
 
-  it("toggles row selection on click", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        rfqs: [
-          makeRfq({
-            rfqId: "rfq-7",
-            state: "CLIENT_CONFIRMATION",
-          }),
-        ],
-      }),
-    } as Response);
+  it("toggles row selection on click", () => {
+    rfqsHolder.rfqs = [makeRfq({ rfqId: "rfq-7", state: "CLIENT_CONFIRMATION" })];
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
-    const cell = await screen.findByText("rfq-7");
+    const cell = screen.getByText("rfq-7");
     const row = cell.closest("tr") as HTMLTableRowElement;
     fireEvent.click(row);
     expect(row.className).toContain("bg-panel");
@@ -334,44 +210,33 @@ describe("SalesWorkbenchPanel", () => {
     expect(row.className).not.toContain("bg-panel");
   });
 
-  it("opens markup section from the row Markup button", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        rfqs: [
-          makeRfq({
-            rfqId: "rfq-a",
-            state: "SALES_MARKUP",
-            salesUserId: "sales-1",
-            dealerBestPrice: 100,
-          }),
-          makeRfq({
-            rfqId: "rfq-b",
-            state: "SALES_MARKUP",
-            salesUserId: "sales-1",
-            dealerBestPrice: 200,
-          }),
-        ],
+  it("opens markup section from the row Markup button", () => {
+    rfqsHolder.rfqs = [
+      makeRfq({
+        rfqId: "rfq-a",
+        state: "SALES_MARKUP",
+        salesUserId: "sales-1",
+        dealerBestPrice: 100,
       }),
-    } as Response);
+      makeRfq({
+        rfqId: "rfq-b",
+        state: "SALES_MARKUP",
+        salesUserId: "sales-1",
+        dealerBestPrice: 200,
+      }),
+    ];
 
-    renderPanel();
+    render(<SalesWorkbenchPanel />);
 
-    await screen.findByText("rfq-a");
     const markupButtons = screen.getAllByRole("button", { name: "Markup" });
     fireEvent.click(markupButtons[1]);
 
-    expect(await screen.findByText(/Apply Markup, rfq-b/i)).toBeInTheDocument();
+    expect(screen.getByText(/Apply Markup, rfq-b/i)).toBeInTheDocument();
   });
 
-  it("renders empty state when no RFQs", async () => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ rfqs: [] }),
-    } as Response);
-    renderPanel();
-    await waitFor(() => {
-      expect(screen.queryByText("rfq-1")).not.toBeInTheDocument();
-    });
+  it("renders empty state when no RFQs", () => {
+    rfqsHolder.rfqs = [];
+    render(<SalesWorkbenchPanel />);
+    expect(screen.queryByText("rfq-1")).not.toBeInTheDocument();
   });
 });

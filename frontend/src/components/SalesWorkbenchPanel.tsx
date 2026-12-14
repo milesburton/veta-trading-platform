@@ -1,7 +1,12 @@
 import { useSignal } from "@preact/signals-react";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
-import { useEffect, useRef } from "react";
-import { SELL_SIDE_RFQ_STATE_COLORS, type SellSideRfq } from "./rfq/shared.ts";
+import {
+  useListRfqsQuery,
+  useMarkupRfqMutation,
+  useRejectRfqMutation,
+  useRouteRfqMutation,
+} from "@veta/frontend/store/rfqApi.ts";
+import { SELL_SIDE_RFQ_STATE_COLORS } from "./rfq/shared.ts";
 
 function ageLabel(createdAt: number): string {
   const secs = Math.floor((Date.now() - createdAt) / 1000);
@@ -14,52 +19,25 @@ function ageLabel(createdAt: number): string {
 export function SalesWorkbenchPanel() {
   const user = useAppSelector((s) => s.auth.user);
 
-  const rfqs = useSignal<SellSideRfq[]>([]);
   const selectedRfqId = useSignal<string | null>(null);
   const markupBps = useSignal("25");
   const actionError = useSignal<string | null>(null);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function fetchAll() {
-    try {
-      const res = await fetch("/api/gateway/rfq/sellside");
-      if (res.ok) {
-        const data = (await res.json()) as { rfqs: SellSideRfq[] };
-        rfqs.value = data.rfqs ?? [];
-      }
-    } catch {
-      /* best-effort */
-    }
-  }
+  const { data: rfqs = [] } = useListRfqsQuery(undefined, { pollingInterval: 10_000 });
 
-  // oxlint-disable react/exhaustive-deps -- fetchAll is stable (no deps change)
-  useEffect(() => {
-    fetchAll();
-    intervalRef.current = setInterval(fetchAll, 10_000);
-    return () => {
-      if (intervalRef.current != null) clearInterval(intervalRef.current);
-    };
-  }, []);
-  // oxlint-enable react/exhaustive-deps
+  const [routeRfq] = useRouteRfqMutation();
+  const [markupRfq] = useMarkupRfqMutation();
+  const [rejectRfq] = useRejectRfqMutation();
 
   async function handleRoute(rfqId: string) {
     if (!user) return;
     actionError.value = null;
     try {
-      const res = await fetch(`/api/gateway/rfq/sellside/${rfqId}/route`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ salesUserId: user.id }),
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({ error: "Error" }))) as { error?: string };
-        actionError.value = err.error ?? `Error ${res.status}`;
-      } else {
-        selectedRfqId.value = rfqId;
-        await fetchAll();
-      }
+      await routeRfq({ rfqId, salesUserId: user.id }).unwrap();
+      selectedRfqId.value = rfqId;
     } catch (err) {
-      actionError.value = (err as Error).message;
+      const e = err as { data?: { error?: string }; message?: string };
+      actionError.value = e.data?.error ?? e.message ?? "Error";
     }
   }
 
@@ -67,19 +45,10 @@ export function SalesWorkbenchPanel() {
     if (!user) return;
     actionError.value = null;
     try {
-      const res = await fetch(`/api/gateway/rfq/sellside/${rfqId}/markup`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ salesUserId: user.id, markupBps: Number(markupBps.value) }),
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({ error: "Error" }))) as { error?: string };
-        actionError.value = err.error ?? `Error ${res.status}`;
-      } else {
-        await fetchAll();
-      }
+      await markupRfq({ rfqId, salesUserId: user.id, markupBps: Number(markupBps.value) }).unwrap();
     } catch (err) {
-      actionError.value = (err as Error).message;
+      const e = err as { data?: { error?: string }; message?: string };
+      actionError.value = e.data?.error ?? e.message ?? "Error";
     }
   }
 
@@ -87,24 +56,20 @@ export function SalesWorkbenchPanel() {
     if (!user) return;
     actionError.value = null;
     try {
-      await fetch(`/api/gateway/rfq/sellside/${rfqId}/reject`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rejectedBy: user.id }),
-      });
+      await rejectRfq({ rfqId, rejectedBy: user.id }).unwrap();
       if (selectedRfqId.value === rfqId) selectedRfqId.value = null;
-      await fetchAll();
     } catch (err) {
-      actionError.value = (err as Error).message;
+      const e = err as { data?: { error?: string }; message?: string };
+      actionError.value = e.data?.error ?? e.message ?? "Error";
     }
   }
 
   // Find the RFQ currently selected for markup
-  const selectedRfq = rfqs.value.find((r) => r.rfqId === selectedRfqId.value) ?? null;
-  const markupCandidates = rfqs.value.filter(
+  const selectedRfq = rfqs.find((r) => r.rfqId === selectedRfqId.value) ?? null;
+  const markupCandidates = rfqs.filter(
     (r) => r.state === "SALES_MARKUP" && r.salesUserId === user?.id
   );
-  const markupRfq =
+  const activeMarkupRfq =
     selectedRfq?.state === "SALES_MARKUP" && selectedRfq.salesUserId === user?.id
       ? selectedRfq
       : (markupCandidates[0] ?? null);
@@ -117,7 +82,7 @@ export function SalesWorkbenchPanel() {
           Sales Workbench
         </span>
         <span className="text-[10px] text-muted">
-          {rfqs.value.length} RFQ{rfqs.value.length !== 1 ? "s" : ""}
+          {rfqs.length} RFQ{rfqs.length !== 1 ? "s" : ""}
         </span>
       </div>
 
@@ -133,7 +98,7 @@ export function SalesWorkbenchPanel() {
           <div className="text-[10px] text-muted uppercase tracking-wider font-semibold">
             Incoming RFQs
           </div>
-          {rfqs.value.length === 0 ? (
+          {rfqs.length === 0 ? (
             <div className="text-xs text-subtle py-2">No RFQs in the system.</div>
           ) : (
             <div className="overflow-x-auto">
@@ -170,7 +135,7 @@ export function SalesWorkbenchPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rfqs.value.map((rfq) => {
+                  {rfqs.map((rfq) => {
                     const isActionable = rfq.state === "CLIENT_REQUEST";
                     const isMarkupMine =
                       rfq.state === "SALES_MARKUP" && rfq.salesUserId === user?.id;
@@ -267,35 +232,35 @@ export function SalesWorkbenchPanel() {
         </div>
 
         {/* Apply Markup section */}
-        {markupRfq && (
+        {activeMarkupRfq && (
           <div className="border border-amber-800 rounded p-3 flex flex-col gap-2.5 bg-amber-950/30">
             <div className="text-[10px] text-amber-400 uppercase tracking-wider font-semibold">
-              Apply Markup, {markupRfq.rfqId}
+              Apply Markup, {activeMarkupRfq.rfqId}
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
                 <span className="text-muted">Asset</span>
-                <span className="ml-2 text-secondary font-semibold">{markupRfq.asset}</span>
+                <span className="ml-2 text-secondary font-semibold">{activeMarkupRfq.asset}</span>
               </div>
               <div>
                 <span className="text-muted">Side</span>
                 <span
-                  className={`ml-2 font-semibold ${markupRfq.side === "BUY" ? "text-emerald-400" : "text-red-400"}`}
+                  className={`ml-2 font-semibold ${activeMarkupRfq.side === "BUY" ? "text-emerald-400" : "text-red-400"}`}
                 >
-                  {markupRfq.side}
+                  {activeMarkupRfq.side}
                 </span>
               </div>
               <div>
                 <span className="text-muted">Qty</span>
                 <span className="ml-2 text-default tabular-nums">
-                  {markupRfq.quantity.toLocaleString()}
+                  {activeMarkupRfq.quantity.toLocaleString()}
                 </span>
               </div>
               <div>
                 <span className="text-muted">Dealer Price</span>
                 <span className="ml-2 text-default tabular-nums">
-                  {markupRfq.dealerBestPrice != null
-                    ? `$${markupRfq.dealerBestPrice.toFixed(2)}`
+                  {activeMarkupRfq.dealerBestPrice != null
+                    ? `$${activeMarkupRfq.dealerBestPrice.toFixed(2)}`
                     : "n/a"}
                 </span>
               </div>
@@ -316,14 +281,14 @@ export function SalesWorkbenchPanel() {
                 }}
                 className="w-full bg-panel border border-divider text-primary text-xs rounded px-2 py-1.5 focus:outline-none focus:border-amber-500 tabular-nums"
               />
-              {markupRfq.dealerBestPrice != null && markupBps.value && (
+              {activeMarkupRfq.dealerBestPrice != null && markupBps.value && (
                 <div className="mt-1 text-[10px] text-muted">
                   Client price:{" "}
                   <span className="text-amber-300 tabular-nums font-semibold">
                     $
-                    {(markupRfq.side === "BUY"
-                      ? markupRfq.dealerBestPrice * (1 + Number(markupBps.value) / 10_000)
-                      : markupRfq.dealerBestPrice * (1 - Number(markupBps.value) / 10_000)
+                    {(activeMarkupRfq.side === "BUY"
+                      ? activeMarkupRfq.dealerBestPrice * (1 + Number(markupBps.value) / 10_000)
+                      : activeMarkupRfq.dealerBestPrice * (1 - Number(markupBps.value) / 10_000)
                     ).toFixed(2)}
                   </span>
                 </div>
@@ -332,14 +297,14 @@ export function SalesWorkbenchPanel() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => handleMarkup(markupRfq.rfqId)}
+                onClick={() => handleMarkup(activeMarkupRfq.rfqId)}
                 className="flex-1 py-1.5 text-xs font-semibold rounded bg-amber-700 hover:bg-amber-600 text-white transition-colors"
               >
                 Send Quote to Client
               </button>
               <button
                 type="button"
-                onClick={() => handleReject(markupRfq.rfqId)}
+                onClick={() => handleReject(activeMarkupRfq.rfqId)}
                 className="px-3 py-1.5 text-xs font-semibold rounded bg-red-800 hover:bg-red-700 text-white transition-colors"
               >
                 Reject

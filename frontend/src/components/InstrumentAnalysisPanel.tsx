@@ -9,6 +9,10 @@
 
 import { useSignal } from "@preact/signals-react";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
+import {
+  type ReplayFrame,
+  useGetIntelligenceReplayMutation,
+} from "@veta/frontend/store/gatewayApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
@@ -63,12 +67,6 @@ function FeatureBar({ name, value, zScore }: { name: string; value: number; zSco
   );
 }
 
-interface ReplayFrame {
-  ts: number;
-  close: number;
-  signal: { score: number; direction: string; confidence: number };
-}
-
 interface TooltipPayloadItem {
   name: string;
   value: number;
@@ -120,12 +118,10 @@ export function InstrumentAnalysisPanel() {
 
   const allFeatures = useAppSelector((s) => s.intelligence.features);
 
-  const replayLoading = useSignal(false);
   const replayFrames = useSignal<ReplayFrame[] | null>(null);
   const replayError = useSignal<string | null>(null);
 
-  const GATEWAY =
-    (import.meta as { env: Record<string, string> }).env.VITE_GATEWAY_URL ?? "/api/gateway";
+  const [getIntelligenceReplay, { isLoading: replayLoading }] = useGetIntelligenceReplayMutation();
 
   const featureStats = useMemo(() => {
     const symbols = Object.keys(allFeatures);
@@ -147,24 +143,15 @@ export function InstrumentAnalysisPanel() {
 
   async function runBacktest() {
     if (!symbol) return;
-    replayLoading.value = true;
     replayError.value = null;
     replayFrames.value = null;
     try {
       const to = Date.now();
       const from = to - 4 * 60 * 60 * 1000;
-      const res = await fetch(`${GATEWAY}/intelligence/replay`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, from, to }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const frames: ReplayFrame[] = await res.json();
+      const frames = await getIntelligenceReplay({ symbol, from, to }).unwrap();
       replayFrames.value = frames;
     } catch (err) {
       replayError.value = (err as Error).message;
-    } finally {
-      replayLoading.value = false;
     }
   }
 
@@ -229,10 +216,10 @@ export function InstrumentAnalysisPanel() {
         <button
           type="button"
           onClick={runBacktest}
-          disabled={replayLoading.value}
+          disabled={replayLoading}
           className="px-3 py-1 text-xs bg-panel hover:bg-divider text-default rounded transition-colors disabled:opacity-50"
         >
-          {replayLoading.value ? "Running…" : "Run Backtest"}
+          {replayLoading ? "Running…" : "Run Backtest"}
         </button>
         {replayError.value && <div className="mt-2 text-xs text-red-400">{replayError.value}</div>}
 

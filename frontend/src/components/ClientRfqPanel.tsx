@@ -1,8 +1,13 @@
 import { useSignal } from "@preact/signals-react";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
+import {
+  useConfirmRfqMutation,
+  useListRfqsQuery,
+  useRejectRfqMutation,
+  useSubmitRfqMutation,
+} from "@veta/frontend/store/rfqApi.ts";
 import type { OrderSide } from "@veta/frontend/types.ts";
-import { useEffect } from "react";
-import { SELL_SIDE_RFQ_STATE_COLORS, type SellSideRfq } from "./rfq/shared.ts";
+import { SELL_SIDE_RFQ_STATE_COLORS } from "./rfq/shared.ts";
 
 export function ClientRfqPanel() {
   const user = useAppSelector((s) => s.auth.user);
@@ -13,30 +18,19 @@ export function ClientRfqPanel() {
   const limitPrice = useSignal("");
   const submitting = useSignal(false);
   const feedback = useSignal<{ ok: boolean; msg: string } | null>(null);
-  const rfqs = useSignal<SellSideRfq[]>([]);
-  const loading = useSignal(false);
 
-  async function fetchRfqs() {
-    if (!user) return;
-    loading.value = true;
-    try {
-      const res = await fetch(`/api/gateway/rfq/sellside?userId=${encodeURIComponent(user.id)}`);
-      if (res.ok) {
-        const data = (await res.json()) as { rfqs: SellSideRfq[] };
-        rfqs.value = data.rfqs ?? [];
-      }
-    } catch {
-      // best-effort
-    } finally {
-      loading.value = false;
-    }
-  }
+  const {
+    data: rfqs = [],
+    isFetching: loading,
+    refetch,
+  } = useListRfqsQuery(user?.id, {
+    skip: !user,
+    pollingInterval: 15_000,
+  });
 
-  // oxlint-disable react/exhaustive-deps -- fetchRfqs is stable (no deps change)
-  useEffect(() => {
-    fetchRfqs();
-  }, [user?.id]);
-  // oxlint-enable react/exhaustive-deps
+  const [submitRfq] = useSubmitRfqMutation();
+  const [confirmRfq] = useConfirmRfqMutation();
+  const [rejectRfq] = useRejectRfqMutation();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -44,7 +38,7 @@ export function ClientRfqPanel() {
     submitting.value = true;
     feedback.value = null;
     try {
-      const body: Record<string, unknown> = {
+      const body: Parameters<typeof submitRfq>[0] = {
         clientUserId: user.id,
         asset: asset.value.trim().toUpperCase(),
         side: side.value,
@@ -53,23 +47,11 @@ export function ClientRfqPanel() {
       if (limitPrice.value.trim()) {
         body.limitPrice = Number(limitPrice.value);
       }
-      const res = await fetch("/api/gateway/rfq/sellside", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { rfqId: string };
-        feedback.value = { ok: true, msg: `RFQ submitted, ${data.rfqId}` };
-        await fetchRfqs();
-      } else {
-        const err = (await res.json().catch(() => ({ error: "Unknown error" }))) as {
-          error?: string;
-        };
-        feedback.value = { ok: false, msg: err.error ?? `Error ${res.status}` };
-      }
+      const data = await submitRfq(body).unwrap();
+      feedback.value = { ok: true, msg: `RFQ submitted, ${data.rfqId}` };
     } catch (err) {
-      feedback.value = { ok: false, msg: (err as Error).message };
+      const e = err as { data?: { error?: string }; message?: string };
+      feedback.value = { ok: false, msg: e.data?.error ?? e.message ?? "Unknown error" };
     } finally {
       submitting.value = false;
     }
@@ -78,12 +60,7 @@ export function ClientRfqPanel() {
   async function handleConfirm(rfqId: string) {
     if (!user) return;
     try {
-      await fetch(`/api/gateway/rfq/sellside/${rfqId}/confirm`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientUserId: user.id }),
-      });
-      await fetchRfqs();
+      await confirmRfq({ rfqId, clientUserId: user.id }).unwrap();
     } catch {
       /* best-effort */
     }
@@ -92,12 +69,7 @@ export function ClientRfqPanel() {
   async function handleReject(rfqId: string) {
     if (!user) return;
     try {
-      await fetch(`/api/gateway/rfq/sellside/${rfqId}/reject`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rejectedBy: user.id, reason: "client_rejected" }),
-      });
-      await fetchRfqs();
+      await rejectRfq({ rfqId, rejectedBy: user.id, reason: "client_rejected" }).unwrap();
     } catch {
       /* best-effort */
     }
@@ -110,7 +82,7 @@ export function ClientRfqPanel() {
         <span className="text-xs font-semibold text-default uppercase tracking-wider">
           Request for Quote
         </span>
-        {loading.value && <span className="text-[10px] text-muted">refreshing…</span>}
+        {loading && <span className="text-[10px] text-muted">refreshing…</span>}
       </div>
 
       <div className="flex flex-col gap-3 min-h-0 overflow-auto flex-1 p-3">
@@ -220,14 +192,14 @@ export function ClientRfqPanel() {
             </span>
             <button
               type="button"
-              onClick={fetchRfqs}
+              onClick={() => void refetch()}
               className="text-[10px] text-muted hover:text-default transition-colors"
             >
               Refresh
             </button>
           </div>
 
-          {rfqs.value.length === 0 ? (
+          {rfqs.length === 0 ? (
             <div className="text-xs text-subtle py-2">No RFQs yet.</div>
           ) : (
             <div className="overflow-x-auto">
@@ -244,7 +216,7 @@ export function ClientRfqPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rfqs.value.map((rfq) => (
+                  {rfqs.map((rfq) => (
                     <tr key={rfq.rfqId} className="border-t border-panel hover:bg-surface">
                       <td className="py-1.5 pr-2 text-label font-mono text-[10px]">{rfq.rfqId}</td>
                       <td className="py-1.5 pr-2 text-secondary font-semibold">{rfq.asset}</td>

@@ -1,34 +1,14 @@
 import { useSignal } from "@preact/signals-react";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
-import { Fragment, useEffect } from "react";
-
-type ProductState = "draft" | "structured" | "issued" | "sold" | "unwound";
-
-interface ProductLeg {
-  legId: string;
-  type: "equity" | "bond" | "option";
-  symbol: string;
-  weight: number; // fraction 0-1
-  quantity?: number;
-  estimatedPrice?: number;
-  isin?: string;
-}
-
-interface Product {
-  productId: string;
-  name: string;
-  description: string;
-  state: ProductState;
-  legs: ProductLeg[];
-  targetNotional: number;
-  currency: string;
-  createdBy: string;
-  issuedAt?: number;
-  soldTo?: string;
-  rfqId?: string;
-  createdAt: number;
-  updatedAt: number;
-}
+import {
+  type Product,
+  type ProductState,
+  useListProductsQuery,
+  useSellProductMutation,
+  useUnwindProductMutation,
+} from "@veta/frontend/store/productsApi.ts";
+import { useSubmitRfqMutation } from "@veta/frontend/store/rfqApi.ts";
+import { Fragment } from "react";
 
 const STATE_COLOURS: Record<ProductState, string> = {
   draft: "bg-zinc-800 text-zinc-300 border-zinc-600",
@@ -57,39 +37,28 @@ export function ProductBookPanel() {
   const user = useAppSelector((s) => s.auth.user);
   const role = user?.role ?? "";
 
-  const products = useSignal<Product[]>([]);
   const stateFilter = useSignal<ProductState | "all">("all");
   const expandedId = useSignal<string | null>(null);
-  const loading = useSignal(false);
-  const error = useSignal<string | null>(null);
   const feedback = useSignal<{ productId: string; ok: boolean; msg: string } | null>(null);
 
-  async function fetchProducts() {
-    loading.value = true;
-    error.value = null;
-    try {
-      const qs = new URLSearchParams();
-      if (stateFilter.value !== "all") qs.set("state", stateFilter.value);
-      const res = await fetch(`/api/gateway/products?${qs.toString()}`);
-      if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        error.value = data.error ?? `HTTP ${res.status}`;
-        return;
-      }
-      const body: unknown = await res.json();
-      products.value = Array.isArray(body) ? (body as Product[]) : [];
-    } catch (err) {
-      error.value = (err as Error).message;
-    } finally {
-      loading.value = false;
-    }
-  }
+  const queryArg = stateFilter.value !== "all" ? { state: stateFilter.value } : undefined;
+  const {
+    data: products = [],
+    isFetching: loading,
+    error: queryError,
+  } = useListProductsQuery(queryArg);
 
-  // oxlint-disable react/exhaustive-deps -- fetchProducts is stable (no deps change)
-  useEffect(() => {
-    void fetchProducts();
-  }, [stateFilter.value]);
-  // oxlint-enable react/exhaustive-deps
+  const [submitRfq] = useSubmitRfqMutation();
+  const [sellProduct] = useSellProductMutation();
+  const [unwindProduct] = useUnwindProductMutation();
+
+  const error = queryError
+    ? "data" in queryError && (queryError.data as { error?: string }).error
+      ? (queryError.data as { error: string }).error
+      : "status" in queryError
+        ? `HTTP ${queryError.status}`
+        : "Unknown error"
+    : null;
 
   function showFeedback(productId: string, ok: boolean, msg: string) {
     feedback.value = { productId, ok, msg };
@@ -100,69 +69,45 @@ export function ProductBookPanel() {
 
   async function handleRequestQuote(product: Product) {
     try {
-      const res = await fetch("/api/gateway/rfq/sellside", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clientUserId: user?.id,
-          asset: product.name,
-          side: "BUY",
-          quantity: 1,
-          limitPrice: product.targetNotional,
-        }),
-      });
-      const data = (await res.json()) as { rfqId?: string; error?: string };
-      if (!res.ok) {
-        showFeedback(product.productId, false, data.error ?? "Failed to request quote.");
-        return;
-      }
+      const data = await submitRfq({
+        clientUserId: user?.id ?? "",
+        asset: product.name,
+        side: "BUY",
+        quantity: 1,
+        limitPrice: product.targetNotional,
+      }).unwrap();
       showFeedback(product.productId, true, `Quote requested (RFQ: ${data.rfqId ?? "submitted"})`);
     } catch (err) {
-      showFeedback(product.productId, false, (err as Error).message);
+      const e = err as { data?: { error?: string }; message?: string };
+      showFeedback(
+        product.productId,
+        false,
+        e.data?.error ?? e.message ?? "Failed to request quote."
+      );
     }
   }
 
   async function handleSell(product: Product) {
     try {
-      const res = await fetch(`/api/gateway/products/${product.productId}/sell`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ soldTo: "eve", rfqId: "" }),
-      });
-      const data = (await res.json()) as {
-        state?: ProductState;
-        error?: string;
-      };
-      if (!res.ok) {
-        showFeedback(product.productId, false, data.error ?? "Failed to mark as sold.");
-        return;
-      }
+      await sellProduct({ productId: product.productId, soldTo: "eve", rfqId: "" }).unwrap();
       showFeedback(product.productId, true, "Product marked as sold.");
-      void fetchProducts();
     } catch (err) {
-      showFeedback(product.productId, false, (err as Error).message);
+      const e = err as { data?: { error?: string }; message?: string };
+      showFeedback(
+        product.productId,
+        false,
+        e.data?.error ?? e.message ?? "Failed to mark as sold."
+      );
     }
   }
 
   async function handleUnwind(product: Product) {
     try {
-      const res = await fetch(`/api/gateway/products/${product.productId}/unwind`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      const data = (await res.json()) as {
-        state?: ProductState;
-        error?: string;
-      };
-      if (!res.ok) {
-        showFeedback(product.productId, false, data.error ?? "Failed to unwind.");
-        return;
-      }
+      await unwindProduct({ productId: product.productId }).unwrap();
       showFeedback(product.productId, true, "Product unwound.");
-      void fetchProducts();
     } catch (err) {
-      showFeedback(product.productId, false, (err as Error).message);
+      const e = err as { data?: { error?: string }; message?: string };
+      showFeedback(product.productId, false, e.data?.error ?? e.message ?? "Failed to unwind.");
     }
   }
 
@@ -177,14 +122,9 @@ export function ProductBookPanel() {
         <span className="text-xs font-semibold text-default uppercase tracking-wider">
           Product Book
         </span>
-        <button
-          type="button"
-          onClick={() => void fetchProducts()}
-          disabled={loading.value}
-          className="text-[10px] text-sky-500 hover:text-sky-400 transition-colors disabled:opacity-50"
-        >
-          {loading.value ? "Loading…" : "Refresh"}
-        </button>
+        <span className="text-[10px] text-muted">
+          {loading ? "Loading…" : `${products.length} product${products.length !== 1 ? "s" : ""}`}
+        </span>
       </div>
 
       {/* State filter tabs */}
@@ -208,21 +148,21 @@ export function ProductBookPanel() {
       </div>
 
       {/* Error state */}
-      {error.value && (
+      {error && (
         <div className="mx-3 mt-2 rounded border border-red-700/40 bg-red-950/30 px-2.5 py-1.5 text-[10px] text-red-400">
-          {error.value}
+          {error}
         </div>
       )}
 
       {/* Products table */}
       <div className="flex-1 min-h-0 overflow-auto">
-        {products.value.length === 0 && !loading.value && (
+        {products.length === 0 && !loading && (
           <div className="flex items-center justify-center py-10 text-subtle text-xs">
             No products found
           </div>
         )}
 
-        {products.value.length > 0 && (
+        {products.length > 0 && (
           <table className="w-full text-[10px] border-collapse">
             <thead>
               <tr className="bg-panel/60 text-muted text-left sticky top-0">
@@ -256,7 +196,7 @@ export function ProductBookPanel() {
               </tr>
             </thead>
             <tbody>
-              {products.value.map((product) => {
+              {products.map((product) => {
                 const isExpanded = expandedId.value === product.productId;
                 const fb = feedback.value?.productId === product.productId ? feedback.value : null;
                 return (

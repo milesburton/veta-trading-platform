@@ -1,23 +1,5 @@
 import { useSignal } from "@preact/signals-react";
-
-interface TransactionReportRow {
-  transactionReference: string;
-  tradingDateTime: string;
-  instrumentId: string;
-  buyerCode: string;
-  sellerCode: string;
-  quantity: number;
-  price: number;
-  venueMic: string | null;
-  algoIndicator: boolean;
-}
-
-interface ReportResponse {
-  date: string;
-  count: number;
-  unsupportedFields: string[];
-  reports: TransactionReportRow[];
-}
+import { useGetTransactionReportQuery } from "@veta/frontend/store/gatewayApi.ts";
 
 const REPORT_URL = "/api/gateway/reports/transactions";
 
@@ -27,39 +9,27 @@ function today(): string {
 
 export function RegulatoryReportsPanel() {
   const date = useSignal(today());
-  const result = useSignal<ReportResponse | null>(null);
-  const error = useSignal<string | null>(null);
-  const loading = useSignal(false);
+  const fetchDate = useSignal<string | null>(null);
+  const downloadError = useSignal<string | null>(null);
 
-  async function load() {
-    loading.value = true;
-    error.value = null;
-    try {
-      const res = await fetch(`${REPORT_URL}?date=${date.value}`, { credentials: "include" });
-      if (!res.ok) {
-        error.value =
-          res.status === 403 ? "Not permitted to read reports" : `Request failed (${res.status})`;
-        result.value = null;
-        return;
-      }
-      result.value = (await res.json()) as ReportResponse;
-    } catch {
-      error.value = "Report service unreachable";
-      result.value = null;
-    } finally {
-      loading.value = false;
-    }
-  }
+  const {
+    data: result,
+    isFetching: loading,
+    error: queryError,
+  } = useGetTransactionReportQuery(
+    { date: fetchDate.value ?? "" },
+    { skip: fetchDate.value === null }
+  );
 
   async function download(format: "csv" | "json") {
-    error.value = null;
+    downloadError.value = null;
     const day = date.value;
     try {
       const res = await fetch(`${REPORT_URL}?date=${day}&format=${format}`, {
         credentials: "include",
       });
       if (!res.ok) {
-        error.value = `Download failed (${res.status})`;
+        downloadError.value = `Download failed (${res.status})`;
         return;
       }
       const url = URL.createObjectURL(await res.blob());
@@ -69,9 +39,15 @@ export function RegulatoryReportsPanel() {
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      error.value = "Report service unreachable";
+      downloadError.value = "Report service unreachable";
     }
   }
+
+  const errorMsg = queryError
+    ? "status" in queryError && queryError.status === 403
+      ? "Not permitted to read reports"
+      : `Request failed (${"status" in queryError ? queryError.status : "unknown"})`
+    : downloadError.value;
 
   return (
     <div className="flex flex-col h-full bg-page text-default text-xs">
@@ -96,11 +72,13 @@ export function RegulatoryReportsPanel() {
         />
         <button
           type="button"
-          onClick={load}
-          disabled={loading.value}
+          onClick={() => {
+            fetchDate.value = date.value;
+          }}
+          disabled={loading}
           className="px-2 py-1 border border-panel rounded"
         >
-          {loading.value ? "Loading" : "Preview"}
+          {loading ? "Loading" : "Preview"}
         </button>
         <button
           type="button"
@@ -118,19 +96,18 @@ export function RegulatoryReportsPanel() {
         </button>
       </div>
       <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
-        {error.value ? (
+        {errorMsg ? (
           <p role="alert" className="text-red-400">
-            {error.value}
+            {errorMsg}
           </p>
-        ) : result.value === null ? (
+        ) : result === undefined ? (
           <p className="text-muted">Choose a date and preview the report.</p>
-        ) : result.value.count === 0 ? (
-          <p className="text-muted">No fills recorded for {result.value.date}.</p>
+        ) : result.count === 0 ? (
+          <p className="text-muted">No fills recorded for {result.date}.</p>
         ) : (
           <>
             <p className="text-muted mb-2">
-              {result.value.count} transaction{result.value.count === 1 ? "" : "s"} on{" "}
-              {result.value.date}
+              {result.count} transaction{result.count === 1 ? "" : "s"} on {result.date}
             </p>
             <table className="w-full">
               <thead>
@@ -147,7 +124,7 @@ export function RegulatoryReportsPanel() {
                 </tr>
               </thead>
               <tbody>
-                {result.value.reports.map((r) => (
+                {result.reports.map((r) => (
                   <tr key={r.transactionReference} className="border-t border-panel">
                     <td className="py-1">{r.transactionReference}</td>
                     <td className="py-1">{r.tradingDateTime}</td>
@@ -162,9 +139,7 @@ export function RegulatoryReportsPanel() {
                 ))}
               </tbody>
             </table>
-            <p className="text-muted mt-3">
-              Not reported: {result.value.unsupportedFields.join("; ")}.
-            </p>
+            <p className="text-muted mt-3">Not reported: {result.unsupportedFields.join("; ")}.</p>
           </>
         )}
       </div>

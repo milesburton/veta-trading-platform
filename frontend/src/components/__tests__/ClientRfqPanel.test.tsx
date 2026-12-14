@@ -1,43 +1,40 @@
-import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ClientRfqPanel } from "@veta/frontend/components/ClientRfqPanel";
 import type { SellSideRfq } from "@veta/frontend/components/rfq/shared";
-import { authSlice } from "@veta/frontend/store/authSlice";
-import { Provider } from "react-redux";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-function makeStore() {
-  return configureStore({
-    reducer: { auth: authSlice.reducer },
-    preloadedState: {
+const rfqsHolder = vi.hoisted(() => ({ rfqs: [] as SellSideRfq[] }));
+const submitRfqMock = vi.hoisted(() => vi.fn());
+const confirmRfqMock = vi.hoisted(() => vi.fn());
+const rejectRfqMock = vi.hoisted(() => vi.fn());
+const refetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock("../../store/rfqApi.ts", () => ({
+  useListRfqsQuery: () => ({
+    data: rfqsHolder.rfqs,
+    isFetching: false,
+    refetch: refetchMock,
+  }),
+  useSubmitRfqMutation: () => [submitRfqMock, { isLoading: false }],
+  useConfirmRfqMutation: () => [confirmRfqMock, { isLoading: false }],
+  useRejectRfqMutation: () => [rejectRfqMock, { isLoading: false }],
+}));
+
+vi.mock("../../store/hooks.ts", () => ({
+  useAppSelector: (selector: (state: unknown) => unknown) => {
+    const state = {
       auth: {
         user: {
           id: "client-1",
           name: "Client One",
-          role: "trader" as const,
+          role: "trader",
           avatar_emoji: "C",
         },
-        limits: {
-          max_order_qty: 10_000,
-          max_daily_notional: 1_000_000,
-          allowed_strategies: ["LIMIT"],
-          allowed_desks: ["equity"],
-          dark_pool_access: false,
-        },
-        status: "authenticated" as const,
-        sessionExpired: false,
       },
-    },
-  });
-}
-
-function renderPanel() {
-  render(
-    <Provider store={makeStore()}>
-      <ClientRfqPanel />
-    </Provider>
-  );
-}
+    };
+    return selector(state);
+  },
+}));
 
 function makeRfq(overrides: Partial<SellSideRfq> = {}): SellSideRfq {
   return {
@@ -54,33 +51,20 @@ function makeRfq(overrides: Partial<SellSideRfq> = {}): SellSideRfq {
 }
 
 beforeEach(() => {
-  vi.restoreAllMocks();
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
+  rfqsHolder.rfqs = [];
+  submitRfqMock.mockReset();
+  confirmRfqMock.mockReset();
+  rejectRfqMock.mockReset();
+  refetchMock.mockReset();
 });
 
 describe("ClientRfqPanel", () => {
   it("submits an RFQ and shows success feedback", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [] }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqId: "rfq-new" }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [makeRfq({ rfqId: "rfq-new" })] }),
-      } as Response);
+    submitRfqMock.mockReturnValue({ unwrap: () => Promise.resolve({ rfqId: "rfq-new" }) });
 
-    renderPanel();
+    render(<ClientRfqPanel />);
 
-    await screen.findByText(/No RFQs yet/i);
+    expect(screen.getByText(/No RFQs yet/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Symbol/i), {
       target: { value: "msft" },
@@ -95,17 +79,13 @@ describe("ClientRfqPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Submit RFQ/i }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside",
+      expect(submitRfqMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({
-            clientUserId: "client-1",
-            asset: "MSFT",
-            side: "SELL",
-            quantity: 250,
-            limitPrice: 101.25,
-          }),
+          clientUserId: "client-1",
+          asset: "MSFT",
+          side: "SELL",
+          quantity: 250,
+          limitPrice: 101.25,
         })
       );
     });
@@ -114,80 +94,43 @@ describe("ClientRfqPanel", () => {
   });
 
   it("shows API error feedback for failed submit", async () => {
-    vi.spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [] }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 400,
-        json: async () => ({ error: "invalid quantity" }),
-      } as Response);
+    submitRfqMock.mockReturnValue({
+      unwrap: () => Promise.reject({ data: { error: "invalid quantity" } }),
+    });
 
-    renderPanel();
+    render(<ClientRfqPanel />);
 
-    await screen.findByText(/No RFQs yet/i);
     fireEvent.click(screen.getByRole("button", { name: /Submit RFQ/i }));
 
     expect(await screen.findByText("invalid quantity")).toBeInTheDocument();
   });
 
   it("renders confirmation actions and sends confirm/reject", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              rfqId: "rfq-confirm",
-              state: "CLIENT_CONFIRMATION",
-              clientQuotedPrice: 100.12,
-            }),
-          ],
-        }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [] }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          rfqs: [
-            makeRfq({
-              rfqId: "rfq-confirm",
-              state: "CLIENT_CONFIRMATION",
-              clientQuotedPrice: 100.12,
-            }),
-          ],
-        }),
-      } as Response)
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({ rfqs: [] }),
-      } as Response);
+    rfqsHolder.rfqs = [
+      makeRfq({
+        rfqId: "rfq-confirm",
+        state: "CLIENT_CONFIRMATION",
+        clientQuotedPrice: 100.12,
+      }),
+    ];
+    confirmRfqMock.mockReturnValue({ unwrap: () => Promise.resolve() });
+    rejectRfqMock.mockReturnValue({ unwrap: () => Promise.resolve() });
 
-    renderPanel();
+    render(<ClientRfqPanel />);
 
     await screen.findByText("rfq-confirm");
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside/rfq-confirm/confirm",
-        expect.objectContaining({ method: "PUT" })
+      expect(confirmRfqMock).toHaveBeenCalledWith(
+        expect.objectContaining({ rfqId: "rfq-confirm" })
       );
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/gateway/rfq/sellside/rfq-confirm/reject",
-        expect.objectContaining({ method: "PUT" })
-      );
+      expect(rejectRfqMock).toHaveBeenCalledWith(expect.objectContaining({ rfqId: "rfq-confirm" }));
     });
   });
 });

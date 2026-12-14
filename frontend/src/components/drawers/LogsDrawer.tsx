@@ -1,11 +1,9 @@
 import { useSignal } from "@preact/signals-react";
-import { useEffect, useRef } from "react";
+import { type LogQueryParams, useQueryLogsQuery } from "@veta/frontend/store/gatewayApi.ts";
+import { useRef } from "react";
 import { Drawer } from "./Drawer.tsx";
 
 export const LOGS_DRAWER_ID = "logs";
-
-const ORIGIN = typeof window !== "undefined" ? globalThis.location.origin : "";
-const ENDPOINT = `${ORIGIN}/api/gateway/logs/query`;
 
 const SERVICES = [
   "all",
@@ -35,22 +33,6 @@ const SINCE_PRESETS = [
   { id: "6h", label: "6h" },
 ];
 
-interface LogLine {
-  ts: number;
-  service: string;
-  level: string;
-  message: string;
-  trace_id?: string;
-  raw: string;
-}
-
-interface QueryResponse {
-  lines: LogLine[];
-  source: "loki" | "ring-buffer";
-  lokiConfigured: boolean;
-  ringSize: number;
-}
-
 const LEVEL_COLOURS: Record<string, string> = {
   error: "text-red-400",
   warn: "text-amber-400",
@@ -68,47 +50,36 @@ export function LogsDrawer() {
   const level = useSignal<string>("all");
   const search = useSignal<string>("");
   const since = useSignal<string>("15m");
-  const lines = useSignal<LogLine[]>([]);
-  const meta = useSignal<{ source: string; lokiConfigured: boolean } | null>(null);
-  const isLoading = useSignal<boolean>(false);
-  const error = useSignal<string | null>(null);
 
+  const committedParams = useSignal<LogQueryParams>({ since: "15m" });
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function runQuery() {
-    isLoading.value = true;
-    error.value = null;
-    const params = new URLSearchParams({ since: since.value, limit: "300" });
-    if (service.value !== "all") params.set("service", service.value);
-    if (level.value !== "all") params.set("level", level.value);
-    if (search.value.trim().length > 0) params.set("q", search.value.trim());
-    try {
-      const res = await fetch(`${ENDPOINT}?${params.toString()}`, { credentials: "include" });
-      if (!res.ok) {
-        error.value = `HTTP ${res.status}`;
-        lines.value = [];
-        return;
-      }
-      const body = (await res.json()) as QueryResponse;
-      lines.value = body.lines;
-      meta.value = { source: body.source, lokiConfigured: body.lokiConfigured };
-    } catch (err) {
-      error.value = (err as Error).message;
-      lines.value = [];
-    } finally {
-      isLoading.value = false;
-    }
+  const {
+    data,
+    isFetching: isLoading,
+    error: queryError,
+    refetch,
+  } = useQueryLogsQuery(committedParams.value);
+
+  const lines = data?.lines ?? [];
+  const meta = data ? { source: data.source, lokiConfigured: data.lokiConfigured } : null;
+  const errorMsg = queryError
+    ? "status" in queryError
+      ? `HTTP ${queryError.status}`
+      : (queryError as Error).message
+    : null;
+
+  function commit() {
+    const params: LogQueryParams = { since: since.value, limit: 300 };
+    if (service.value !== "all") params.service = service.value;
+    if (level.value !== "all") params.level = level.value;
+    if (search.value.trim()) params.q = search.value.trim();
+    committedParams.value = params;
   }
 
-  // oxlint-disable react/exhaustive-deps -- run once on mount
-  useEffect(() => {
-    runQuery();
-  }, []);
-  // oxlint-enable react/exhaustive-deps
-
-  function scheduleRun(delayMs = 250) {
+  function scheduleCommit(delayMs = 250) {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => runQuery(), delayMs);
+    debounceRef.current = setTimeout(commit, delayMs);
   }
 
   return (
@@ -122,18 +93,18 @@ export function LogsDrawer() {
               value={search.value}
               onInput={(e) => {
                 search.value = (e.target as HTMLInputElement).value;
-                scheduleRun(400);
+                scheduleCommit(400);
               }}
               className="flex-1 bg-surface border border-panel rounded px-2 py-1 text-secondary focus:border-emerald-700 focus:outline-none"
               data-testid="logs-search"
             />
             <button
               type="button"
-              onClick={() => runQuery()}
+              onClick={() => void refetch()}
               className="px-2 py-1 rounded border border-divider text-default hover:border-emerald-700 hover:text-emerald-300 transition-colors"
               data-testid="logs-refresh"
             >
-              {isLoading.value ? "…" : "Refresh"}
+              {isLoading ? "…" : "Refresh"}
             </button>
           </div>
 
@@ -144,7 +115,7 @@ export function LogsDrawer() {
                 value={service.value}
                 onChange={(e) => {
                   service.value = (e.target as HTMLSelectElement).value;
-                  scheduleRun(0);
+                  scheduleCommit(0);
                 }}
                 className="bg-surface border border-panel rounded px-1.5 py-0.5 text-[11px] text-secondary"
                 data-testid="logs-service"
@@ -162,7 +133,7 @@ export function LogsDrawer() {
                 value={level.value}
                 onChange={(e) => {
                   level.value = (e.target as HTMLSelectElement).value;
-                  scheduleRun(0);
+                  scheduleCommit(0);
                 }}
                 className="bg-surface border border-panel rounded px-1.5 py-0.5 text-[11px] text-secondary"
                 data-testid="logs-level"
@@ -182,7 +153,7 @@ export function LogsDrawer() {
                   type="button"
                   onClick={() => {
                     since.value = p.id;
-                    scheduleRun(0);
+                    scheduleCommit(0);
                   }}
                   aria-pressed={since.value === p.id}
                   className={`px-1.5 py-0.5 rounded text-[11px] border transition-colors ${
@@ -197,22 +168,22 @@ export function LogsDrawer() {
             </div>
           </div>
 
-          {meta.value && (
+          {meta && (
             <div className="text-[10px] text-muted">
-              {lines.value.length} line(s) · source: {meta.value.source}
-              {!meta.value.lokiConfigured &&
+              {lines.length} line(s) · source: {meta.source}
+              {!meta.lokiConfigured &&
                 " (Loki unavailable, falling back to in-process ring buffer)"}
             </div>
           )}
         </div>
 
         <div className="flex-1 overflow-auto font-mono text-[11px] leading-relaxed">
-          {error.value && <div className="px-3 py-3 text-red-400">Error: {error.value}</div>}
-          {!error.value && lines.value.length === 0 && !isLoading.value && (
+          {errorMsg && <div className="px-3 py-3 text-red-400">Error: {errorMsg}</div>}
+          {!errorMsg && lines.length === 0 && !isLoading && (
             <div className="px-3 py-3 text-muted">No matching log lines.</div>
           )}
           <ul className="divide-y divide-surface/60">
-            {lines.value.map((l) => (
+            {lines.map((l) => (
               <li
                 key={`${l.ts}-${l.service}-${l.message}`}
                 className="px-3 py-1.5 hover:bg-surface/40 grid grid-cols-[6.5rem_5rem_5rem_1fr] gap-2"
