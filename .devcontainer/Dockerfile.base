@@ -7,9 +7,9 @@
 # =============================================================================
 
 # Redpanda binaries: copied into the dev container so services can publish/consume
-FROM redpandadata/redpanda:v24.3.6 AS redpanda-src
+FROM redpandadata/redpanda:v24.3.6@sha256:04baa40ed34edf86028396f762be802f3b6b0acaab65e9de696a3f15d54c550f AS redpanda-src
 
-FROM ubuntu:22.04
+FROM ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
 
 ENV DEBIAN_FRONTEND=noninteractive
 
