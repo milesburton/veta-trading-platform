@@ -520,12 +520,13 @@ if (!usePg) {
 }
 
 setInterval(() => {
-  const cutoff = Date.now() - RFQ_RETENTION_MS;
-  rfqStore.values().then((all) => {
+  void (async () => {
+    const cutoff = Date.now() - RFQ_RETENTION_MS;
+    const all = await rfqStore.values().catch(() => []);
     for (const rfq of all) {
-      if (rfq.createdAt < cutoff) rfqStore.delete(rfq.rfqId).catch(() => {});
+      if (rfq.createdAt < cutoff) await rfqStore.delete(rfq.rfqId).catch(() => {});
     }
-  }).catch(() => {});
+  })();
 }, 60_000);
 
 async function publishSsRfqUpdate(rfq: SellSideRfq): Promise<void> {
@@ -557,10 +558,9 @@ serveFetch({ port: PORT }, async (req) => {
   // GET /rfq/stats, must be checked before /rfq/:id to avoid "stats" being treated as an id
   if (path === "/rfq/stats" && req.method === "GET") {
     const all = await rfqStore.values();
-    const byState = all.reduce<Record<string, number>>((acc, r) => {
-      acc[r.state] = (acc[r.state] ?? 0) + 1;
-      return acc;
-    }, {});
+    const byState = Object.fromEntries(
+      [...new Set(all.map((r) => r.state))].map((s) => [s, all.filter((r) => r.state === s).length]),
+    );
     return json({
       service: "rfq-service",
       version: VERSION,
@@ -647,10 +647,9 @@ serveFetch({ port: PORT }, async (req) => {
   // GET /rfq/sellside/stats, must be before /rfq/sellside/:id
   if (path === "/rfq/sellside/stats" && req.method === "GET") {
     const ssAll = await sellSideRfqStore.values();
-    const byState = ssAll.reduce<Record<string, number>>((acc, r) => {
-      acc[r.state] = (acc[r.state] ?? 0) + 1;
-      return acc;
-    }, {});
+    const byState = Object.fromEntries(
+      [...new Set(ssAll.map((r) => r.state))].map((s) => [s, ssAll.filter((r) => r.state === s).length]),
+    );
     return json({ total: ssAll.length, byState });
   }
 

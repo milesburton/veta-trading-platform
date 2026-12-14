@@ -82,7 +82,7 @@ function makePool(client: PooledClient): Pool {
     end() {
       return Promise.resolve();
     },
-  };
+  } as unknown as Pool;
 }
 
 test("pg store: get returns undefined when no rows", async () => {
