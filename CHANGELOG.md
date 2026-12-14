@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.134.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.133.0...veta-trading-platform-v1.134.0) (2026-12-14)
+
+
+### Features
+
+* **rfq:** Postgres persistence for RFQ and sell-side stores ([0f3d7f7](https://github.com/milesburton/veta-trading-platform/commit/0f3d7f7185969c45a7d7eaf2eb264ce9b39b5b5b))
+
+
+### Bug Fixes
+
+* **rfq:** fix TS mock type, replace mutable reduce and promise chain ([6aa906a](https://github.com/milesburton/veta-trading-platform/commit/6aa906a827770fdcd8fc97358a70b2454a8ef72b))
+
 ## [1.133.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.132.3...veta-trading-platform-v1.133.0) (2026-12-13)
 
 
