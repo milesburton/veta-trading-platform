@@ -1,7 +1,5 @@
 import { useSignal } from "@preact/signals-react";
-import {
-  useGetTransactionReportQuery,
-} from "@veta/frontend/store/gatewayApi.ts";
+import { useGetTransactionReportQuery } from "@veta/frontend/store/gatewayApi.ts";
 
 const REPORT_URL = "/api/gateway/reports/transactions";
 
@@ -48,7 +46,7 @@ export function RegulatoryReportsPanel() {
   const errorMsg = queryError
     ? "status" in queryError && queryError.status === 403
       ? "Not permitted to read reports"
-      : `Request failed (${("status" in queryError ? queryError.status : "unknown")})`
+      : `Request failed (${"status" in queryError ? queryError.status : "unknown"})`
     : downloadError.value;
 
   return (
@@ -109,8 +107,7 @@ export function RegulatoryReportsPanel() {
         ) : (
           <>
             <p className="text-muted mb-2">
-              {result.count} transaction{result.count === 1 ? "" : "s"} on{" "}
-              {result.date}
+              {result.count} transaction{result.count === 1 ? "" : "s"} on {result.date}
             </p>
             <table className="w-full">
               <thead>
@@ -142,9 +139,7 @@ export function RegulatoryReportsPanel() {
                 ))}
               </tbody>
             </table>
-            <p className="text-muted mt-3">
-              Not reported: {result.unsupportedFields.join("; ")}.
-            </p>
+            <p className="text-muted mt-3">Not reported: {result.unsupportedFields.join("; ")}.</p>
           </>
         )}
       </div>

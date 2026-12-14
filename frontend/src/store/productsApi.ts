@@ -39,8 +39,7 @@ export const productsApi = createApi({
   tagTypes: ["Product"],
   endpoints: (builder) => ({
     listProducts: builder.query<Product[], { state: ProductState } | undefined>({
-      query: (filter) =>
-        filter ? `?state=${encodeURIComponent(filter.state)}` : "",
+      query: (filter) => (filter ? `?state=${encodeURIComponent(filter.state)}` : ""),
       transformResponse: (raw: unknown) => (Array.isArray(raw) ? (raw as Product[]) : []),
       providesTags: ["Product"],
     }),
@@ -94,8 +93,11 @@ export const productsApi = createApi({
 
 export const {
   useListProductsQuery,
+  // fallow-ignore-next-line unused-export
   useCreateProductMutation,
+  // fallow-ignore-next-line unused-export
   useUpdateProductLegsMutation,
+  // fallow-ignore-next-line unused-export
   useTransitionProductMutation,
   useSellProductMutation,
   useUnwindProductMutation,

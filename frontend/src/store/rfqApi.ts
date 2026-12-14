@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import type { OrderSide } from "@veta/frontend/types.ts";
 import type { SellSideRfq } from "@veta/frontend/components/rfq/shared.ts";
+import type { OrderSide } from "@veta/frontend/types.ts";
 
 interface SubmitRfqPayload {
   clientUserId: string;
@@ -20,8 +20,7 @@ export const rfqApi = createApi({
   tagTypes: ["Rfq"],
   endpoints: (builder) => ({
     listRfqs: builder.query<SellSideRfq[], string | undefined>({
-      query: (userId) =>
-        userId ? `/sellside?userId=${encodeURIComponent(userId)}` : "/sellside",
+      query: (userId) => (userId ? `/sellside?userId=${encodeURIComponent(userId)}` : "/sellside"),
       transformResponse: (raw: { rfqs: SellSideRfq[] } | SellSideRfq[]) =>
         Array.isArray(raw) ? raw : (raw.rfqs ?? []),
       providesTags: ["Rfq"],

@@ -9,11 +9,11 @@
 
 import { useSignal } from "@preact/signals-react";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
-import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import {
   type ReplayFrame,
   useGetIntelligenceReplayMutation,
 } from "@veta/frontend/store/gatewayApi.ts";
+import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import { useMemo } from "react";

@@ -212,8 +212,18 @@ describe("SalesWorkbenchPanel", () => {
 
   it("opens markup section from the row Markup button", () => {
     rfqsHolder.rfqs = [
-      makeRfq({ rfqId: "rfq-a", state: "SALES_MARKUP", salesUserId: "sales-1", dealerBestPrice: 100 }),
-      makeRfq({ rfqId: "rfq-b", state: "SALES_MARKUP", salesUserId: "sales-1", dealerBestPrice: 200 }),
+      makeRfq({
+        rfqId: "rfq-a",
+        state: "SALES_MARKUP",
+        salesUserId: "sales-1",
+        dealerBestPrice: 100,
+      }),
+      makeRfq({
+        rfqId: "rfq-b",
+        state: "SALES_MARKUP",
+        salesUserId: "sales-1",
+        dealerBestPrice: 200,
+      }),
     ];
 
     render(<SalesWorkbenchPanel />);

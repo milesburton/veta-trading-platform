@@ -130,9 +130,7 @@ describe("ClientRfqPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reject" }));
 
     await waitFor(() => {
-      expect(rejectRfqMock).toHaveBeenCalledWith(
-        expect.objectContaining({ rfqId: "rfq-confirm" })
-      );
+      expect(rejectRfqMock).toHaveBeenCalledWith(expect.objectContaining({ rfqId: "rfq-confirm" }));
     });
   });
 });

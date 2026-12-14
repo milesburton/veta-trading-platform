@@ -44,7 +44,12 @@ vi.mock("../../store/gatewayApi.ts", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../store/gatewayApi.ts")>();
   return {
     ...original,
-    useQueryLogsQuery: () => ({ data: undefined, isFetching: false, error: undefined, refetch: vi.fn() }),
+    useQueryLogsQuery: () => ({
+      data: undefined,
+      isFetching: false,
+      error: undefined,
+      refetch: vi.fn(),
+    }),
   };
 });
 

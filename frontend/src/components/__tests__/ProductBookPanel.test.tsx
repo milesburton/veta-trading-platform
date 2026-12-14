@@ -73,7 +73,9 @@ describe("ProductBookPanel", () => {
 
   it("loads products, expands legs, and sells an issued product", async () => {
     productsHolder.products = [issuedProduct];
-    sellProductMock.mockReturnValue({ unwrap: () => Promise.resolve({ productId: "prd-1", state: "sold" }) });
+    sellProductMock.mockReturnValue({
+      unwrap: () => Promise.resolve({ productId: "prd-1", state: "sold" }),
+    });
 
     render(<ProductBookPanel />);
 
@@ -85,9 +87,7 @@ describe("ProductBookPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Sell$/i }));
     expect(await screen.findByText(/Product marked as sold/i)).toBeInTheDocument();
 
-    expect(sellProductMock).toHaveBeenCalledWith(
-      expect.objectContaining({ productId: "prd-1" })
-    );
+    expect(sellProductMock).toHaveBeenCalledWith(expect.objectContaining({ productId: "prd-1" }));
   });
 
   it("shows request quote action for external client", async () => {
@@ -190,7 +190,9 @@ describe("ProductBookPanel", () => {
   it("clears feedback after the timeout elapses", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     productsHolder.products = [issuedProduct];
-    sellProductMock.mockReturnValue({ unwrap: () => Promise.resolve({ productId: "prd-1", state: "sold" }) });
+    sellProductMock.mockReturnValue({
+      unwrap: () => Promise.resolve({ productId: "prd-1", state: "sold" }),
+    });
     render(<ProductBookPanel />);
     fireEvent.click(screen.getByRole("button", { name: /^Sell$/i }));
     await screen.findByText(/Product marked as sold/i);
@@ -214,7 +216,9 @@ describe("ProductBookPanel", () => {
 
   it("unwinds a sold product", async () => {
     productsHolder.products = [{ ...issuedProduct, state: "sold", name: "Sold Note" }];
-    unwindProductMock.mockReturnValue({ unwrap: () => Promise.resolve({ productId: "prd-1", state: "unwound" }) });
+    unwindProductMock.mockReturnValue({
+      unwrap: () => Promise.resolve({ productId: "prd-1", state: "unwound" }),
+    });
     render(<ProductBookPanel />);
     expect(screen.getByText(/Sold Note/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Unwind$/i }));
@@ -300,7 +304,9 @@ describe("ProductBookPanel", () => {
   });
 
   it("shows no-legs message when an expanded product has no legs", () => {
-    productsHolder.products = [{ ...issuedProduct, productId: "p-empty", name: "Empty Note", legs: [] }];
+    productsHolder.products = [
+      { ...issuedProduct, productId: "p-empty", name: "Empty Note", legs: [] },
+    ];
     render(<ProductBookPanel />);
     fireEvent.click(screen.getByText(/Empty Note/i));
     expect(screen.getByText(/No legs defined/i)).toBeInTheDocument();

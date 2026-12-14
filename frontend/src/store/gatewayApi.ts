@@ -245,7 +245,10 @@ export const gatewayApi = createApi({
     getTransactionReport: builder.query<TransactionReportResponse, { date: string }>({
       query: ({ date }) => `/reports/transactions?date=${encodeURIComponent(date)}`,
     }),
-    getIntelligenceReplay: builder.mutation<ReplayFrame[], { symbol: string; from: number; to: number }>({
+    getIntelligenceReplay: builder.mutation<
+      ReplayFrame[],
+      { symbol: string; from: number; to: number }
+    >({
       query: (body) => ({
         url: "/intelligence/replay",
         method: "POST",
@@ -255,6 +258,7 @@ export const gatewayApi = createApi({
   }),
 });
 
+// fallow-ignore-next-line unused-type
 export interface JournalEntry {
   id: number;
   event_type: string;
@@ -294,6 +298,7 @@ export interface LogQueryResponse {
   ringSize: number;
 }
 
+// fallow-ignore-next-line unused-type
 export interface TransactionReportRow {
   transactionReference: string;
   tradingDateTime: string;
@@ -306,6 +311,7 @@ export interface TransactionReportRow {
   algoIndicator: boolean;
 }
 
+// fallow-ignore-next-line unused-type
 export interface TransactionReportResponse {
   date: string;
   count: number;

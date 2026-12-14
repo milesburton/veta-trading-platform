@@ -52,14 +52,13 @@ export function ProductBookPanel() {
   const [sellProduct] = useSellProductMutation();
   const [unwindProduct] = useUnwindProductMutation();
 
-  const error =
-    queryError
-      ? "data" in queryError && (queryError.data as { error?: string }).error
-        ? (queryError.data as { error: string }).error
-        : "status" in queryError
-          ? `HTTP ${queryError.status}`
-          : "Unknown error"
-      : null;
+  const error = queryError
+    ? "data" in queryError && (queryError.data as { error?: string }).error
+      ? (queryError.data as { error: string }).error
+      : "status" in queryError
+        ? `HTTP ${queryError.status}`
+        : "Unknown error"
+    : null;
 
   function showFeedback(productId: string, ok: boolean, msg: string) {
     feedback.value = { productId, ok, msg };
@@ -80,7 +79,11 @@ export function ProductBookPanel() {
       showFeedback(product.productId, true, `Quote requested (RFQ: ${data.rfqId ?? "submitted"})`);
     } catch (err) {
       const e = err as { data?: { error?: string }; message?: string };
-      showFeedback(product.productId, false, e.data?.error ?? e.message ?? "Failed to request quote.");
+      showFeedback(
+        product.productId,
+        false,
+        e.data?.error ?? e.message ?? "Failed to request quote."
+      );
     }
   }
 
@@ -90,7 +93,11 @@ export function ProductBookPanel() {
       showFeedback(product.productId, true, "Product marked as sold.");
     } catch (err) {
       const e = err as { data?: { error?: string }; message?: string };
-      showFeedback(product.productId, false, e.data?.error ?? e.message ?? "Failed to mark as sold.");
+      showFeedback(
+        product.productId,
+        false,
+        e.data?.error ?? e.message ?? "Failed to mark as sold."
+      );
     }
   }
 

@@ -1,8 +1,5 @@
 import { useSignal } from "@preact/signals-react";
-import {
-  type LogQueryParams,
-  useQueryLogsQuery,
-} from "@veta/frontend/store/gatewayApi.ts";
+import { type LogQueryParams, useQueryLogsQuery } from "@veta/frontend/store/gatewayApi.ts";
 import { useRef } from "react";
 import { Drawer } from "./Drawer.tsx";
 
