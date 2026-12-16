@@ -1,0 +1,66 @@
+{
+  "runLabel": "ci-stack",
+  "runDate": "2026-12-16",
+  "runStartedAt": "2026-12-16T15:26:48.103Z",
+  "target": "http://gateway:5011",
+  "orderCountPerRequest": 1,
+  "iterations": 601,
+  "successRate": 1,
+  "failureRate": 0,
+  "httpReqs": 601,
+  "strategyMix": [
+    {
+      "strategy": "LIMIT",
+      "weight": 30
+    },
+    {
+      "strategy": "TWAP",
+      "weight": 20
+    },
+    {
+      "strategy": "VWAP",
+      "weight": 15
+    },
+    {
+      "strategy": "POV",
+      "weight": 12
+    },
+    {
+      "strategy": "ICEBERG",
+      "weight": 8
+    },
+    {
+      "strategy": "SNIPER",
+      "weight": 5
+    },
+    {
+      "strategy": "ARRIVAL_PRICE",
+      "weight": 5
+    },
+    {
+      "strategy": "MOMENTUM",
+      "weight": 3
+    },
+    {
+      "strategy": "IS",
+      "weight": 2
+    }
+  ],
+  "stages": {
+    "submitDurationMs": {
+      "count": 0,
+      "p50": 25,
+      "p95": 119,
+      "p99": 209,
+      "max": 567
+    },
+    "httpReqDurationMs": {
+      "count": 0,
+      "p50": 24.965,
+      "p95": 118.77,
+      "p99": 209.343,
+      "max": 566.186
+    }
+  },
+  "thresholdsBreached": []
+}
