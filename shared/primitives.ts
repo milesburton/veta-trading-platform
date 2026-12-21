@@ -1,6 +1,6 @@
 export type OrderSide = "BUY" | "SELL";
 
-export const STRATEGIES = [
+export const CORE_STRATEGIES = [
   "LIMIT",
   "TWAP",
   "POV",
@@ -12,7 +12,16 @@ export const STRATEGIES = [
   "MOMENTUM",
 ] as const;
 
+// Strategies run as plugins inside the algo-host service (ADR 0019).
+export const PLUGIN_STRATEGIES = ["PEG", "STOP", "TRAILING_STOP", "ADAPTIVE"] as const;
+
+export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;
+
 export type Strategy = (typeof STRATEGIES)[number];
+
+export type CoreStrategy = (typeof CORE_STRATEGIES)[number];
+
+export type PluginStrategy = (typeof PLUGIN_STRATEGIES)[number];
 
 export type Desk = "equity" | "fi" | "derivatives" | "fx" | "commodities";
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
-import { type AlgoParamInputs, buildAlgoParams } from "../buildAlgoParams";
+import {
+  type AlgoParamInputs,
+  buildAlgoParams,
+  pluginParamErrors,
+  pluginRawValues,
+} from "../buildAlgoParams";
 
 function inputs(overrides: Partial<AlgoParamInputs> = {}): AlgoParamInputs {
   return {
@@ -116,5 +121,36 @@ describe("buildAlgoParams", () => {
       numSlices: NaN,
       participationCap: 25,
     });
+  });
+});
+
+describe("plugin strategies", () => {
+  it("builds plugin params from defaults when nothing is edited", () => {
+    expect(buildAlgoParams("PEG", inputs(), {})).toEqual({
+      strategy: "PEG",
+      pegType: "MID",
+      offsetBps: 0,
+      repriceSecs: 5,
+    });
+  });
+
+  it("uses edited values, keyed by strategy", () => {
+    expect(
+      buildAlgoParams("TRAILING_STOP", inputs(), {
+        "TRAILING_STOP.trailBps": "250",
+        "TRAILING_STOP.activationPrice": "101.5",
+        "PEG.offsetBps": "9",
+      })
+    ).toEqual({ strategy: "TRAILING_STOP", trailBps: 250, activationPrice: 101.5 });
+  });
+
+  it("reports errors for missing required values and none for valid ones", () => {
+    expect(pluginParamErrors("STOP", {})).toEqual(["Stop price: required"]);
+    expect(pluginParamErrors("STOP", { "STOP.stopPrice": "180" })).toEqual([]);
+    expect(pluginParamErrors("TWAP", {})).toEqual([]);
+  });
+
+  it("starts required fields blank when their default is not a valid value", () => {
+    expect(pluginRawValues("STOP", {})).toEqual({ stopPrice: "", limitOffsetBps: "0" });
   });
 });

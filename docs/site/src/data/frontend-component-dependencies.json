@@ -1,6 +1,6 @@
 {
-  "totalComponents": 238,
-  "totalEdges": 230,
+  "totalComponents": 239,
+  "totalEdges": 232,
   "nodes": [
     {
       "name": "App",
@@ -387,10 +387,16 @@
       "importedByCount": 1
     },
     {
+      "name": "PluginStrategyParams",
+      "path": "components/OrderTicket/PluginStrategyParams.tsx",
+      "importCount": 1,
+      "importedByCount": 1
+    },
+    {
       "name": "buildAlgoParams",
       "path": "components/OrderTicket/buildAlgoParams.ts",
       "importCount": 0,
-      "importedByCount": 1
+      "importedByCount": 2
     },
     {
       "name": "buildTrade",
@@ -407,7 +413,7 @@
     {
       "name": "OrderTicket",
       "path": "components/OrderTicket.tsx",
-      "importCount": 9,
+      "importCount": 10,
       "importedByCount": 1
     },
     {

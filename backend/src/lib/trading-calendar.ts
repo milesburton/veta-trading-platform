@@ -1,4 +1,4 @@
-import type { Strategy } from "#veta/primitives";
+import { STRATEGIES, type Strategy } from "#veta/primitives";
 
 export type MarketPhase =
   | "PRE_OPEN"
@@ -20,17 +20,7 @@ export interface SessionState {
   nextTransitionAt?: number;
 }
 
-const ALL_STRATEGIES: Strategy[] = [
-  "LIMIT",
-  "TWAP",
-  "POV",
-  "VWAP",
-  "ICEBERG",
-  "SNIPER",
-  "ARRIVAL_PRICE",
-  "IS",
-  "MOMENTUM",
-];
+const ALL_STRATEGIES: Strategy[] = [...STRATEGIES];
 
 const AUCTION_STRATEGIES: Strategy[] = ["LIMIT"];
 

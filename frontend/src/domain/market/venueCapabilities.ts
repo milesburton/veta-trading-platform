@@ -1,3 +1,4 @@
+import { STRATEGIES } from "@shared/primitives";
 import type { Strategy, VenueMIC } from "@veta/frontend/types";
 
 type RegisteredVenueMIC =
@@ -29,17 +30,7 @@ export interface VenueCapabilities {
 
 // ---------------------------------------------------------------------------
 
-const ALL_LIT_STRATEGIES: Strategy[] = [
-  "LIMIT",
-  "TWAP",
-  "POV",
-  "VWAP",
-  "ICEBERG",
-  "SNIPER",
-  "ARRIVAL_PRICE",
-  "IS",
-  "MOMENTUM",
-];
+const ALL_LIT_STRATEGIES: Strategy[] = [...STRATEGIES];
 
 export const VENUE_REGISTRY: Record<RegisteredVenueMIC, VenueCapabilities> = {
   XNAS: {

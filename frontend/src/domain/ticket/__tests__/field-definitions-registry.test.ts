@@ -1,3 +1,4 @@
+import { STRATEGIES } from "@shared/primitives";
 import {
   quantityLabel,
   quantitySubLabel,
@@ -7,18 +8,14 @@ import { FIELD_REGISTRY, FK, getFieldDef } from "@veta/frontend/domain/ticket/fi
 import { describe, expect, it } from "vite-plus/test";
 
 describe("ticket field definitions", () => {
-  it("contains all supported strategy options", () => {
-    expect(STRATEGY_OPTIONS.map((s) => s.value)).toEqual([
-      "LIMIT",
-      "TWAP",
-      "POV",
-      "VWAP",
-      "ICEBERG",
-      "SNIPER",
-      "ARRIVAL_PRICE",
-      "IS",
-      "MOMENTUM",
-    ]);
+  it("contains every strategy, core first, in the shared order", () => {
+    expect(STRATEGY_OPTIONS.map((s) => s.value)).toEqual([...STRATEGIES]);
+  });
+
+  it("labels plugin strategies with their catalogue title", () => {
+    expect(STRATEGY_OPTIONS.find((s) => s.value === "TRAILING_STOP")?.label).toBe(
+      "TRAILING STOP, Trailing stop"
+    );
   });
 
   it("returns quantity labels by instrument type", () => {

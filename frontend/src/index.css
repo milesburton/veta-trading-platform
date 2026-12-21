@@ -31,6 +31,11 @@
   --semantic-arrival-price: 129 140 248; /* indigo-400 */
   --semantic-is: 45 212 191; /* teal-400     */
   --semantic-momentum: 232 121 249; /* fuchsia-400  */
+  /* Plugin algos (ADR 0019) share one colour per family. */
+  --semantic-algo-execution: 148 163 184; /* slate-400 */
+  --semantic-algo-signal: 163 230 53; /* lime-400 */
+  --semantic-algo-market-making: 251 146 60; /* orange-400 */
+  --semantic-algo-multi-leg: 244 114 182; /* pink-400 */
 
   /* Status semantics, generic UI concepts (order/RFQ/alert state), distinct
      from the trading-concept palette above. Aliased to the closest matching
@@ -117,6 +122,10 @@
   --semantic-arrival-price: 67 56 202; /* indigo-700 */
   --semantic-is: 15 118 110; /* teal-700 */
   --semantic-momentum: 162 28 175; /* fuchsia-700 */
+  --semantic-algo-execution: 51 65 85; /* slate-700 */
+  --semantic-algo-signal: 77 124 15; /* lime-700 */
+  --semantic-algo-market-making: 194 65 12; /* orange-700 */
+  --semantic-algo-multi-leg: 190 24 93; /* pink-700 */
 
   --semantic-status-success: 4 120 87; /* = semantic-up (emerald-700) */
   --semantic-status-pending: 146 64 14; /* amber-800, darker than semantic-taker for AA on bg-surface */

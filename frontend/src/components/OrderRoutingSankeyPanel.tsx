@@ -1,9 +1,17 @@
 import { useSignal } from "@preact/signals-react";
+import { type AlgoFamily, isPluginStrategy, PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
 import { buildRoutingSankeyData } from "@veta/frontend/domain/orderRouting/sankeyData.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type { Strategy } from "@veta/frontend/types.ts";
 import { Layer, Rectangle, ResponsiveContainer, Sankey, Tooltip } from "recharts";
+
+const FAMILY_COLOR: Record<AlgoFamily, () => string> = {
+  execution: () => COLOR.ALGO_EXECUTION,
+  signal: () => COLOR.ALGO_SIGNAL,
+  "market-making": () => COLOR.ALGO_MARKET_MAKING,
+  "multi-leg": () => COLOR.ALGO_MULTI_LEG,
+};
 
 export function strategyColor(strategy: string): string {
   switch (strategy as Strategy) {
@@ -26,7 +34,9 @@ export function strategyColor(strategy: string): string {
     case "MOMENTUM":
       return COLOR.MOMENTUM;
     default:
-      return COLOR.NEUTRAL;
+      return isPluginStrategy(strategy)
+        ? FAMILY_COLOR[PLUGIN_ALGO_CATALOGUE[strategy].family]()
+        : COLOR.NEUTRAL;
   }
 }
 

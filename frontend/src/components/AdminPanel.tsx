@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { STRATEGIES } from "@shared/primitives";
 import {
   useGetJournalQuery,
   useGetMarketHoursQuery,
@@ -17,7 +18,7 @@ import type { MarketHoursAssetClass } from "@veta/frontend/types/marketHours.ts"
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import { MarketHoursModeSwitch } from "./MarketHoursModeSwitch.tsx";
 
-const ALL_STRATEGIES = ["LIMIT", "TWAP", "POV", "VWAP"];
+const ALL_STRATEGIES: readonly string[] = STRATEGIES;
 
 const MARKET_HOURS_ASSET_CLASSES: { id: MarketHoursAssetClass; label: string }[] = [
   { id: "equity", label: "Equity" },
@@ -117,7 +118,7 @@ function UserLimitsRow({ user, isAdmin, idx }: UserLimitsRowProps) {
         </td>
         <td className="px-3 py-2">
           {lim ? (
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1 max-w-xs">
               {ALL_STRATEGIES.map((s) => {
                 const enabled = lim.allowed_strategies.includes(s);
                 return (
@@ -132,7 +133,7 @@ function UserLimitsRow({ user, isAdmin, idx }: UserLimitsRowProps) {
                         : "bg-panel text-subtle hover:bg-divider"
                     }`}
                   >
-                    {s}
+                    {s.replaceAll("_", " ")}
                   </button>
                 );
               })}

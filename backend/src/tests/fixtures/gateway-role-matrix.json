@@ -270,6 +270,12 @@
     ]
   },
   "proxy": {
+    "algo-host": [
+      "admin",
+      "desk-head",
+      "risk-manager",
+      "trader"
+    ],
     "analytics": "all",
     "arrival-price-algo": [
       "admin",

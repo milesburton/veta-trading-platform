@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`238` components analysed.
+`239` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -109,14 +109,15 @@ graph TD
 | OrderBlotter | `components/OrderBlotter.tsx` | 8 (ContextMenu, panelRegistry, CfRuleEditor, FilterBar, OrderPivotTable, OrderSummaryBar, +2 more) | 1 (PopOutHost) |
 | OrderProgressPanel | `components/OrderProgressPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | OrderRoutingSankeyPanel | `components/OrderRoutingSankeyPanel.tsx` | 0 (n/a) | 0 (n/a) |
-| OrderTicket | `components/OrderTicket.tsx` | 9 (AssetSelector, AiOrderNotice, AssetInfoBar, buildAlgoParams, buildTrade, constants, +3 more) | 1 (PopOutHost) |
+| OrderTicket | `components/OrderTicket.tsx` | 10 (AssetSelector, AiOrderNotice, AssetInfoBar, buildAlgoParams, buildTrade, constants, +4 more) | 1 (PopOutHost) |
 | AiOrderNotice | `components/OrderTicket/AiOrderNotice.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | AssetInfoBar | `components/OrderTicket/AssetInfoBar.tsx` | 0 (n/a) | 1 (OrderTicket) |
-| buildAlgoParams | `components/OrderTicket/buildAlgoParams.ts` | 0 (n/a) | 1 (OrderTicket) |
+| buildAlgoParams | `components/OrderTicket/buildAlgoParams.ts` | 0 (n/a) | 2 (PluginStrategyParams, OrderTicket) |
 | buildTrade | `components/OrderTicket/buildTrade.ts` | 0 (n/a) | 1 (OrderTicket) |
 | constants | `components/OrderTicket/constants.ts` | 0 (n/a) | 1 (OrderTicket) |
 | OptionPreview | `components/OrderTicket/OptionPreview.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | OrderPreview | `components/OrderTicket/OrderPreview.tsx` | 0 (n/a) | 1 (OrderTicket) |
+| PluginStrategyParams | `components/OrderTicket/PluginStrategyParams.tsx` | 1 (buildAlgoParams) | 1 (OrderTicket) |
 | OverflowBar | `components/OverflowBar.tsx` | 0 (n/a) | 1 (StatusBar) |
 | panelDragState | `components/panelDragState.ts` | 0 (n/a) | 1 (ComponentPicker) |
 | PanelMenu | `components/PanelMenu.tsx` | 1 (DashboardLayout) | 0 (n/a) |

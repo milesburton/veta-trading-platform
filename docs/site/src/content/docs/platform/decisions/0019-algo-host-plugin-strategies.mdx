@@ -1,0 +1,71 @@
+---
+title: "ADR 0019: New algos run as plugins in one algo-host service"
+description: "Records why new execution, signal, market-making and multi-leg strategies are plugins inside a shared algo-host service, with parameters declared in a shared catalogue, rather than one service each."
+---
+
+**Status:** Accepted
+
+**Date:** 2026-12-21
+
+## Context
+
+The platform has nine algos. Each is its own service with its own container, port, compose and
+supervisord entries, CI image, gateway route, ticket fields and parameter builder. Adding one
+touches about twenty files ([playbook](../../../development/playbooks/add-algo-strategy/)), and
+most of each strategy file repeats the same mechanics: reading fill progress from the journal,
+keeping one child in flight, claiming an order before the first `await`, publishing heartbeats
+and expiring the order.
+
+The algo expansion epic ([#1456](https://github.com/milesburton/veta-trading-platform/issues/1456))
+adds eighteen strategies: execution, signal, market making and multi-leg. Built the same way,
+that is eighteen more containers, each idle most of the time, and about 360 more wiring edits.
+
+## Decision
+
+1. **One `algo-host` service runs every new strategy.** It consumes `orders.routed`, takes the
+   orders whose strategy is in the plugin catalogue, and evaluates each working order on a
+   short timer (`ALGO_HOST_TICK_MS`, default 500 ms).
+2. **A plugin is a pure decision function.** Given the order, its parameters, the current quote,
+   its fills and its own state, it returns either "wait" or "send this quantity at this price"
+   with its next state. It does no I/O, so it is unit tested without the bus or the journal.
+3. **The host owns the shared mechanics**: journal-backed fill progress with one child in
+   flight, the depth cap, never pricing a child beyond the parent's limit, the plugin's minimum
+   interval, heartbeats, completion and expiry. These follow the rules in the
+   [playbook](../../../development/playbooks/add-algo-strategy/#execution-mechanics-reference)
+   and live in one tested function (`backend/src/algo/host/step.ts`).
+4. **Parameters are declared once, in `shared/algoCatalogue.ts`.** Each entry lists its fields
+   (name, kind, range, default, help). The order ticket renders those fields, and the same
+   catalogue validates them in the ticket and again in the host, which rejects an order whose
+   parameters fail and expires it with zero fills.
+5. **Plugin strategies are ordinary strategies everywhere else.** They are in `STRATEGIES`, the
+   algo registry (with MiFID `algoId`), session and venue rules and per-user permissions. The
+   hand-written strategy lists that duplicated `STRATEGIES` now derive from it.
+6. **The nine existing algo services stay as they are.** Moving them into the host is a separate
+   decision, to be made once the host has run in production.
+7. **Plugin strategies share one colour per family** (execution, signal, market making,
+   multi-leg) rather than one each.
+
+## Consequences
+
+- Adding a strategy is a catalogue entry, a plugin file, a line in the plugin index and a unit
+  test. No compose, CI, gateway or ticket changes.
+- One process runs every plugin order. A plugin that throws affects only that evaluation, which
+  the host logs, and a slow journal read delays only that order, because orders are evaluated
+  concurrently and each is claimed before its first `await`.
+- Plugins can only send one child at a time per order. Strategies that need several working
+  orders at once (ladders, two-sided quotes, multi-leg) will need the host to track several
+  in-flight children and the resting book from
+  [ADR 0018](../0018-resting-passive-child-orders/). That host change comes with the first
+  such strategy.
+- Children are still immediate-or-cancel until ADR 0018 is wired into the EMS, so passive
+  plugins (PEG at the primary, ADAPTIVE early in the order) fill less than they will once
+  children rest.
+- New users are not granted the new strategies by default. An admin enables them per user in
+  the Admin panel, which now lists every strategy.
+
+## Alternatives considered
+
+- **One service per strategy, as now.** Consistent with the existing algos, but eighteen more
+  containers and images, and the shared mechanics copied eighteen more times.
+- **Move all nine existing algos into the host now.** Less code overall, but it changes working,
+  tested services in the same change that introduces the host. Deferred to a later decision.

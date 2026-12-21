@@ -1,4 +1,5 @@
-import { STRATEGIES, type Strategy } from "./primitives.ts";
+import { PLUGIN_ALGO_CATALOGUE } from "./algoCatalogue.ts";
+import { type CoreStrategy, PLUGIN_STRATEGIES, STRATEGIES, type Strategy } from "./primitives.ts";
 
 export interface AlgoRegistration {
   readonly algoId: string;
@@ -6,7 +7,7 @@ export interface AlgoRegistration {
   readonly description: string;
 }
 
-export const ALGO_REGISTRY: Readonly<Record<Strategy, AlgoRegistration>> = {
+const CORE_REGISTRY: Readonly<Record<CoreStrategy, AlgoRegistration>> = {
   LIMIT: {
     algoId: "VETA-LIMIT",
     version: "1.0.0",
@@ -44,6 +45,22 @@ export const ALGO_REGISTRY: Readonly<Record<Strategy, AlgoRegistration>> = {
     version: "1.0.0",
     description: "Momentum-following execution",
   },
+};
+
+const PLUGIN_REGISTRY = Object.fromEntries(
+  PLUGIN_STRATEGIES.map((strategy) => [
+    strategy,
+    {
+      algoId: `VETA-${strategy.replaceAll("_", "-")}`,
+      version: "1.0.0",
+      description: PLUGIN_ALGO_CATALOGUE[strategy].title,
+    },
+  ])
+) as Record<(typeof PLUGIN_STRATEGIES)[number], AlgoRegistration>;
+
+export const ALGO_REGISTRY: Readonly<Record<Strategy, AlgoRegistration>> = {
+  ...CORE_REGISTRY,
+  ...PLUGIN_REGISTRY,
 };
 
 export function algoRegistration(strategy: string | undefined): AlgoRegistration | undefined {

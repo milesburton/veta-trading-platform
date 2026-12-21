@@ -1,16 +1,5 @@
+import { STRATEGIES } from "@shared/primitives";
 import type { AssetDef, OrderSide, Strategy } from "@veta/frontend/types.ts";
-
-const STRATEGIES: Strategy[] = [
-  "LIMIT",
-  "TWAP",
-  "POV",
-  "VWAP",
-  "ICEBERG",
-  "SNIPER",
-  "ARRIVAL_PRICE",
-  "IS",
-  "MOMENTUM",
-];
 
 export interface ParsedTrade {
   side?: OrderSide;

@@ -4,6 +4,7 @@ import type {
   Desk,
   LiquidityFlag,
   OrderSide,
+  PluginStrategy,
   Strategy,
 } from "@shared/primitives";
 
@@ -177,7 +178,14 @@ export type AlgoParams =
   | SniperParams
   | ArrivalPriceParams
   | IsParams
-  | MomentumParams;
+  | MomentumParams
+  | PluginAlgoParams;
+
+/** Parameters for a strategy run by the algo host, validated against its catalogue entry (ADR 0019). */
+export interface PluginAlgoParams {
+  strategy: PluginStrategy;
+  [key: string]: number | string;
+}
 
 export interface BondSpec {
   isin: string;

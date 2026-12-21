@@ -34,6 +34,10 @@ const FALLBACK = {
   "--semantic-arrival-price": "129 140 248",
   "--semantic-is": "45 212 191",
   "--semantic-momentum": "232 121 249",
+  "--semantic-algo-execution": "148 163 184",
+  "--semantic-algo-signal": "163 230 53",
+  "--semantic-algo-market-making": "251 146 60",
+  "--semantic-algo-multi-leg": "244 114 182",
   "--chart-grid": "31 41 55",
   "--chart-axis": "107 114 128",
   "--chart-tooltip-bg": "17 24 39",
@@ -129,6 +133,18 @@ export const COLOR = {
   },
   get MOMENTUM() {
     return rgb("--semantic-momentum");
+  },
+  get ALGO_EXECUTION() {
+    return rgb("--semantic-algo-execution");
+  },
+  get ALGO_SIGNAL() {
+    return rgb("--semantic-algo-signal");
+  },
+  get ALGO_MARKET_MAKING() {
+    return rgb("--semantic-algo-market-making");
+  },
+  get ALGO_MULTI_LEG() {
+    return rgb("--semantic-algo-multi-leg");
   },
 
   get CHART_GRID() {

@@ -1,3 +1,5 @@
+import { PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
+import { PLUGIN_STRATEGIES } from "@shared/primitives";
 import type { Strategy } from "@veta/frontend/types";
 
 export interface StrategyMeta {
@@ -18,6 +20,10 @@ export const STRATEGY_OPTIONS: StrategyMeta[] = [
   },
   { value: "IS", label: "IS, Implementation Shortfall" },
   { value: "MOMENTUM", label: "MOMENTUM, EMA crossover entry" },
+  ...PLUGIN_STRATEGIES.map((value) => ({
+    value,
+    label: `${value.replaceAll("_", " ")}, ${PLUGIN_ALGO_CATALOGUE[value].title}`,
+  })),
 ];
 
 export function quantityLabel(instrumentType: string): string {
