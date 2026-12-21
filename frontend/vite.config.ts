@@ -146,6 +146,10 @@ export default defineConfig(async ({ mode }) => {
                       target: "http://localhost:5025",
                       rewrite: (path) => path.replace(/^\/api\/momentum-algo/, ""),
                     },
+                    "/api/algo-host": {
+                      target: "http://localhost:5044",
+                      rewrite: (path) => path.replace(/^\/api\/algo-host/, ""),
+                    },
                     "/api/observability": {
                       target: "http://localhost:5007",
                       rewrite: (path) => path.replace(/^\/api\/observability/, ""),

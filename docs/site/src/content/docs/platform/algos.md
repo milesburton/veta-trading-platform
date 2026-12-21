@@ -16,3 +16,14 @@ description: The execution algorithms shipped by the platform.
 | **SNIPER order algorithm** | Multi-venue smart routing strategy. |
 | **TWAP (Time-Weighted Average Price) algorithm** | Consumes "orders.routed" from the bus (strategy=TWAP). |
 | **VWAP (Volume-Weighted Average Price) algorithm** | Consumes "orders.routed" from the bus (strategy=VWAP). |
+
+## Plugin strategies (algo host)
+
+These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/0019-algo-host-plugin-strategies/)). The order ticket builds their fields from `shared/algoCatalogue.ts`.
+
+| Strategy | Description |
+|----------|-------------|
+| **ADAPTIVE: an adaptive limit that walks towards the market.** | Starts priced passively inside the mid and walks its limit towards the far side as the order's time passes, faster at higher urgency and when fills fall behind schedule. |
+| **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |
+| **STOP: stop and stop-limit orders.** | Holds the order until the market trades through the stop price (at or above it for a buy, at or below it for a sell). |
+| **TRAILING_STOP: a stop that follows the market.** | A sell tracks the highest mid since it became active and triggers when the mid falls the trail distance below it; a buy tracks the lowest mid and triggers on a rise. |

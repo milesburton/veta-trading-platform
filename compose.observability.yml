@@ -29,6 +29,8 @@ services:
     environment: { <<: *otel-common, OTEL_SERVICE_NAME: arrival-price-algo }
   momentum-algo:
     environment: { <<: *otel-common, OTEL_SERVICE_NAME: momentum-algo }
+  algo-host:
+    environment: { <<: *otel-common, OTEL_SERVICE_NAME: algo-host }
   is-algo:
     environment: { <<: *otel-common, OTEL_SERVICE_NAME: is-algo }
   rfq-service:

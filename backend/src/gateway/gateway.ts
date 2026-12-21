@@ -106,6 +106,7 @@ const ICEBERG_ALGO_URL = `http://${process.env.ICEBERG_ALGO_HOST ?? "localhost"}
 const SNIPER_ALGO_URL = `http://${process.env.SNIPER_ALGO_HOST ?? "localhost"}:${process.env.SNIPER_ALGO_PORT ?? "5022"}`;
 const ARRIVAL_PRICE_ALGO_URL = `http://${process.env.ARRIVAL_PRICE_ALGO_HOST ?? "localhost"}:${process.env.ARRIVAL_PRICE_ALGO_PORT ?? "5023"}`;
 const MOMENTUM_ALGO_URL = `http://${process.env.MOMENTUM_ALGO_HOST ?? "localhost"}:${process.env.MOMENTUM_ALGO_PORT ?? "5025"}`;
+const ALGO_HOST_URL = `http://${process.env.ALGO_HOST_HOST ?? "localhost"}:${process.env.ALGO_HOST_PORT ?? "5044"}`;
 const IS_ALGO_URL = `http://${process.env.IS_ALGO_HOST ?? "localhost"}:${process.env.IS_ALGO_PORT ?? "5026"}`;
 const DARK_POOL_URL = `http://${process.env.DARK_POOL_HOST ?? "localhost"}:${process.env.DARK_POOL_PORT ?? "5027"}`;
 const CCP_SERVICE_URL = `http://${process.env.CCP_SERVICE_HOST ?? "localhost"}:${process.env.CCP_SERVICE_PORT ?? "5028"}`;
@@ -161,6 +162,7 @@ const SVC_PROXY: Record<string, string> = {
   "llm-advisory": LLM_ADVISORY_URL,
   "llm-worker": LLM_WORKER_URL,
   "momentum-algo": MOMENTUM_ALGO_URL,
+  "algo-host": ALGO_HOST_URL,
   "is-algo": IS_ALGO_URL,
   "dark-pool": DARK_POOL_URL,
   "ccp-service": CCP_SERVICE_URL,
@@ -267,6 +269,7 @@ const SVC_MIN_ROLES: Record<string, Set<string>> = {
   "sniper-algo": new Set(["trader", "desk-head", "risk-manager", "admin"]),
   "arrival-price-algo": new Set(["trader", "desk-head", "risk-manager", "admin"]),
   "momentum-algo": new Set(["trader", "desk-head", "risk-manager", "admin"]),
+  "algo-host": new Set(["trader", "desk-head", "risk-manager", "admin"]),
   "is-algo": new Set(["trader", "desk-head", "risk-manager", "admin"]),
   "feature-engine": new Set(["trader", "desk-head", "risk-manager", "admin"]),
   "signal-engine": new Set(["trader", "desk-head", "risk-manager", "admin"]),
@@ -988,6 +991,7 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
           sniperAlgo: h.sniperAlgo,
           arrivalPriceAlgo: h.arrivalPriceAlgo,
           momentumAlgo: h.momentumAlgo,
+          algoHost: h.algoHost,
           isAlgo: h.isAlgo,
           darkPool: h.darkPool,
           ccpService: h.ccpService,

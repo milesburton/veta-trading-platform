@@ -1,3 +1,4 @@
+import { STRATEGIES } from "@shared/primitives";
 import type { SessionState } from "@veta/frontend/domain/market/marketSession";
 import { resolveTicket } from "@veta/frontend/domain/ticket/resolveTicket";
 import type { TicketContext } from "@veta/frontend/domain/ticket/ticketTypes";
@@ -325,9 +326,10 @@ describe("resolveTicket", () => {
   });
 
   describe("strategy options", () => {
-    it("lists all 9 strategies with correct enabled state", () => {
+    it("lists every strategy with correct enabled state", () => {
       const r = resolveTicket(makeCtx());
-      expect(r.strategyOptions).toHaveLength(9);
+      expect(r.strategyOptions).toHaveLength(STRATEGIES.length);
+      expect(r.strategyOptions.find((s) => s.value === "PEG")?.enabled).toBe(false);
       expect(r.strategyOptions.find((s) => s.value === "TWAP")?.enabled).toBe(true);
       expect(r.strategyOptions.find((s) => s.value === "ICEBERG")?.enabled).toBe(false);
     });

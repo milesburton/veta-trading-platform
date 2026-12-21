@@ -235,6 +235,19 @@ services:
       - "traefik.http.services.momentum-algo.loadbalancer.server.port=5025"
       - "traefik.http.routers.momentum-algo.priority=10"
 
+  algo-host:
+    <<: *prod-defaults
+    image: ghcr.io/milesburton/veta-trading-platform/algo-host:latest
+    build: !reset null
+    profiles: !reset []
+    labels:
+      - "traefik.enable=false"
+      - "traefik.http.routers.algo-host.rule=PathPrefix(`/api/algo-host`)"
+      - "traefik.http.routers.algo-host.entrypoints=web"
+      - "traefik.http.routers.algo-host.middlewares=algo-host-strip"
+      - "traefik.http.services.algo-host.loadbalancer.server.port=5044"
+      - "traefik.http.routers.algo-host.priority=10"
+
   is-algo:
     <<: *prod-defaults
     image: ghcr.io/milesburton/veta-trading-platform/is-algo:latest

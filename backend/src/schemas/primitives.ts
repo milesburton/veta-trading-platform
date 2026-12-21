@@ -1,21 +1,17 @@
 import { z } from "zod";
-import type { Desk, LiquidityFlag, OrderSide, Strategy } from "#veta/primitives";
+import {
+  type Desk,
+  type LiquidityFlag,
+  type OrderSide,
+  STRATEGIES,
+  type Strategy,
+} from "#veta/primitives";
 
 export type { Desk, LiquidityFlag, OrderSide, Strategy } from "#veta/primitives";
 
 export const OrderSideSchema = z.enum(["BUY", "SELL"]) satisfies z.ZodType<OrderSide>;
 
-export const StrategySchema = z.enum([
-  "LIMIT",
-  "TWAP",
-  "POV",
-  "VWAP",
-  "ICEBERG",
-  "SNIPER",
-  "ARRIVAL_PRICE",
-  "IS",
-  "MOMENTUM",
-]) satisfies z.ZodType<Strategy>;
+export const StrategySchema = z.enum(STRATEGIES) satisfies z.ZodType<Strategy>;
 
 export const DeskSchema = z.enum([
   "equity",

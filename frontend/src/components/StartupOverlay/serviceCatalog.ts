@@ -129,6 +129,11 @@ const STARTUP_SERVICE_CATALOG: ServiceCatalogEntry[] = [
     description: "Trend-following execution with EMA crossovers",
   },
   {
+    key: "algoHost",
+    label: "Algo Host",
+    description: "Plugin strategies: pegged, stop, trailing stop and adaptive limit",
+  },
+  {
     key: "isAlgo",
     label: "IS Algo",
     description: "Implementation shortfall minimisation",

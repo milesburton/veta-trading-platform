@@ -42,6 +42,7 @@ const GROUPS: Array<{ label: string; idle: boolean; programs: string[] }> = [
       "arrival-price-algo",
       "is-algo",
       "momentum-algo",
+      "algo-host",
     ],
   },
   {

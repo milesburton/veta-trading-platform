@@ -290,6 +290,17 @@ export const SERVICE_REGISTRY: readonly ServiceSpec[] = [
     idleTimeoutSeconds: 300,
   },
   {
+    id: "algoHost",
+    displayName: "Algo Host",
+    envPrefix: "ALGO_HOST",
+    composeName: "algo-host",
+    defaultPort: 5044,
+    category: "algo",
+    description: "Runs the plugin strategies (PEG, STOP, TRAILING_STOP, ADAPTIVE) in one service",
+    tier: 2,
+    idleTimeoutSeconds: 300,
+  },
+  {
     id: "isAlgo",
     displayName: "IS Algo",
     envPrefix: "IS_ALGO",

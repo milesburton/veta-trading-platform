@@ -1,3 +1,4 @@
+import { STRATEGIES } from "@shared/primitives";
 import type { Strategy } from "@veta/frontend/types";
 
 export type MarketPhase =
@@ -22,17 +23,7 @@ export interface SessionState {
 
 // ---------------------------------------------------------------------------
 
-const ALL_STRATEGIES: Strategy[] = [
-  "LIMIT",
-  "TWAP",
-  "POV",
-  "VWAP",
-  "ICEBERG",
-  "SNIPER",
-  "ARRIVAL_PRICE",
-  "IS",
-  "MOMENTUM",
-];
+const ALL_STRATEGIES: Strategy[] = [...STRATEGIES];
 
 const AUCTION_STRATEGIES: Strategy[] = ["LIMIT"];
 

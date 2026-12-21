@@ -51,5 +51,6 @@ Ports listed below are the internal listening ports used inside the dev containe
 | 5041 | Synthetic Trader (Derivatives LT) | `synthetic-trader-derivatives-low-touch` | Continuous synthetic trader, derivatives low-touch desk, over the real WS order path |
 | 5042 | Synthetic Trader (Commodities) | `synthetic-trader-commodities-voice` | Continuous synthetic trader, commodities desk, over the real WS order path |
 | 5043 | Synthetic Trader (Equity HT) | `synthetic-trader-equity-high-touch` | Continuous synthetic trader, equity high-touch desk, over the real WS order path |
+| 5044 | Algo Host | `algo-host` | Plugin strategies in one service (ADR 0019) |
 | 9880 | FIX Exchange | `fix-exchange` | Simulated FIX 4.2 matching engine |
 | 9881 | FIX Gateway | `fix-gateway` | FIX 4.2 session manager |

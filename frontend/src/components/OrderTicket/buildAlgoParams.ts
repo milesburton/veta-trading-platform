@@ -1,3 +1,10 @@
+import {
+  checkPluginParams,
+  isPluginStrategy,
+  PLUGIN_ALGO_CATALOGUE,
+  type ParamSpec,
+} from "@shared/algoCatalogue";
+import type { PluginStrategy } from "@shared/primitives";
 import type {
   AlgoParams,
   ArrivalPriceParams,
@@ -5,6 +12,7 @@ import type {
   IsParams,
   LimitParams,
   MomentumParams,
+  PluginAlgoParams,
   PovParams,
   SniperParams,
   TwapParams,
@@ -89,6 +97,48 @@ const BUILDERS: Record<string, Builder> = {
 
 const LIMIT_FALLBACK: LimitParams = { strategy: "LIMIT" };
 
-export function buildAlgoParams(strategy: string, inputs: AlgoParamInputs): AlgoParams {
+/** Raw form text for plugin parameters, keyed `<STRATEGY>.<param>`. */
+export type PluginInputs = Readonly<Record<string, string>>;
+
+export function pluginInputKey(strategy: PluginStrategy, param: string): string {
+  return `${strategy}.${param}`;
+}
+
+/** Text shown before the trader edits a field: the default, or blank if it is optional or unset. */
+function initialPluginInput(spec: ParamSpec): string {
+  if (spec.kind === "choice") return spec.default;
+  if (spec.optional) return "";
+  return spec.default >= spec.min && spec.default <= spec.max ? String(spec.default) : "";
+}
+
+export function pluginRawValues(
+  strategy: PluginStrategy,
+  inputs: PluginInputs
+): Record<string, string> {
+  return Object.fromEntries(
+    PLUGIN_ALGO_CATALOGUE[strategy].params.map((spec) => [
+      spec.key,
+      inputs[pluginInputKey(strategy, spec.key)] ?? initialPluginInput(spec),
+    ])
+  );
+}
+
+export function pluginParamErrors(strategy: string, inputs: PluginInputs): readonly string[] {
+  if (!isPluginStrategy(strategy)) return [];
+  const check = checkPluginParams(strategy, pluginRawValues(strategy, inputs));
+  return check.ok ? [] : check.errors;
+}
+
+function buildPluginParams(strategy: PluginStrategy, inputs: PluginInputs): PluginAlgoParams {
+  const check = checkPluginParams(strategy, pluginRawValues(strategy, inputs));
+  return { ...(check.ok ? check.values : {}), strategy };
+}
+
+export function buildAlgoParams(
+  strategy: string,
+  inputs: AlgoParamInputs,
+  pluginInputs: PluginInputs = {}
+): AlgoParams {
+  if (isPluginStrategy(strategy)) return buildPluginParams(strategy, pluginInputs);
   return BUILDERS[strategy]?.(inputs) ?? LIMIT_FALLBACK;
 }

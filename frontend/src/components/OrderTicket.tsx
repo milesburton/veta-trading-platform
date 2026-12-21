@@ -1,5 +1,7 @@
 import { useSignal } from "@preact/signals-react";
 import type { UnknownAction } from "@reduxjs/toolkit";
+import { isPluginStrategy, PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
+import { PLUGIN_STRATEGIES } from "@shared/primitives";
 import { ROLE_LABELS } from "@veta/frontend/auth/rbac.ts";
 import { useTradingContext } from "@veta/frontend/context/TradingContext.tsx";
 import { BOND_UNIVERSE } from "@veta/frontend/data/bondUniverse.ts";
@@ -21,11 +23,16 @@ import { useHotkeys } from "react-hotkeys-hook";
 import { AssetSelector } from "./AssetSelector";
 import { AiOrderNotice } from "./OrderTicket/AiOrderNotice";
 import { AssetInfoBar } from "./OrderTicket/AssetInfoBar";
-import { buildAlgoParams } from "./OrderTicket/buildAlgoParams";
+import {
+  buildAlgoParams,
+  type PluginInputs,
+  pluginParamErrors,
+} from "./OrderTicket/buildAlgoParams";
 import { buildTrade } from "./OrderTicket/buildTrade";
 import { OPTION_EXPIRIES, TIF_OPTIONS, type TifValue } from "./OrderTicket/constants";
 import { OptionPreview } from "./OrderTicket/OptionPreview";
 import { OrderPreview } from "./OrderTicket/OrderPreview";
+import { PluginStrategyParams } from "./OrderTicket/PluginStrategyParams";
 import { StrategyParams } from "./StrategyParams";
 
 export function OrderTicket() {
@@ -56,6 +63,7 @@ export function OrderTicket() {
   const limitPrice = useSignal("");
   const expiresAt = useSignal("300");
   const tif = useSignal<TifValue>("DAY");
+  const pluginInputs = useSignal<PluginInputs>({});
   const twapSlices = useSignal("10");
   const twapCap = useSignal("25");
   const povRate = useSignal("10");
@@ -314,33 +322,38 @@ export function OrderTicket() {
     ...resolution.errors.map((d) => d.message),
   ];
   const needsAiConfirm = aiText.value !== null && !aiConfirmed.value;
-  const isValid = resolution.canSubmit && !needsAiConfirm;
+  const pluginErrors = pluginParamErrors(activeStrategy, pluginInputs.value);
+  const isValid = resolution.canSubmit && !needsAiConfirm && pluginErrors.length === 0;
 
   function currentAlgoParams() {
-    return buildAlgoParams(activeStrategy, {
-      twapSlices: twapSlices.value,
-      twapCap: twapCap.value,
-      povRate: povRate.value,
-      povMin: povMin.value,
-      povMax: povMax.value,
-      vwapDev: vwapDev.value,
-      vwapStart: vwapStart.value,
-      vwapEnd: vwapEnd.value,
-      icebergVisible: icebergVisible.value,
-      sniperAggression: sniperAggression.value,
-      sniperMaxVenues: sniperMaxVenues.value,
-      apUrgency: apUrgency.value,
-      apMaxSlippageBps: apMaxSlippageBps.value,
-      isUrgency: isUrgency.value,
-      isMaxSlippageBps: isMaxSlippageBps.value,
-      isMinSlices: isMinSlices.value,
-      isMaxSlices: isMaxSlices.value,
-      momentumThreshold: momentumThreshold.value,
-      momentumMaxTranches: momentumMaxTranches.value,
-      momentumShortEma: momentumShortEma.value,
-      momentumLongEma: momentumLongEma.value,
-      momentumCooldown: momentumCooldown.value,
-    });
+    return buildAlgoParams(
+      activeStrategy,
+      {
+        twapSlices: twapSlices.value,
+        twapCap: twapCap.value,
+        povRate: povRate.value,
+        povMin: povMin.value,
+        povMax: povMax.value,
+        vwapDev: vwapDev.value,
+        vwapStart: vwapStart.value,
+        vwapEnd: vwapEnd.value,
+        icebergVisible: icebergVisible.value,
+        sniperAggression: sniperAggression.value,
+        sniperMaxVenues: sniperMaxVenues.value,
+        apUrgency: apUrgency.value,
+        apMaxSlippageBps: apMaxSlippageBps.value,
+        isUrgency: isUrgency.value,
+        isMaxSlippageBps: isMaxSlippageBps.value,
+        isMinSlices: isMinSlices.value,
+        isMaxSlices: isMaxSlices.value,
+        momentumThreshold: momentumThreshold.value,
+        momentumMaxTranches: momentumMaxTranches.value,
+        momentumShortEma: momentumShortEma.value,
+        momentumLongEma: momentumLongEma.value,
+        momentumCooldown: momentumCooldown.value,
+      },
+      pluginInputs.value
+    );
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -636,6 +649,20 @@ export function OrderTicket() {
                     ? " (not available out of hours)"
                     : ""}
               </option>
+              {PLUGIN_STRATEGIES.map((strategy) => (
+                <option
+                  key={strategy}
+                  value={strategy}
+                  disabled={!limits.allowed_strategies.includes(strategy) || isExtendedHours}
+                >
+                  {strategy.replaceAll("_", " ")}, {PLUGIN_ALGO_CATALOGUE[strategy].title}
+                  {!limits.allowed_strategies.includes(strategy)
+                    ? " (not permitted)"
+                    : isExtendedHours
+                      ? " (not available out of hours)"
+                      : ""}
+                </option>
+              ))}
             </select>
             {isExtendedHours && (
               <p className="mt-1 text-xs text-warning" role="note">
@@ -1137,6 +1164,16 @@ export function OrderTicket() {
               />
             </div>
 
+            {isPluginStrategy(activeStrategy) && (
+              <PluginStrategyParams
+                strategy={activeStrategy}
+                inputs={pluginInputs.value}
+                errors={pluginErrors}
+                onChange={(key, value) => {
+                  pluginInputs.value = { ...pluginInputs.value, [key]: value };
+                }}
+              />
+            )}
             <StrategyParams
               activeStrategy={activeStrategy}
               twapSlices={twapSlices.value}

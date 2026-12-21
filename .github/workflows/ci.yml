@@ -1493,6 +1493,8 @@ jobs:
             file: docker/arrival-price-algo/Dockerfile
           - service: momentum-algo
             file: docker/momentum-algo/Dockerfile
+          - service: algo-host
+            file: docker/algo-host/Dockerfile
           - service: is-algo
             file: docker/is-algo/Dockerfile
           - service: observability
@@ -1827,6 +1829,8 @@ jobs:
             file: docker/arrival-price-algo/Dockerfile
           - service: momentum-algo
             file: docker/momentum-algo/Dockerfile
+          - service: algo-host
+            file: docker/algo-host/Dockerfile
           - service: is-algo
             file: docker/is-algo/Dockerfile
           - service: observability

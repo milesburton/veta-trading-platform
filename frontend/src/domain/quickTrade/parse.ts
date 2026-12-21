@@ -1,3 +1,4 @@
+import { STRATEGIES } from "@shared/primitives";
 import { z } from "zod";
 
 export const QuickTradeIntentSchema = z.object({
@@ -9,9 +10,7 @@ export const QuickTradeIntentSchema = z.object({
     .regex(/^[A-Z][A-Z0-9._/-]*$/),
   quantity: z.number().int().positive().max(100_000_000).optional(),
   limitPrice: z.number().positive().max(1_000_000_000).optional(),
-  strategy: z
-    .enum(["LIMIT", "TWAP", "POV", "VWAP", "ICEBERG", "SNIPER", "ARRIVAL_PRICE", "IS", "MOMENTUM"])
-    .optional(),
+  strategy: z.enum(STRATEGIES).optional(),
   tif: z.enum(["DAY", "IOC", "GTC", "FOK"]).optional(),
   twapDurationMinutes: z.number().positive().max(1440).optional(),
   povRatePercent: z.number().positive().max(100).optional(),

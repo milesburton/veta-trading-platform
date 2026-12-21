@@ -11,12 +11,29 @@ import CodeBlock from "@docs/components/CodeBlock.astro";
 
 You are adding a new execution algorithm (e.g., `OPPORTUNISTIC`, `LIQUIDITY-SEEKING`) that consumes the parent-order stream and emits child orders.
 
-## Inputs needed
+<Aside type="tip" title="Prefer a plugin">
+New strategies are plugins in the `algo-host` service ([ADR 0019](/veta-trading-platform/platform/decisions/0019-algo-host-plugin-strategies/)). Follow [Add a plugin strategy](#add-a-plugin-strategy) below. The separate-service steps after it are for the nine original algos and for a strategy that genuinely needs its own process.
+</Aside>
+
+## Add a plugin strategy
+
+1. **Name it** in `PLUGIN_STRATEGIES` in `shared/primitives.ts`. Every strategy list, the algo registry (with its MiFID `algoId`) and the schema derive from it, so the compiler then points at each remaining step.
+2. **Declare its parameters** in `shared/algoCatalogue.ts`: title, family, a one-sentence summary and each field's kind, range, default and help. The order ticket renders these fields and validates them; the host validates them again.
+3. **Write the plugin** at `backend/src/algo/host/plugins/<name>.ts`. It is a pure `AlgoPlugin`: `initialState()` and `decide()`, which returns `wait` or `send` with a quantity, an optional limit price and the next state. Use the helpers in `host/plugin.ts` (`farSide`, `nearSide`, `passiveBy`, `aggressiveBy`). Do not read the journal, cap to depth or apply the parent's limit: the host does.
+4. **Register it** in `backend/src/algo/host/plugins/index.ts`. The map is typed by strategy, so a missing plugin fails to compile.
+5. **Test it** in `backend/src/tests/algo-host.unit.test.ts`: its decision rules, and anything it computes, as pure functions.
+6. **Document it** in the plugin's leading JSDoc. The first line is the title on [Algo strategies](/veta-trading-platform/platform/algos/), and the first sentence of the body is the description.
+
+New strategies are not granted to anyone by default. An admin enables them per user in the Admin panel.
+
+## Add a separate algo service
+
+### Inputs needed
 
 - A docker-compose stack running locally so the bus exists (`docker compose up -d redpanda`)
 - Familiarity with the [Algo strategies](/veta-trading-platform/platform/algos/) page
 
-## Steps
+### Steps
 
 1. **Create the strategy file** at `backend/src/algo/<lowercase-name>-strategy.ts`. Pattern to follow: [`backend/src/algo/twap-strategy.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/backend/src/algo/twap-strategy.ts) is the most digestible reference. Required behaviour:
    - Subscribe to `orders.routed` for parents that name your strategy

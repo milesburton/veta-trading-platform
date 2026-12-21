@@ -7,6 +7,7 @@ const __dirname = path.dirname(__filename);
 const docsSiteRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(docsSiteRoot, "..", "..");
 const algoDir = path.join(repoRoot, "backend/src/algo");
+const pluginDir = path.join(algoDir, "host/plugins");
 const outputPath = path.resolve(
   docsSiteRoot,
   "src/content/docs/platform/algos.md",
@@ -40,6 +41,15 @@ for (const f of files) {
   rows.push({ slug, file: f, title, summary });
 }
 
+const plugins = fs
+  .readdirSync(pluginDir)
+  .filter((f) => f.endsWith(".ts") && f !== "index.ts")
+  .sort()
+  .map((f) => {
+    const { title, summary } = parseLeadJsdoc(fs.readFileSync(path.join(pluginDir, f), "utf8"));
+    return { slug: f.replace(".ts", ""), title, summary };
+  });
+
 const lines = [
   "---",
   "title: Algo Strategies",
@@ -54,6 +64,18 @@ const lines = [
 for (const r of rows) {
   lines.push(`| **${r.title || r.slug}** | ${r.summary || "n/a"} |`);
 }
+lines.push(
+  "",
+  "## Plugin strategies (algo host)",
+  "",
+  "These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/0019-algo-host-plugin-strategies/)). The order ticket builds their fields from `shared/algoCatalogue.ts`.",
+  "",
+  "| Strategy | Description |",
+  "|----------|-------------|",
+);
+for (const r of plugins) {
+  lines.push(`| **${r.title || r.slug}** | ${r.summary || "n/a"} |`);
+}
 
 const body = `${lines.join("\n")}\n`;
 
@@ -61,5 +83,5 @@ fs.mkdirSync(path.dirname(outputPath), { recursive: true });
 fs.writeFileSync(outputPath, body);
 
 console.log(
-  `Generated ${path.relative(repoRoot, outputPath)} (${rows.length} algos)`,
+  `Generated ${path.relative(repoRoot, outputPath)} (${rows.length} algos, ${plugins.length} plugins)`,
 );
