@@ -13,7 +13,7 @@ export interface TrailingState {
   readonly triggered: boolean;
 }
 
-export const isActivated = (mid: number, side: Side, activationPrice: number | undefined) =>
+const isActivated = (mid: number, side: Side, activationPrice: number | undefined) =>
   activationPrice === undefined ||
   (side === "SELL" ? mid >= activationPrice : mid <= activationPrice);
 

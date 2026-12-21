@@ -1,6 +1,6 @@
 export type OrderSide = "BUY" | "SELL";
 
-export const CORE_STRATEGIES = [
+const CORE_STRATEGIES = [
   "LIMIT",
   "TWAP",
   "POV",

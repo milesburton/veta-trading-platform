@@ -62,7 +62,7 @@ export interface AlgoPlugin<S> {
   decide(input: DecideInput<S>): Decision<S>;
 }
 
-export const DEFAULT_HALF_SPREAD_BPS = 2.5;
+const DEFAULT_HALF_SPREAD_BPS = 2.5;
 
 /** Best bid and ask across venues, falling back to the last price with a notional spread. */
 export function quoteFor(

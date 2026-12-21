@@ -8,7 +8,7 @@ import { type AlgoPlugin, farSide, numberParam, passiveBy } from "../plugin.ts";
  * 50 is neutral pace, as for ARRIVAL_PRICE. The host never lets a child price beyond the
  * order's own limit.
  */
-export const SLICES = 10;
+const SLICES = 10;
 
 /** 0 = start passive, 1 = at the far side. */
 export function walkFraction(
