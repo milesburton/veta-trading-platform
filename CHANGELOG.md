@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.135.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.134.0...veta-trading-platform-v1.135.0) (2026-12-21)
+
+
+### Features
+
+* **algo:** add algo host with PEG, STOP, TRAILING_STOP and ADAPTIVE plugins ([#1457](https://github.com/milesburton/veta-trading-platform/issues/1457)) ([8d32e38](https://github.com/milesburton/veta-trading-platform/commit/8d32e380ffbde7a668864758ec0d3adb12125817))
+
 ## [1.134.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.133.0...veta-trading-platform-v1.134.0) (2026-12-14)
 
 
