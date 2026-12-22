@@ -41,6 +41,7 @@ import {
   orderReferencePrice,
   tradingDayKey,
 } from "./daily-notional.ts";
+import { checkExtraLegs, type ExtraLegDeps } from "./extra-legs.ts";
 import { buildRegulatoryFields } from "./regulatory.ts";
 
 const PORT = Number(process.env.OMS_PORT) || 5_002;
@@ -206,6 +207,51 @@ interface ActiveOrder {
 }
 
 let seqNum = 1;
+/** Prices and risk checks for the other legs of a PAIRS or BASKET order (ADR 0021). */
+function extraLegDeps(order: NewOrder): ExtraLegDeps {
+  return {
+    priceFor: (symbol) => marketPrices.priceFor(symbol),
+    riskCheck: async (leg, price) => {
+      if (!RISK_ENGINE_ENABLED) return null;
+      const result = await checkRisk(RISK_ENGINE_URL, {
+        orderId: order.clientOrderId,
+        userId: order.userId,
+        userRole: order.userRole,
+        symbol: leg.asset,
+        side: leg.side,
+        quantity: leg.quantity,
+        limitPrice: price,
+        strategy: order.strategy,
+        instrumentType: order.instrumentType,
+      });
+      return result.allowed ? null : result.reasons.join("; ");
+    },
+  };
+}
+
+/**
+ * The order's notional for the daily limit, or why it cannot be counted. The other legs of a
+ * pairs or basket order are checked and count too (ADR 0021).
+ */
+async function orderNotional(
+  order: NewOrder,
+  maxQty: number
+): Promise<{ notional: number } | { reason: string }> {
+  const referencePrice = orderReferencePrice(
+    order.limitPrice,
+    order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined
+  );
+  if (referencePrice === null) {
+    return {
+      reason: `No reference price available for ${order.asset}, so the order notional cannot be checked against your daily limit`,
+    };
+  }
+  const extra = await checkExtraLegs(order, maxQty, extraLegDeps(order));
+  return extra.ok
+    ? { notional: order.quantity * referencePrice + extra.notional }
+    : { reason: extra.reason };
+}
+
 function nextOrderId(): string {
   return `oms-${Date.now()}-${seqNum++}`;
 }
@@ -461,23 +507,20 @@ consumer?.onMessage(async (_topic, raw) => {
     return;
   }
 
-  const referencePrice = orderReferencePrice(
-    order.limitPrice,
-    order.limitPrice === undefined ? await marketPrices.priceFor(order.asset) : undefined
-  );
-  if (referencePrice === null) {
+  const priced = await orderNotional(order, limits.max_order_qty);
+  if ("reason" in priced) {
     await producer
       ?.send("orders.rejected", {
         clientOrderId: order.clientOrderId,
         userId: order.userId,
-        reason: `No reference price available for ${order.asset}, so the order notional cannot be checked against your daily limit`,
+        reason: priced.reason,
         ts: Date.now(),
       })
       .catch(() => {});
     return;
   }
 
-  const notional = order.quantity * referencePrice;
+  const { notional } = priced;
   const dailyDecision = await dailyNotional.reserve(
     order.userId ?? "unknown",
     tradingDayKey(Date.now()),

@@ -1,6 +1,6 @@
 ---
 title: "ADR 0021: Multi-leg orders work linked legs under one parent"
-description: "Records how BRACKET and OCO parent orders work several linked legs through the algo host, how fills are attributed to legs, and how such a parent finishes."
+description: "Records how BRACKET, OCO, PAIRS and BASKET parent orders work several linked legs through the algo host, how fills are attributed to legs, how such a parent finishes and how the OMS checks legs in other symbols."
 ---
 
 **Status:** Accepted
@@ -13,7 +13,7 @@ The algo host (ADR 0019) works a parent one child at a time towards its quantity
 never beyond its limit price. Market making (ADR 0020) added a second shape: a bid and an ask
 under one parent. Multi-leg strategies need a third. A bracket works an entry and then two
 exits on the other side; one-cancels-other (OCO) works two alternative orders of which only one
-may trade. Pairs and basket trading, to follow, work legs in different symbols.
+may trade. Pairs and basket trading work legs in different symbols at once.
 
 The journal reported one filled quantity per order, plus quantity and notional per side, and
 marked an order filled once its fills reached its quantity. Nothing told it a parent had
@@ -41,6 +41,11 @@ finished for any other reason.
    than resting at it: a take-profit or a limit leg sends at its price once the far side reaches
    it, and a stop leg sends at the market once the mid trades through its price. That keeps
    one-cancels-other exact: a leg that was never sent never needs cancelling.
+5. **The OMS checks every leg.** Pre-trade checks used to see only the order's own symbol. For a
+   pairs or basket order the OMS now also checks that each leg is in a different symbol and
+   within the user's quantity limit, prices it, asks the risk engine about it, and counts its
+   notional towards the daily limit; a leg that fails any of these rejects the whole order with
+   the reason.
 
 ### BRACKET
 
@@ -60,6 +65,16 @@ rest of the order and the other is never sent again. Only one child is in flight
 both cannot fill together. The order finishes, as complete, once its quantity has filled. An
 OCO without a limit price is refused when it arrives.
 
+### PAIRS and BASKET (programs)
+
+The order is the first leg, at its own limit price. PAIRS adds a second symbol on the opposite
+side, the hedge ratio times the quantity; BASKET adds up to ten further legs written as
+`SYMBOL:SIDE:QUANTITY` (`shared/multiLeg.ts` turns either into legs, for the ticket, the OMS and
+the host alike). Other legs go at the market. No leg's completion may run more than the
+tolerance (PAIRS' maximum imbalance, BASKET's balance tolerance) ahead of the slowest leg's, so
+a leg that cannot trade holds the others back. BASKET also caps every child at a share of its
+symbol's visible depth. The order finishes, as complete, once every leg has filled.
+
 ## Consequences
 
 - **Expiry leaves positions open.** A bracket that expires with entered shares not yet exited
@@ -68,9 +83,13 @@ OCO without a limit price is refused when it arrives.
 - **Gross figures.** The blotter's filled figure for a bracket is the entry plus the exits, so a
   completed bracket shows twice its quantity. As for market making, showing legs separately is a
   display change for later.
-- **Risk checks.** Pre-trade risk checks see one order on the parent's side for its quantity. A
-  bracket's exits only reduce that position, and an OCO trades the quantity once, so the stated
-  exposure is the most either can add.
+- **Risk checks.** For BRACKET and OCO, pre-trade risk checks see one order on the parent's side
+  for its quantity. A bracket's exits only reduce that position, and an OCO trades the quantity
+  once, so the stated exposure is the most either can add. PAIRS and BASKET legs are checked
+  one by one (decision 5); the risk engine sees each leg on its own, not the program's net
+  exposure.
+- **Other legs in the blotter.** Children of other legs appear under the parent, which shows the
+  order's own symbol; the filled figure is the sum across all legs.
 - **Exit prices are reached, not rested.** In a fast market a take-profit may fill worse than its
   price would have resting, and a stop sends at the market as stops do.
 

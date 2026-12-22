@@ -374,7 +374,7 @@ async function evaluateLegs(
     plugin,
     progress,
     quotesFor(plugin.assets(order, current.params)),
-    (asset) => depthSliceCap(tick, asset),
+    (asset, participation) => depthSliceCap(tick, asset, participation),
     now
   );
   if (result.kind === "expired") return endLegs(order, progress, { note: "Expired" }, now);

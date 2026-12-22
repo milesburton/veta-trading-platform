@@ -3,6 +3,7 @@ import type { LegPlugin } from "../legs.ts";
 import type { AlgoPlugin } from "../plugin.ts";
 import type { QuotingPlugin } from "../quoting.ts";
 import { adaptivePlugin } from "./adaptive.ts";
+import { basketPlugin } from "./basket.ts";
 import { bracketPlugin } from "./bracket.ts";
 import { breakoutPlugin } from "./breakout.ts";
 import { closePlugin } from "./close.ts";
@@ -13,6 +14,7 @@ import { marketMakerPlugin } from "./market-maker.ts";
 import { meanReversionPlugin } from "./mean-reversion.ts";
 import { ocoPlugin } from "./oco.ts";
 import { openPlugin } from "./open.ts";
+import { pairsPlugin } from "./pairs.ts";
 import { pegPlugin } from "./peg.ts";
 import { sentimentPlugin } from "./sentiment.ts";
 import { stopPlugin } from "./stop.ts";
@@ -49,4 +51,6 @@ export const PLUGINS: Readonly<Record<PluginStrategy, HostPlugin>> = {
   MARKET_MAKER: marketMakerPlugin as QuotingPlugin<unknown>,
   BRACKET: bracketPlugin as LegPlugin<unknown>,
   OCO: ocoPlugin as LegPlugin<unknown>,
+  PAIRS: pairsPlugin as LegPlugin<unknown>,
+  BASKET: basketPlugin as LegPlugin<unknown>,
 };

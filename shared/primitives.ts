@@ -30,6 +30,8 @@ export const PLUGIN_STRATEGIES = [
   "MARKET_MAKER",
   "BRACKET",
   "OCO",
+  "PAIRS",
+  "BASKET",
 ] as const;
 
 export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;

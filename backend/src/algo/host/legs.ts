@@ -32,6 +32,8 @@ export interface LegOrder {
   readonly quantity: number;
   /** Omit to send at the market. Unlike slicing plugins, the parent's limit is not applied. */
   readonly limitPrice?: number;
+  /** Largest share of the asset's visible depth the child may take; the host default if unset. */
+  readonly participation?: number;
 }
 
 export interface LegInput<S> {
@@ -61,6 +63,9 @@ export interface LegPlugin<S> {
   initialState(order: WorkingOrder, params: PluginParamValues): S;
   decide(input: LegInput<S>): LegDecision<S>;
 }
+
+/** Most shares one child in `asset` may be, given its share of visible depth. */
+export type DepthCap = (asset: string, participation?: number) => number;
 
 export interface LegRuntime {
   readonly order: WorkingOrder;
@@ -161,11 +166,11 @@ const sendable = (wanted: LegOrder, busy: ReadonlySet<string>): boolean =>
 export function planChildren(
   runtime: LegRuntime,
   wanted: readonly LegOrder[],
-  depthCap: (asset: string) => number
+  depthCap: DepthCap
 ): LegChild[] {
   const busy = new Set(Object.keys(runtime.inFlight));
   return wanted.reduce<LegChild[]>((children, w) => {
-    const quantity = Math.floor(Math.min(w.quantity, depthCap(w.asset)));
+    const quantity = Math.floor(Math.min(w.quantity, depthCap(w.asset, w.participation)));
     if (quantity <= 0 || !sendable(w, busy)) return children;
     busy.add(w.leg);
     const sliceIndex = runtime.childCount + children.length;
@@ -203,7 +208,7 @@ function decideLegs(
   plugin: LegPlugin<unknown>,
   progress: OrderProgress,
   quotes: Readonly<Record<string, Quote>>,
-  depthCap: (asset: string) => number,
+  depthCap: DepthCap,
   now: number
 ): LegStepResult {
   if (now - runtime.lastDecisionAt < plugin.minIntervalMs) return working(runtime);
@@ -227,7 +232,7 @@ export function legStep(
   plugin: LegPlugin<unknown>,
   progress: OrderProgress | null,
   quotes: Readonly<Record<string, Quote>>,
-  depthCap: (asset: string) => number,
+  depthCap: DepthCap,
   now: number
 ): LegStepResult {
   if (now >= runtime.order.expiresAt) return { kind: "expired" };
