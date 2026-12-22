@@ -40,5 +40,20 @@
     "unused-dependencies": "warn",
     "unlisted-dependencies": "warn",
     "unused-files": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/**/*.test.ts",
+        "src/tests/**",
+        "src/test-support/**"
+      ],
+      "rules": {
+        "unused-files": "warn",
+        "complexity-cyclomatic": "warn",
+        "complexity-cognitive": "warn",
+        "complexity-crap": "warn"
+      }
+    }
+  ]
 }
