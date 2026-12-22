@@ -77,3 +77,27 @@ test("[journal-reconstruct] keeps a reject reason and sorts newest first", () =>
   assertEquals(orders[0].status, "rejected");
   assertEquals(orders[0].rejectReason, "limit breach");
 });
+
+test("[journal-reconstruct] a market maker stays working however much it trades", () => {
+  const mm = [...submitted];
+  mm[0] = "o3";
+  mm[5] = "100";
+  mm[7] = "MARKET_MAKER";
+  mm[10] = { clientOrderId: "c3", expiresAt: 600 };
+  const routed = ["o3", "orders.routed", at(1), null, null, null, null, null, null, null, {}];
+  const fills = [
+    ["o3", "orders.child", at(2), "BUY", "100", "175.6", null, "b1", null],
+    ["o3", "orders.child", at(2), "SELL", "100", "175.8", null, "a1", null],
+    ["o3", "orders.filled", at(3), null, null, null, "100", "b1", "175.6"],
+    ["o3", "orders.filled", at(4), null, null, null, "100", "a1", "175.8"],
+  ];
+  const [working] = reconstructOrdersFromRows([mm, routed], fills);
+  assertEquals(working.status, "working");
+  assertStrictEquals(working.filled, 200);
+  const sides = (working.children as Record<string, unknown>[]).map((c) => c.side);
+  assertEquals(sides, ["BUY", "SELL"]);
+
+  const expired = ["o3", "orders.expired", at(9), null, null, null, null, null, null, null, {}];
+  const [ended] = reconstructOrdersFromRows([mm, routed, expired], fills);
+  assertEquals(ended.status, "expired");
+});

@@ -694,7 +694,7 @@ async function handle(req: Request): Promise<Response> {
     const client = await journalPool.connect();
     try {
       const { rows } = await client.queryArray(
-        `SELECT child_id, filled_qty, fill_price, event_type
+        `SELECT child_id, filled_qty, fill_price, event_type, side
          FROM journal.events
          WHERE order_id = $1 AND event_type IN ('orders.filled', 'orders.child.done')`,
         [orderId]

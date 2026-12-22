@@ -8,8 +8,9 @@ import { ALGO_REGISTRY, algoIdentifiers } from "#veta/algo-registry";
 import { PLUGIN_STRATEGIES } from "#veta/primitives";
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
-import type { OrderProgress } from "../algo/fill-progress.ts";
+import { NO_SIDE_FILLS, type OrderProgress } from "../algo/fill-progress.ts";
 import {
+  type AlgoPlugin,
   EMPTY_MARKET,
   type MarketContext,
   marketContextFor,
@@ -21,7 +22,7 @@ import { walkFraction } from "../algo/host/plugins/adaptive.ts";
 import { breakoutLevel } from "../algo/host/plugins/breakout.ts";
 import { closeTargetFraction } from "../algo/host/plugins/close.ts";
 import { eventDecision } from "../algo/host/plugins/event-driven.ts";
-import { PLUGINS } from "../algo/host/plugins/index.ts";
+import { isQuotingPlugin, PLUGINS } from "../algo/host/plugins/index.ts";
 import { rungPrice, rungsReached } from "../algo/host/plugins/ladder.ts";
 import { availableWithin } from "../algo/host/plugins/liquidity-seeking.ts";
 import { stretchedInFavour } from "../algo/host/plugins/mean-reversion.ts";
@@ -63,6 +64,7 @@ const progress = (overrides: Partial<OrderProgress> = {}): OrderProgress => ({
   avgFillPrice: 0,
   filledChildIds: [],
   doneChildIds: [],
+  sides: NO_SIDE_FILLS,
   ...overrides,
 });
 
@@ -77,8 +79,15 @@ const order = (overrides: Partial<WorkingOrder> = {}): WorkingOrder => ({
   ...overrides,
 });
 
+/** The slicing plugin for `strategy`; the quoting plugins have their own tests. */
+const slicing = (strategy: WorkingOrder["strategy"]): AlgoPlugin<unknown> => {
+  const plugin = PLUGINS[strategy];
+  if (isQuotingPlugin(plugin)) throw new Error(`${strategy} is a quoting plugin`);
+  return plugin;
+};
+
 const runtimeFor = (o: WorkingOrder, params: Record<string, number | string>): OrderRuntime =>
-  startRuntime(o, params, PLUGINS[o.strategy], quote);
+  startRuntime(o, params, slicing(o.strategy), quote);
 
 // ── Catalogue and registration ───────────────────────────────────────────────
 
@@ -163,24 +172,24 @@ test("childLimit never prices beyond the parent's limit", () => {
 
 test("step sends a capped child and then waits while it is in flight", () => {
   const rt = runtimeFor(order(), { pegType: "MID", offsetBps: 0, repriceSecs: 1 });
-  const first = step(rt, PLUGINS.PEG, progress(), quote, 300, 10_000);
+  const first = step(rt, slicing("PEG"), progress(), quote, 300, 10_000);
   assertEquals(first.kind, "working");
   if (first.kind !== "working" || !first.child) throw new Error("expected a child");
   assertEquals(first.child.quantity, 300);
   assertEquals(first.child.childId, "ord-1-peg-1");
   assertEquals(first.child.limitPrice, 100);
 
-  const second = step(first.runtime, PLUGINS.PEG, progress(), quote, 300, 12_000);
+  const second = step(first.runtime, slicing("PEG"), progress(), quote, 300, 12_000);
   assert(second.kind === "working" && second.child === undefined);
 });
 
 test("step frees the in-flight child once it is filled and sends the rest", () => {
   const rt = runtimeFor(order(), { pegType: "MID", offsetBps: 0, repriceSecs: 1 });
-  const first = step(rt, PLUGINS.PEG, progress(), quote, 300, 10_000);
+  const first = step(rt, slicing("PEG"), progress(), quote, 300, 10_000);
   if (first.kind !== "working") throw new Error("expected working");
   const next = step(
     first.runtime,
-    PLUGINS.PEG,
+    slicing("PEG"),
     progress({ filledQty: 300, filledChildIds: ["ord-1-peg-1"] }),
     quote,
     10_000,
@@ -196,13 +205,13 @@ test("step frees the in-flight child once it is filled and sends the rest", () =
 test("step completes, expires, and waits without the journal or a price", () => {
   const rt = runtimeFor(order(), { pegType: "MID", offsetBps: 0, repriceSecs: 1 });
   assertEquals(
-    step(rt, PLUGINS.PEG, progress({ filledQty: 1_000 }), quote, 100, 1_000).kind,
+    step(rt, slicing("PEG"), progress({ filledQty: 1_000 }), quote, 100, 1_000).kind,
     "complete"
   );
-  assertEquals(step(rt, PLUGINS.PEG, progress(), quote, 100, 300_000).kind, "expired");
-  const blind = step(rt, PLUGINS.PEG, null, quote, 100, 1_000);
+  assertEquals(step(rt, slicing("PEG"), progress(), quote, 100, 300_000).kind, "expired");
+  const blind = step(rt, slicing("PEG"), null, quote, 100, 1_000);
   assert(blind.kind === "working" && blind.child === undefined);
-  const noPrice = step(rt, PLUGINS.PEG, progress(), null, 100, 1_000);
+  const noPrice = step(rt, slicing("PEG"), progress(), null, 100, 1_000);
   assert(noPrice.kind === "working" && noPrice.child === undefined);
 });
 
@@ -211,7 +220,7 @@ test("step respects the plugin's minimum interval", () => {
     ...runtimeFor(order(), { pegType: "MID", offsetBps: 0, repriceSecs: 1 }),
     lastDecisionAt: 10_000,
   };
-  const early = step(rt, PLUGINS.PEG, progress(), quote, 100, 10_500);
+  const early = step(rt, slicing("PEG"), progress(), quote, 100, 10_500);
   assert(early.kind === "working" && early.child === undefined);
 });
 
@@ -220,7 +229,7 @@ test("step respects the plugin's minimum interval", () => {
 test("PEG prices from the chosen reference, offset passively", () => {
   const send = (pegType: string, side: "BUY" | "SELL") => {
     const o = order({ side });
-    const d = PLUGINS.PEG.decide({
+    const d = slicing("PEG").decide({
       order: o,
       params: { pegType, offsetBps: 10, repriceSecs: 5 },
       quote,
@@ -253,9 +262,9 @@ test("STOP waits for the market to trade through the stop, then stays triggered"
     remaining: 500,
     now: 5,
   };
-  const waiting = PLUGINS.STOP.decide({ ...input, quote, state: { triggeredAt: null } });
+  const waiting = slicing("STOP").decide({ ...input, quote, state: { triggeredAt: null } });
   assertEquals(waiting.action, "wait");
-  const fired = PLUGINS.STOP.decide({
+  const fired = slicing("STOP").decide({
     ...input,
     quote: { bid: 101, ask: 101.2, mid: 101.1 },
     state: { triggeredAt: null },
@@ -263,7 +272,7 @@ test("STOP waits for the market to trade through the stop, then stays triggered"
   assert(fired.action === "send");
   if (fired.action === "send") assertEquals(Number(fired.limitPrice?.toFixed(4)), 101.505);
   // Once triggered it keeps working even if the price falls back.
-  const after = PLUGINS.STOP.decide({ ...input, quote, state: fired.state });
+  const after = slicing("STOP").decide({ ...input, quote, state: fired.state });
   assertEquals(after.action, "send");
 });
 
@@ -295,7 +304,7 @@ test("ADAPTIVE walks further with time, urgency and a shortfall in fills", () =>
 test("ADAPTIVE starts passive and ends at the far side", () => {
   const o = order({ strategy: "ADAPTIVE", receivedAt: 0, expiresAt: 100_000 });
   const decide = (now: number) =>
-    PLUGINS.ADAPTIVE.decide({
+    slicing("ADAPTIVE").decide({
       order: o,
       params: { urgency: 50, startOffsetBps: 10 },
       quote,
@@ -338,7 +347,7 @@ const decideWith = (
   } = {}
 ) => {
   const o = order({ strategy, ...overrides.order });
-  const plugin = PLUGINS[strategy];
+  const plugin = slicing(strategy);
   const filledQty = overrides.filledQty ?? 0;
   return plugin.decide({
     order: o,

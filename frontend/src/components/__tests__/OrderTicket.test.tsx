@@ -1569,6 +1569,7 @@ describe("OrderTicket – strategy param setters", () => {
               "ARRIVAL_PRICE",
               "IS",
               "MOMENTUM",
+              "MARKET_MAKER",
             ],
             allowed_desks: ["equity", "fi", "derivatives"],
             dark_pool_access: true,
@@ -1648,6 +1649,14 @@ describe("OrderTicket – strategy param setters", () => {
       }
     });
   }
+
+  it("replaces the side with a note and labels the order as quoting for a market maker", () => {
+    renderAdminWithStrategy("MARKET_MAKER");
+    expect(screen.getByTestId("two-sided-note")).toHaveTextContent(/Quotes both sides/);
+    expect(screen.queryByTestId("side-buy-tab")).not.toBeInTheDocument();
+    expect(screen.getByTestId("param-spreadBps")).toBeInTheDocument();
+    expect(screen.getByTestId("submit-order-btn")).toHaveTextContent(/^Quote /);
+  });
 
   it("updates the order duration input", () => {
     renderAdminWithStrategy("LIMIT");

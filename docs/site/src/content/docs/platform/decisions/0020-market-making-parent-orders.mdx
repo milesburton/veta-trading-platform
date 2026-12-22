@@ -1,0 +1,65 @@
+---
+title: "ADR 0020: Market-making orders quote both sides under one parent"
+description: "Records how a MARKET_MAKER parent order buys and sells through resting children, what its quantity means, how the algo host keeps a bid and an ask working, and how the journal reports inventory."
+---
+
+**Status:** Accepted
+
+**Date:** 2026-12-22
+
+## Context
+
+Every parent order so far works towards a quantity on one side: its children all buy or all
+sell, and it is complete when the fills add up to the quantity. A market maker does neither. It
+keeps a bid and an ask working at once, buying and selling around the mid to earn the spread,
+and it is judged on the inventory it ends up holding and on its profit or loss, not on how much
+it traded.
+
+The algo host (ADR 0019) keeps one child in flight per order, and children are
+immediate-or-cancel unless the EMS rests them (ADR 0018). The journal's progress endpoint
+reports one filled quantity, and the journal marks an order filled once that reaches the
+order's quantity.
+
+## Decision
+
+1. **One parent, both sides.** A MARKET_MAKER parent's children buy and sell. Each child
+   carries its own side; fills, positions and risk already use the child's side.
+2. **The quantity is an inventory limit.** Inventory is shares bought less shares sold. The host
+   caps every quote so that inventory stays within the parent's quantity, long or short, so at
+   the limit only the side that reduces it is quoted. The parent's side and limit price are not
+   used. The parent is never complete by quantity traded: it works until it expires, is
+   cancelled or killed, or stops at its loss limit. The journal keeps it working however much
+   it trades.
+3. **Quoting plugins.** The host gains a second plugin kind (`backend/src/algo/host/quoting.ts`).
+   A quoting plugin returns where it wants a bid and an ask; the host keeps at most one child
+   working per side, each with its own expiry (the plugin's requote interval, never past the
+   parent's), and sends a new quote for a side once its child is done. The plugin runs every
+   interval even while both quotes rest, so a stop is never missed.
+4. **Children rest.** Quotes set an expiry, so with resting switched on in the EMS (ADR 0018)
+   they wait at their price and fill as the market trades through them. A quote counts as done
+   when the journal has its done record, or a few seconds after its expiry if it never does.
+5. **Inventory and P&L from the journal.** The progress endpoint also reports quantity and
+   notional for each side. Inventory is bought less sold; P&L is cash from sales less cost of
+   purchases, plus inventory valued at the mid.
+
+## Consequences
+
+- **Resting needs switching on.** With `EMS_RESTING_ORDERS` off, quotes are passive
+  immediate-or-cancel children and rarely fill, so a market maker mostly does nothing until
+  resting is switched on.
+- **Gross figures.** The blotter's filled figure for a market maker is gross shares traded, and
+  can be larger than the order's quantity. Showing inventory and P&L instead is a display
+  change for later.
+- **Risk checks.** Pre-trade risk checks see the parent as one order on its stated side for its
+  quantity. That bounds the exposure, since inventory never exceeds the quantity, but the
+  stated side means nothing.
+- **Cost of a quote.** Each quote is a child order with its own journal records, about two every
+  requote interval per market maker.
+
+## Alternatives considered
+
+- **Two parents, a buy and a sell.** Fits the one-sided model, but nothing links them, so neither
+  knows the inventory, and risk, P&L and stopping would have to be coordinated across orders.
+- **Cancel and replace quotes.** Real market makers amend quotes in place. The EMS has no child
+  cancel or amend message, so quotes expire and are replaced instead; a short expiry keeps them
+  close to the market.

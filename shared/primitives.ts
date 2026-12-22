@@ -27,6 +27,7 @@ export const PLUGIN_STRATEGIES = [
   "VWAP_REVERSION",
   "EVENT_DRIVEN",
   "SENTIMENT",
+  "MARKET_MAKER",
 ] as const;
 
 export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;

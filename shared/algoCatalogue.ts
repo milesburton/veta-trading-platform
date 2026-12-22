@@ -39,6 +39,11 @@ export interface PluginAlgoSpec {
   readonly family: AlgoFamily;
   readonly summary: string;
   readonly params: readonly ParamSpec[];
+  /**
+   * Children buy and sell (market making): the parent's quantity is the inventory limit, its
+   * side and limit price are not used, and it is never complete by quantity traded (ADR 0020).
+   */
+  readonly twoSided?: boolean;
 }
 
 export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSpec>> = {
@@ -480,6 +485,66 @@ export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSp
       },
     ],
   },
+  MARKET_MAKER: {
+    strategy: "MARKET_MAKER",
+    title: "Market maker",
+    family: "market-making",
+    twoSided: true,
+    summary:
+      "Quotes a bid and an ask around the mid, moving both against the inventory it holds. The order's quantity is the most it may hold long or short; side and limit price are not used. It stops at the loss limit.",
+    params: [
+      {
+        key: "spreadBps",
+        kind: "number",
+        label: "Spread",
+        unit: "bps",
+        default: 10,
+        min: 1,
+        max: 200,
+        help: "Distance between the bid and the ask.",
+      },
+      {
+        key: "quoteSize",
+        kind: "number",
+        label: "Quote size",
+        unit: "shares",
+        default: 100,
+        min: 1,
+        max: 100_000,
+        help: "Size of each bid and ask.",
+      },
+      {
+        key: "skewFactor",
+        kind: "number",
+        label: "Inventory skew",
+        default: 0.5,
+        min: 0,
+        max: 2,
+        step: 0.1,
+        help: "How far quotes move against inventory: at 1, a full long position moves both quotes down by half the spread.",
+      },
+      {
+        key: "lossLimit",
+        kind: "number",
+        label: "Loss limit",
+        unit: "USD",
+        default: 1_000,
+        min: 0,
+        max: 1_000_000,
+        help: "Stop quoting once the loss, with inventory valued at the mid, reaches this. 0 turns it off.",
+      },
+      {
+        key: "quoteSecs",
+        kind: "number",
+        label: "Requote every",
+        unit: "s",
+        default: 5,
+        min: 1,
+        max: 60,
+        help: "How long each quote rests before it is replaced at the current price.",
+      },
+    ],
+  },
 };
 
 export type PluginParamValues = Readonly<Record<string, number | string>>;
@@ -543,3 +608,7 @@ function checkParam(spec: ParamSpec, raw: unknown): ParamResult {
   }
   return { key: spec.key, value };
 }
+
+/** True for strategies whose children trade both sides (ADR 0020). */
+export const isTwoSidedStrategy = (strategy: string): boolean =>
+  isPluginStrategy(strategy) && PLUGIN_ALGO_CATALOGUE[strategy].twoSided === true;
