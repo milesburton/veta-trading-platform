@@ -173,59 +173,111 @@ const ALLOWED_SIDES: Record<RateOptionRequest["instrument"], RateOptionSide[]> =
 
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
+type Instrument = RateOptionRequest["instrument"];
+type Check = (req: Partial<RateOptionRequest>) => string | null;
+
+const NEEDS_EXPIRY = new Set<Instrument>(["swaption", "bond-option"]);
+const MIN_TENOR: Record<Instrument, number> = {
+  swaption: SWAP_FIXED_STEP,
+  cap: 2 * CAPLET_STEP,
+  floor: 2 * CAPLET_STEP,
+  "bond-option": SWAP_FIXED_STEP,
+};
+
+/** Checks run in order and stop at the first problem, so later ones can rely on a valid instrument. */
+const CHECKS: Check[] = [
+  (r) =>
+    r.instrument !== undefined && r.instrument in DEFAULT_SIDE
+      ? null
+      : "instrument must be one of swaption, cap, floor, bond-option",
+  (r) => {
+    const allowed = ALLOWED_SIDES[r.instrument as Instrument];
+    return r.side === undefined || allowed.includes(r.side)
+      ? null
+      : `side for ${r.instrument} must be one of ${allowed.join(", ")}`;
+  },
+  (r) =>
+    NEEDS_EXPIRY.has(r.instrument as Instrument) && !positive(r.expiryYears)
+      ? "expiryYears must be a positive number"
+      : null,
+  (r) => (positive(r.tenorYears) ? null : "tenorYears must be a positive number"),
+  (r) =>
+    Math.max(r.expiryYears ?? 0, r.tenorYears ?? 0) > MAX_YEARS
+      ? `expiryYears and tenorYears must be at most ${MAX_YEARS}`
+      : null,
+  (r) => {
+    const min = MIN_TENOR[r.instrument as Instrument];
+    return (r.tenorYears ?? 0) < min
+      ? `tenorYears must be at least ${min} for ${r.instrument}`
+      : null;
+  },
+  (r) => (positive(r.strike) ? null : "strike must be a positive number"),
+  (r) => (positive(r.vol) ? null : "vol must be a positive number"),
+  (r) => (r.notional === undefined || positive(r.notional) ? null : "notional must be positive"),
+  (r) =>
+    r.couponRate === undefined || (Number.isFinite(r.couponRate) && r.couponRate >= 0)
+      ? null
+      : "couponRate must be zero or more",
+];
+
 /** A message describing what is wrong with the request, or null if it can be priced. */
 export function validateRateOptionRequest(req: Partial<RateOptionRequest>): string | null {
-  const { instrument } = req;
-  if (!instrument || !(instrument in DEFAULT_SIDE)) {
-    return "instrument must be one of swaption, cap, floor, bond-option";
-  }
-  if (req.side !== undefined && !ALLOWED_SIDES[instrument].includes(req.side)) {
-    return `side for ${instrument} must be one of ${ALLOWED_SIDES[instrument].join(", ")}`;
-  }
-  const needsExpiry = instrument === "swaption" || instrument === "bond-option";
-  if (needsExpiry && !positive(req.expiryYears)) return "expiryYears must be a positive number";
-  if (!positive(req.tenorYears)) return "tenorYears must be a positive number";
-  if ((req.expiryYears ?? 0) > MAX_YEARS || req.tenorYears > MAX_YEARS) {
-    return `expiryYears and tenorYears must be at most ${MAX_YEARS}`;
-  }
-  const minTenor =
-    instrument === "cap" || instrument === "floor" ? 2 * CAPLET_STEP : SWAP_FIXED_STEP;
-  if (req.tenorYears < minTenor) return `tenorYears must be at least ${minTenor} for ${instrument}`;
-  if (!positive(req.strike)) return "strike must be a positive number";
-  if (!positive(req.vol)) return "vol must be a positive number";
-  if (req.notional !== undefined && !positive(req.notional)) return "notional must be positive";
-  if (req.couponRate !== undefined && !(Number.isFinite(req.couponRate) && req.couponRate >= 0)) {
-    return "couponRate must be zero or more";
-  }
-  return null;
+  return CHECKS.reduce<string | null>((problem, check) => problem ?? check(req), null);
+}
+
+/** How a premium and the delta/gamma move are quoted for each kind of instrument. */
+interface Quoting {
+  move: number; // the forward move delta and gamma are quoted for
+  unit: RateOptionResponse["premiumUnit"];
+  perNotional: number; // premium = price / notional * perNotional
+}
+
+const RATE_QUOTING: Quoting = { move: ONE_BP, unit: "bp", perNotional: 1 / ONE_BP };
+const QUOTING: Record<Instrument, Quoting> = {
+  swaption: RATE_QUOTING,
+  cap: RATE_QUOTING,
+  floor: RATE_QUOTING,
+  "bond-option": { move: 1, unit: "per100", perNotional: 100 },
+};
+
+const STARTS_TODAY = new Set<Instrument>(["cap", "floor"]);
+
+const orDefault = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
+
+const expiryFor = (req: RateOptionRequest): number =>
+  STARTS_TODAY.has(req.instrument) ? 0 : orDefault(req.expiryYears, 0);
+
+function inputsFor(req: RateOptionRequest): Required<PricingInputs> {
+  return {
+    instrument: req.instrument,
+    side: orDefault(req.side, DEFAULT_SIDE[req.instrument]),
+    expiryYears: expiryFor(req),
+    tenorYears: req.tenorYears,
+    strike: req.strike,
+    vol: req.vol,
+    notional: orDefault(req.notional, DEFAULT_NOTIONAL),
+    couponRate: orDefault(req.couponRate, DEFAULT_COUPON),
+  };
+}
+
+function greeksFor(legs: BlackLeg[], move: number, dv01: number): RateOptionGreeks {
+  return {
+    delta: total(legs, (v) => v.delta) * move,
+    gamma: total(legs, (v) => v.gamma) * move * move,
+    vega: total(legs, (v) => v.vega) * 0.01,
+    theta: total(legs, (v) => v.theta) / 365,
+    dv01,
+  };
 }
 
 /** Price a validated request (see validateRateOptionRequest). */
 export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
-  const inputs: Required<PricingInputs> = {
-    instrument: req.instrument,
-    side: req.side ?? DEFAULT_SIDE[req.instrument],
-    expiryYears:
-      req.instrument === "cap" || req.instrument === "floor" ? 0 : (req.expiryYears ?? 0),
-    tenorYears: req.tenorYears,
-    strike: req.strike,
-    vol: req.vol,
-    notional: req.notional ?? DEFAULT_NOTIONAL,
-    couponRate: req.couponRate ?? DEFAULT_COUPON,
-  };
+  const inputs = inputsFor(req);
+  const quoting = QUOTING[inputs.instrument];
   const curve = computeYieldCurve(req.curve);
   const base = priceOn(inputs, curve);
   const price = total(base.legs, (v) => v.price);
   const up = total(priceOn(inputs, bumped(curve, ONE_BP)).legs, (v) => v.price);
-  const isBond = inputs.instrument === "bond-option";
-  const move = isBond ? 1 : ONE_BP;
-  const greeks: RateOptionGreeks = {
-    delta: total(base.legs, (v) => v.delta) * move,
-    gamma: total(base.legs, (v) => v.gamma) * move * move,
-    vega: total(base.legs, (v) => v.vega) * 0.01,
-    theta: total(base.legs, (v) => v.theta) / 365,
-    dv01: up - price,
-  };
   return {
     instrument: inputs.instrument,
     side: inputs.side,
@@ -237,10 +289,10 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
     forward: base.forward,
     annuity: base.annuity,
     price,
-    premium: isBond ? (price / inputs.notional) * 100 : price / inputs.notional / ONE_BP,
-    premiumUnit: isBond ? "per100" : "bp",
-    greeks,
-    ...(base.caplets ? { caplets: base.caplets } : {}),
+    premium: (price / inputs.notional) * quoting.perNotional,
+    premiumUnit: quoting.unit,
+    greeks: greeksFor(base.legs, quoting.move, up - price),
+    caplets: base.caplets,
     computedAt: Date.now(),
   };
 }
