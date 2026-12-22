@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.138.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.137.0...veta-trading-platform-v1.138.0) (2026-12-22)
+
+
+### Features
+
+* **algo:** add MARKET_MAKER, quoting both sides under one parent ([#1472](https://github.com/milesburton/veta-trading-platform/issues/1472)) ([54b07f6](https://github.com/milesburton/veta-trading-platform/commit/54b07f6f41b17c955aed9256a065439a45f5d5c5)), closes [#1451](https://github.com/milesburton/veta-trading-platform/issues/1451)
+
 ## [1.137.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.136.0...veta-trading-platform-v1.137.0) (2026-12-22)
 
 
