@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.140.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.2...veta-trading-platform-v1.140.0) (2026-12-22)
+
+
+### Features
+
+* **algo:** add BRACKET and OCO as linked-leg plugins ([#1489](https://github.com/milesburton/veta-trading-platform/issues/1489)) ([7f94fdd](https://github.com/milesburton/veta-trading-platform/commit/7f94fdd150fd8e0ad1dd5eade6a8ede215176ce3)), closes [#1452](https://github.com/milesburton/veta-trading-platform/issues/1452) [#1453](https://github.com/milesburton/veta-trading-platform/issues/1453)
+
 ## [1.139.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.1...veta-trading-platform-v1.139.2) (2026-12-22)
 
 
