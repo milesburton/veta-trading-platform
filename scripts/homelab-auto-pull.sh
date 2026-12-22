@@ -184,6 +184,62 @@ has_no_check_runs() {
   [[ "$total" == "0" ]]
 }
 
+# Main CI must be green before anything deploys. The publish gate above
+# only waits for the image jobs, so a commit whose tests failed still
+# shipped (1.139.0, 22 Dec 2026: integration suite red). And a [skip ci]
+# commit has no CI run of its own, so it used to deploy straight after a
+# failed release run, redeploying the old images (1.139.1, same day).
+#
+# ci_gate <sha> returns 0 only when CI for that SHA concluded success, or,
+# for a SHA with no CI run ([skip ci]), when the latest completed CI run
+# on $REPO_REF did. Pending defers to the next tick; failure, cancelled or
+# anything else refuses until a later run is green (a re-run of the failed
+# run counts: GitHub reports its latest attempt).
+ci_conclusion() {
+  # Prints the conclusion and head SHA of the newest CI run matching the
+  # query string, "pending <sha>" if it hasn't finished, or "none".
+  local query="$1" resp
+  resp=$(github_api \
+    "https://api.github.com/repos/$REPO_SLUG/actions/workflows/ci.yml/runs?$query&per_page=1") \
+    || return 1
+  echo "$resp" | python3 -c '
+import json,sys
+runs=json.load(sys.stdin).get("workflow_runs",[])
+if not runs:
+    print("none -")
+else:
+    r=runs[0]
+    state=r.get("conclusion") if r.get("status")=="completed" else "pending"
+    print((state or "unknown") + " " + str(r.get("head_sha") or "-"))
+'
+}
+
+ci_gate() {
+  local sha="$1" result state run_sha
+  result=$(ci_conclusion "head_sha=$sha") \
+    || { log "CI runs API request failed for ${sha:0:7}, treating as not ready"; return 1; }
+  read -r state run_sha <<<"$result"
+  if [[ "$state" == "none" ]]; then
+    result=$(ci_conclusion "branch=$REPO_REF&status=completed") \
+      || { log "CI runs API request failed for $REPO_REF, treating as not ready"; return 1; }
+    read -r state run_sha <<<"$result"
+    if [[ "$state" == "none" ]]; then
+      log "no completed CI run on $REPO_REF to vouch for ${sha:0:7}, not deploying"
+      return 1
+    fi
+    if [[ "$state" != "success" ]]; then
+      log "latest CI run on $REPO_REF (${run_sha:0:7}) concluded $state, refusing to deploy ${sha:0:7}"
+      return 1
+    fi
+    return 0
+  fi
+  case "$state" in
+    success) return 0 ;;
+    pending) log "CI for ${sha:0:7} still running, not ready"; return 1 ;;
+    *) log "CI for ${sha:0:7} concluded $state, refusing to deploy this SHA"; return 1 ;;
+  esac
+}
+
 latest_digest() {
   local token
   token=$(curl -sf --max-time 10 \
@@ -208,6 +264,11 @@ ci_idle_on_ref() {
   done
 }
 
+# Tests source this file for its functions and stop here.
+if [[ "${AUTO_PULL_SOURCE_ONLY:-}" == "1" ]]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 REMOTE=$(remote_sha)
 if [[ -z "$REMOTE" ]]; then
   log "could not fetch remote SHA, network problem? exiting without deploying"
@@ -227,18 +288,26 @@ if [[ "$REMOTE" == "$LAST" ]]; then
     log ":latest digest changed for ${REMOTE:0:7} but CI on $REPO_REF is still running; deferring to next tick"
     exit 0
   fi
+  if ! ci_gate "$REMOTE"; then
+    exit 0
+  fi
   log ":latest digest changed (${LAST_DIGEST:-none} -> $DIGEST) with no new commit, redeploying ${REMOTE:0:7}"
 elif has_no_check_runs "$REMOTE"; then
   if ! ci_idle_on_ref; then
     log "remote=${REMOTE:0:7} has no CI run but CI on $REPO_REF is still running; deferring to next tick"
     exit 0
   fi
+  if ! ci_gate "$REMOTE"; then
+    exit 0
+  fi
   log "remote=${REMOTE:0:7} last-deployed=${LAST:0:7}, no CI check-runs at all (skip-ci or actions disabled), running deploy"
 elif ! publish_checks_ready "$REMOTE"; then
   log "remote=${REMOTE:0:7} last-deployed=${LAST:0:7}, publish not confirmed complete; deferring to next tick"
   exit 0
+elif ! ci_gate "$REMOTE"; then
+  exit 0
 else
-  log "remote=${REMOTE:0:7} last-deployed=${LAST:0:7}, publish confirmed complete, running deploy"
+  log "remote=${REMOTE:0:7} last-deployed=${LAST:0:7}, publish confirmed complete and CI green, running deploy"
 fi
 
 # Self-update deploy.sh from the freshly-fetched repo before running it.

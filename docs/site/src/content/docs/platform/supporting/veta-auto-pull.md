@@ -11,7 +11,8 @@ production server. Every 5 minutes a systemd timer fires a script that:
    registry digest of `gateway:latest` against `state/last-deployed-digest`
 3. If either differs, waits until the commit's gated publish has
    finished (or, for a commit with no CI run or an unchanged SHA, until
-   no CI run on main is queued or in progress), then clones main shallow and self-installs the latest
+   no CI run on main is queued or in progress), and until CI is green (see
+   [CI gate](#ci-gate)), then clones main shallow and self-installs the latest
    `homelab-deploy.sh` over `/opt/stacks/veta/deploy.sh` and the latest
    `homelab-auto-pull.sh` over `/opt/stacks/veta/auto-pull.sh` (used from
    the next tick)
@@ -24,6 +25,25 @@ production server. Every 5 minutes a systemd timer fires a script that:
 
 This replaced Watchtower in 2026-05 (Watchtower had a recreate-name
 collision bug that left the platform half-deployed indefinitely).
+
+## CI gate
+
+Auto-pull deploys nothing unless main's CI is green:
+
+- A commit with its own CI run deploys only when that run concluded
+  `success`. While the run is going, the tick defers; if it failed, was
+  cancelled or timed out, auto-pull refuses that SHA and logs
+  `CI for <sha> concluded <state>, refusing to deploy this SHA` every tick.
+- A commit with no CI run (`[skip ci]`), and an image-only redeploy (same
+  SHA, new `:latest` digest), deploy only when the **latest completed** CI
+  run on main concluded `success`. These carry no new images, so they would
+  otherwise redeploy whatever images the last run left behind.
+
+A red main therefore holds production on the last good deploy until a later
+run is green. Re-running the failed jobs counts: GitHub reports the latest
+attempt's conclusion. Before this gate (22 Dec 2026), the publish check only
+waited for the image jobs, so a release with a red integration suite shipped,
+and a `[skip ci]` commit shipped straight after a failed release build.
 
 ## Why not GitHub Actions?
 
