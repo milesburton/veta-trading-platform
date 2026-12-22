@@ -21,6 +21,7 @@ vi.mock("#veta/http", async (importActual) => ({
 vi.mock("#veta/market-client", () => ({
   createMarketSimClient: () => ({
     start: () => {},
+    onTick: () => {},
     getLatest: () => ({
       prices: { AAPL: 190, "EUR/USD": 1.0864 },
       volumes: { AAPL: 50_000, "EUR/USD": 50_000 },

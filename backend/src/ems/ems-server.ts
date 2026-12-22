@@ -8,6 +8,9 @@ import "#veta/bootstrap";
  *   - "fix.execution", FIX-style execution report for the archive
  *   - "orders.child.done", once per child when EMS_CHILD_DONE_EVENTS=true
  *
+ * With EMS_RESTING_ORDERS=true (and done records on), a passive child that sets its own expiry
+ * waits at its limit price after the immediate match and fills on later ticks (ADR 0018).
+ *
  * No longer accepts direct HTTP order submission from algos.
  * HTTP surface (internal only): GET /health
  */
@@ -38,6 +41,12 @@ import {
   VALID_VENUES,
   type VenueMIC,
 } from "./fill-math.ts";
+import {
+  createRestingDesk,
+  type RestingEvent,
+  restDecision,
+  restingEnabled,
+} from "./resting-orders.ts";
 import { ALL_VENUES, routeToBestVenue } from "./venue-router.ts";
 
 const MARKET_SIM_PORT = Number(process.env.MARKET_SIM_PORT) || 5_000;
@@ -107,6 +116,11 @@ async function handleCancelled(cancelled: OrderCancelled): Promise<void> {
     issuedBy: cancelled.issuedBy,
     issuedByRole: cancelled.issuedByRole,
   });
+  const cancelledResting = resting.cancelWhere((child) => {
+    const match = cancellations.lookup([child.parentOrderId, child.clientOrderId]);
+    return match !== null && cancellationApplies(match, child);
+  });
+  await Promise.all(cancelledResting.map(publishRestingEvent));
   if (cancellations.overCapacity()) {
     logger.warn("Cancellation tracker over capacity, live cancellations are retained", {
       size: cancellations.size(),
@@ -145,19 +159,151 @@ interface ChildOutcome {
 }
 
 const CHILD_DONE_EVENTS = childDoneEventsEnabled(process.env);
+const RESTING = { enabled: restingEnabled(process.env), startedAt: Date.now() };
+if (process.env.EMS_RESTING_ORDERS === "true" && !RESTING.enabled) {
+  logger.warn("EMS_RESTING_ORDERS needs EMS_CHILD_DONE_EVENTS=true; children stay IOC");
+}
+const resting = createRestingDesk();
 
-async function handleChildOrder(child: ChildOrder): Promise<void> {
-  const outcome = await executeChild(child);
+async function publishDone(
+  child: ChildOrder,
+  filledQty: number,
+  reason: ChildDoneReason
+): Promise<void> {
   if (!CHILD_DONE_EVENTS) return;
   await producer
-    ?.send(
-      "orders.child.done",
-      childDoneEvent(child, outcome.filledQty, outcome.reason, Date.now())
-    )
+    ?.send("orders.child.done", childDoneEvent(child, filledQty, reason, Date.now()))
     .catch((err) => logger.warn(`Could not publish done for ${child.childId}`, { err }));
 }
 
-async function executeChild(child: ChildOrder): Promise<ChildOutcome> {
+async function handleChildOrder(child: ChildOrder): Promise<void> {
+  const outcome = await executeChild(child);
+  // A resting child reports done when it fills, expires or is cancelled.
+  if (outcome === "resting") return;
+  await publishDone(child, outcome.filledQty, outcome.reason);
+}
+
+async function publishRestingEvent(event: RestingEvent): Promise<void> {
+  const { child, venue, desk } = event.ctx;
+  if (event.kind === "done") {
+    logger.info(`Resting child ${child.childId} done: ${event.reason}, filled=${event.filledQty}`);
+    await publishDone(child, event.filledQty, event.reason);
+    return;
+  }
+  await publishFill(child, {
+    filledQty: event.quantity,
+    cumQty: event.totalFilledQty,
+    remainingQty: event.remainingQty,
+    avgFillPrice: event.price,
+    midPrice: marketClient.getLatest().prices[child.asset] ?? event.price,
+    impactBps: 0,
+    venue,
+    liquidityFlag: "MAKER",
+    desk: desk as Desk,
+  });
+}
+
+marketClient.onTick((tick) => {
+  if (resting.size() === 0) return;
+  const events = resting.tick(tick.prices, tick.volumes ?? {}, Date.now());
+  for (const event of events) {
+    publishRestingEvent(event).catch((err) =>
+      logger.warn(`Could not publish resting event for ${event.ctx.child.childId}`, { err })
+    );
+  }
+});
+
+interface FillDetails {
+  filledQty: number;
+  /** Total filled on the child so far, this fill included. */
+  cumQty: number;
+  remainingQty: number;
+  avgFillPrice: number;
+  midPrice: number;
+  impactBps: number;
+  venue: string;
+  liquidityFlag: "MAKER" | "TAKER" | "CROSS";
+  desk: Desk;
+}
+
+async function publishFill(child: ChildOrder, fill: FillDetails): Promise<void> {
+  const { filledQty, remainingQty, avgFillPrice, midPrice, impactBps, venue, liquidityFlag, desk } =
+    fill;
+  const counterparty = pickCounterparty();
+  const sd = settlementDate(desk);
+  const { commissionUSD, secFeeUSD, finraTafUSD, totalFeeUSD } = computeFees(
+    filledQty,
+    avgFillPrice,
+    child.side,
+    liquidityFlag,
+    desk
+  );
+
+  const execId = nextExecId();
+
+  logger.info(
+    `Fill ${execId}: ${child.side} ${filledQty}/${child.quantity} ${child.asset} ` +
+      `@ ${avgFillPrice} via ${venue} (${liquidityFlag}) impact=${impactBps.toFixed(2)}bps`
+  );
+
+  const fillPayload = {
+    execId,
+    childId: child.childId,
+    parentOrderId: child.parentOrderId,
+    clientOrderId: child.clientOrderId,
+    userId: child.userId,
+    algo: child.algo,
+    asset: child.asset,
+    side: child.side,
+    requestedQty: child.quantity,
+    filledQty,
+    remainingQty,
+    avgFillPrice,
+    midPrice,
+    marketImpactBps: impactBps,
+    venue,
+    counterparty,
+    liquidityFlag,
+    commissionUSD,
+    secFeeUSD,
+    finraTafUSD,
+    totalFeeUSD,
+    settlementDate: sd,
+    desk,
+    marketType: child.marketType ?? "lit",
+    ...algoIdentifiers(child.algo),
+    ts: Date.now(),
+    tsMicros: nowMicros(),
+  };
+
+  await producer?.send("orders.filled", fillPayload).catch(() => {});
+
+  await producer
+    ?.send("fix.execution", {
+      execId,
+      clOrdId: child.childId,
+      origClOrdId: child.parentOrderId,
+      symbol: child.asset,
+      side: child.side === "BUY" ? "1" : "2",
+      ordType: child.limitPrice != null ? "2" : "1", // 2=Limit, 1=Market
+      execType: remainingQty === 0 ? "2" : "1", // 2=Fill, 1=PartialFill
+      ordStatus: remainingQty === 0 ? "2" : "1",
+      leavesQty: remainingQty,
+      cumQty: fill.cumQty,
+      avgPx: avgFillPrice,
+      lastQty: filledQty,
+      lastPx: avgFillPrice,
+      venue,
+      counterparty,
+      commission: commissionUSD,
+      settlDate: sd,
+      transactTime: new Date().toISOString(),
+      ts: Date.now(),
+    })
+    .catch(() => {});
+}
+
+async function executeChild(child: ChildOrder): Promise<ChildOutcome | "resting"> {
   const cancellation = cancellations.lookup([child.parentOrderId, child.clientOrderId]);
   if (cancellation && cancellationApplies(cancellation, child)) {
     logger.info(`Suppressed child ${child.childId}: parent ${child.parentOrderId} was cancelled`);
@@ -226,7 +372,10 @@ async function executeChild(child: ChildOrder): Promise<ChildOutcome> {
   }
   avgFillPrice = parseFloat(avgFillPrice.toFixed(4));
 
-  if (filledQty <= 0) {
+  const now = Date.now();
+  const rests = restDecision(child, remainingQty, now, RESTING).rest;
+
+  if (filledQty <= 0 && !rests) {
     logger.info(
       `No fill ${child.childId}: ${child.side} 0/${child.quantity} ${child.asset} ` +
         `limit ${requestedPrice} mid ${midPrice} via ${venue}`
@@ -234,79 +383,28 @@ async function executeChild(child: ChildOrder): Promise<ChildOutcome> {
     return { filledQty: 0, reason: "ioc" };
   }
 
-  const counterparty = pickCounterparty();
-  const liquidityFlag = pickLiquidityFlag(executionVenue);
-  const sd = settlementDate(desk);
-  const { commissionUSD, secFeeUSD, finraTafUSD, totalFeeUSD } = computeFees(
-    filledQty,
-    avgFillPrice,
-    child.side,
-    liquidityFlag,
-    desk
-  );
-
-  const execId = nextExecId();
-
-  logger.info(
-    `Fill ${execId}: ${child.side} ${filledQty}/${child.quantity} ${child.asset} ` +
-      `@ ${avgFillPrice} via ${venue} (${liquidityFlag}) impact=${impactBps.toFixed(2)}bps`
-  );
-
-  const fillPayload = {
-    execId,
-    childId: child.childId,
-    parentOrderId: child.parentOrderId,
-    clientOrderId: child.clientOrderId,
-    userId: child.userId,
-    algo: child.algo,
-    asset: child.asset,
-    side: child.side,
-    requestedQty: child.quantity,
-    filledQty,
-    remainingQty,
-    avgFillPrice,
-    midPrice,
-    marketImpactBps: impactBps,
-    venue,
-    counterparty,
-    liquidityFlag,
-    commissionUSD,
-    secFeeUSD,
-    finraTafUSD,
-    totalFeeUSD,
-    settlementDate: sd,
-    desk,
-    marketType: child.marketType ?? "lit",
-    ...algoIdentifiers(child.algo),
-    ts: Date.now(),
-    tsMicros: nowMicros(),
-  };
-
-  await producer?.send("orders.filled", fillPayload).catch(() => {});
-
-  await producer
-    ?.send("fix.execution", {
-      execId,
-      clOrdId: child.childId,
-      origClOrdId: child.parentOrderId,
-      symbol: child.asset,
-      side: child.side === "BUY" ? "1" : "2",
-      ordType: child.limitPrice != null ? "2" : "1", // 2=Limit, 1=Market
-      execType: remainingQty === 0 ? "2" : "1", // 2=Fill, 1=PartialFill
-      ordStatus: remainingQty === 0 ? "2" : "1",
-      leavesQty: remainingQty,
+  if (filledQty > 0) {
+    await publishFill(child, {
+      filledQty,
       cumQty: filledQty,
-      avgPx: avgFillPrice,
-      lastQty: filledQty,
-      lastPx: avgFillPrice,
+      remainingQty,
+      avgFillPrice,
+      midPrice,
+      impactBps,
       venue,
-      counterparty,
-      commission: commissionUSD,
-      settlDate: sd,
-      transactTime: new Date().toISOString(),
-      ts: Date.now(),
-    })
-    .catch(() => {});
+      liquidityFlag: pickLiquidityFlag(executionVenue),
+      desk,
+    });
+  }
+
+  if (rests) {
+    resting.add({ child, venue, desk }, filledQty, now);
+    logger.info(
+      `Resting ${child.childId}: ${child.side} ${remainingQty} ${child.asset} @ ${child.limitPrice} ` +
+        `until ${new Date(child.expiresAt ?? now).toISOString()}`
+    );
+    return "resting";
+  }
   return { filledQty, reason: remainingQty === 0 ? "filled" : "ioc" };
 }
 
@@ -332,7 +430,12 @@ serveFetch({ port: PORT }, (req) => {
   const url = new URL(req.url);
   if (req.method === "OPTIONS") return corsOptions();
   if (url.pathname === "/health" && req.method === "GET") {
-    return json({ service: "ems", version: VERSION, status: "ok" });
+    return json({
+      service: "ems",
+      version: VERSION,
+      status: "ok",
+      resting: { enabled: RESTING.enabled, orders: resting.size() },
+    });
   }
   return new Response("Not Found", { status: 404, headers: CORS_HEADERS });
 });
