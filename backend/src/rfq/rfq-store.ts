@@ -15,7 +15,7 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
       try {
         const result = await client.queryObject<{ data: T }>(
           `SELECT data FROM ${table} WHERE rfq_id = $1`,
-          [id],
+          [id]
         );
         return result.rows[0]?.data;
       } finally {
@@ -34,7 +34,7 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
              SET state = EXCLUDED.state,
                  data  = EXCLUDED.data,
                  updated_at = now()`,
-          [id, state, JSON.stringify(record)],
+          [id, state, JSON.stringify(record)]
         );
       } finally {
         client.release();
@@ -54,7 +54,7 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
       const client = await pool.connect();
       try {
         const result = await client.queryObject<{ data: T }>(
-          `SELECT data FROM ${table} ORDER BY created_at DESC`,
+          `SELECT data FROM ${table} ORDER BY created_at DESC`
         );
         return result.rows.map((r) => r.data);
       } finally {
@@ -66,7 +66,7 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
       const client = await pool.connect();
       try {
         const result = await client.queryObject<{ count: string }>(
-          `SELECT COUNT(*)::text AS count FROM ${table}`,
+          `SELECT COUNT(*)::text AS count FROM ${table}`
         );
         return Number(result.rows[0]?.count ?? 0);
       } finally {

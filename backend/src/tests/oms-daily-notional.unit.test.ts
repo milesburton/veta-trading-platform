@@ -1,5 +1,6 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
+import type { Pool, PooledClient, QueryResult } from "../lib/db.ts";
 import {
   createDailyNotionalLedger,
   createMarketPriceSource,
@@ -7,7 +8,6 @@ import {
   orderReferencePrice,
   tradingDayKey,
 } from "../oms/daily-notional.ts";
-import type { Pool, PooledClient, QueryResult } from "../lib/db.ts";
 
 test("cumulative breach across several individually passing orders", async () => {
   const ledger = createDailyNotionalLedger();
