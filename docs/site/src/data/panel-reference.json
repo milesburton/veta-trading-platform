@@ -1,7 +1,7 @@
 {
   "totalPanels": 59,
-  "rendered": 57,
-  "skipped": 2,
+  "rendered": 58,
+  "skipped": 1,
   "panels": [
     {
       "panelId": "market-ladder",
@@ -319,9 +319,9 @@
       "panelId": "rate-option-pricing",
       "title": "Rate Options (Black-76)",
       "description": "Black-76 swaptions, caps, floors and bond options with Greeks and curve DV01",
-      "rendered": false,
-      "notes": "not yet captured by walkthrough",
-      "screenshot": null
+      "rendered": true,
+      "notes": null,
+      "screenshot": "screenshots/panels/rate-option-pricing.png"
     },
     {
       "panelId": "vol-surface",
