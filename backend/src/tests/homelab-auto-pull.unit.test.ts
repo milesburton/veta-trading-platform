@@ -28,24 +28,36 @@ const done = (conclusion: string, head_sha = SHA): Run => ({
 /**
  * Sources the script for its functions, stubs github_api with canned responses keyed on
  * the query (head_sha= or branch=), and runs ci_gate. `null` makes that API call fail.
+ * The program is fixed; paths and responses reach it only through the environment.
  */
+const PROGRAM = `
+  set -e
+  AUTO_PULL_SOURCE_ONLY=1 STACK_DIR="$TEST_STACK" DEPLOY_SCRIPT=/bin/true source "$TEST_SCRIPT"
+  respond() { [[ "$1" == "FAIL" ]] && return 1; printf '%s' "$1"; }
+  github_api() {
+    case "$1" in
+      *head_sha=*) respond "$BY_SHA" ;;
+      *branch=*) respond "$ON_MAIN" ;;
+      *) return 1 ;;
+    esac
+  }
+  set +e
+  ci_gate "$TEST_SHA"
+  echo "exit=$?"
+`;
+
 function gate(bySha: string | null, onMain: string | null = runs()): { code: number; log: string } {
-  const respond = (body: string | null) => (body === null ? "return 1" : `printf '%s' '${body}'`);
-  const program = `
-    set -e
-    AUTO_PULL_SOURCE_ONLY=1 STACK_DIR='${STACK}' DEPLOY_SCRIPT=/bin/true source '${SCRIPT}'
-    github_api() {
-      case "$1" in
-        *head_sha=*) ${respond(bySha)} ;;
-        *branch=*) ${respond(onMain)} ;;
-        *) return 1 ;;
-      esac
-    }
-    set +e
-    ci_gate ${SHA}
-    echo "exit=$?"
-  `;
-  const out = execFileSync("bash", ["-c", program], { encoding: "utf8" });
+  const out = execFileSync("bash", ["-c", PROGRAM], {
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH,
+      TEST_STACK: STACK,
+      TEST_SCRIPT: SCRIPT,
+      TEST_SHA: SHA,
+      BY_SHA: bySha ?? "FAIL",
+      ON_MAIN: onMain ?? "FAIL",
+    },
+  });
   const code = Number(/exit=(\d+)/.exec(out)?.[1] ?? -1);
   return { code, log: out };
 }
