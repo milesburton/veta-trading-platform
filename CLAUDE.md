@@ -97,6 +97,16 @@ The Fallow step (step 13) is **advisory locally** — findings are printed but
 do not fail the commit. CI has a **hard gate** (exits non-zero on any finding);
 check CI if Fallow output looks concerning.
 
+**Test files are non-blocking.** Both `.fallowrc.json` files carry an `overrides`
+entry that downgrades `unused-files` and the complexity rules
+(`complexity-cyclomatic`, `complexity-cognitive`, `complexity-crap`) to `warn`
+for test paths (backend `src/**/*.test.ts`, `src/tests/**`, `src/test-support/**`;
+frontend `src/**/__tests__/**`, `src/**/*.test.{ts,tsx}`, `tests/**`,
+`tests-electron/**`). Findings there are still reported but never fail the audit.
+Test files are not reachable from the service entry points, and CRAP scores
+without coverage data penalise any branching test helper. Production code keeps
+the full gate.
+
 ---
 
 ## Gateway role matrix

@@ -27,5 +27,21 @@
     "unused-dependencies": "warn",
     "unlisted-dependencies": "warn",
     "unused-files": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/**/__tests__/**",
+        "src/**/*.test.{ts,tsx}",
+        "tests/**",
+        "tests-electron/**"
+      ],
+      "rules": {
+        "unused-files": "warn",
+        "complexity-cyclomatic": "warn",
+        "complexity-cognitive": "warn",
+        "complexity-crap": "warn"
+      }
+    }
+  ]
 }
