@@ -24,10 +24,15 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | Strategy | Description |
 |----------|-------------|
 | **ADAPTIVE: an adaptive limit that walks towards the market.** | Starts priced passively inside the mid and walks its limit towards the far side as the order's time passes, faster at higher urgency and when fills fall behind schedule. |
+| **BREAKOUT: trade on range breakouts.** | Waits for the price to clear the recent high (for a buy) or low (for a sell) by a threshold, then crosses the spread for as much as the book allows while the price holds beyond the breakout level. |
 | **CLOSE: work the order into the close.** | Holds back until a window before the close, then raises its target linearly so the order is done when continuous trading ends, and sends anything left into the closing auction. |
+| **EVENT_DRIVEN: react to scheduled events and news.** | Works the order evenly over its life, but stands aside within the blackout window either side of a scheduled event for the symbol (earnings, dividends). |
 | **LADDER: scale in across evenly spaced prices.** | Splits the order into equal rungs. |
 | **LIQUIDITY_SEEKING: take displayed liquidity when it appears.** | Watches the displayed book across venues and, when enough size shows within a tolerance of the mid, takes a share of it at once. |
+| **MEAN_REVERSION: buy dips, sell rallies.** | Works the order only while the price is stretched from its moving average by at least the entry z-score in the order's favour (below it for a buy, above it for a sell), taking a share of market volume each interval. |
 | **OPEN: participate in the open.** | Sends a share of the order as soon as continuous trading is open, then works the remainder on a schedule that front-loads into the first minutes and tails off. |
 | **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |
+| **SENTIMENT: pace execution on news sentiment.** | Runs at a pace (a percentage of the order per minute) between a minimum and a maximum: the maximum when news about the symbol is strongly in the order's favour (good news for a buy, bad news for a sell), the minimum when it is strongly against, the midpoint when there is none. |
 | **STOP: stop and stop-limit orders.** | Holds the order until the market trades through the stop price (at or above it for a buy, at or below it for a sell). |
 | **TRAILING_STOP: a stop that follows the market.** | A sell tracks the highest mid since it became active and triggers when the mid falls the trail distance below it; a buy tracks the lowest mid and triggers on a rise. |
+| **VWAP_REVERSION: work only on the favourable side of VWAP.** | Takes a share of market volume while the price is below the session VWAP by the margin (for a buy) or above it (for a sell), and pauses otherwise. |

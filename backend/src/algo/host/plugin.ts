@@ -1,6 +1,7 @@
 import type { PluginParamValues } from "#veta/algo-catalogue";
 import type { MarketTick, SessionPhase } from "#veta/market-client";
 import type { PluginStrategy } from "#veta/primitives";
+import type { SignalContext } from "./signals.ts";
 
 /**
  * Contract between the algo host and a strategy plugin (ADR 0019).
@@ -58,6 +59,8 @@ export interface DecideInput<S> {
   readonly params: PluginParamValues;
   readonly quote: Quote;
   readonly market: MarketContext;
+  /** Price history, news sentiment and scheduled events for the order's asset. */
+  readonly signals: SignalContext;
   readonly filledQty: number;
   /** Quantity not yet filled and not in flight. */
   readonly remaining: number;

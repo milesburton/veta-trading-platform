@@ -8,7 +8,7 @@ import "#veta/bootstrap";
  * children to visible depth and the parent's limit, publishes "orders.child" and the
  * heartbeats, and expires the order. See ADR 0019.
  */
-import { checkPluginParams, isPluginStrategy } from "#veta/algo-catalogue";
+import { checkPluginParams, isPluginStrategy, PLUGIN_ALGO_CATALOGUE } from "#veta/algo-catalogue";
 import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
@@ -25,6 +25,16 @@ import {
 } from "./fill-progress.ts";
 import { marketContextFor, quoteFor, type WorkingOrder } from "./host/plugin.ts";
 import { PLUGINS } from "./host/plugins/index.ts";
+import {
+  type AdapterEventMessage,
+  createCandleReader,
+  MarketAdapterEventSchema,
+  type NewsEventMessage,
+  NewsEventSchema,
+  recordAdapterEvent,
+  recordNewsEvent,
+} from "./host/signal-feeds.ts";
+import { createSignalStore, minutesMs, pointsFromCandles } from "./host/signals.ts";
 import { type OrderRuntime, startRuntime, step } from "./host/step.ts";
 
 const PORT = Number(process.env.ALGO_HOST_PORT) || 5044;
@@ -34,8 +44,35 @@ const TICK_MS = Number(process.env.ALGO_HOST_TICK_MS) || 500;
 const IDLE_TIMEOUT_MS = Number(process.env.ALGO_HOST_IDLE_TIMEOUT_SECONDS ?? "300") * 1_000;
 const VERSION = process.env.COMMIT_SHA || "dev";
 
+const SIGNAL_SAMPLE_MS = Number(process.env.ALGO_HOST_SIGNAL_SAMPLE_MS) || 5_000;
+const SIGNAL_RETAIN_MINUTES = Number(process.env.ALGO_HOST_SIGNAL_RETAIN_MINUTES) || 150;
+
 const marketClient = createMarketSimClient(MARKET_SIM_HOST, MARKET_SIM_PORT);
+// Price history for the signal plugins builds up from start-up, so a signal order placed soon
+// after the host starts waits until there is enough of it.
+const signals = createSignalStore({
+  sampleMs: SIGNAL_SAMPLE_MS,
+  retainMs: minutesMs(SIGNAL_RETAIN_MINUTES),
+});
+marketClient.onTick((tick) => signals.recordTick(tick, Date.now()));
 marketClient.start();
+
+// The host forgets its history when it hibernates, so the first signal order for an asset
+// back-fills it from the journal's one-minute candles. A failed read is retried next order.
+const readCandles = createCandleReader(journalBaseUrl());
+const seededAssets = new Set<string>();
+async function warmUp(asset: string): Promise<void> {
+  if (seededAssets.has(asset)) return;
+  seededAssets.add(asset);
+  const candles = await readCandles(asset, SIGNAL_RETAIN_MINUTES);
+  if (candles.length === 0) {
+    seededAssets.delete(asset);
+    return;
+  }
+  const now = Date.now();
+  signals.seed(asset, pointsFromCandles(candles, now, marketClient.getLatest().marketMinute), now);
+  logger.info(`Seeded ${asset} price history from ${candles.length} candles`);
+}
 
 const producer = await createProducer("algo-host").catch((err) => {
   logger.warn("Redpanda unavailable, orders will not be published", { err });
@@ -83,6 +120,10 @@ async function accept(order: RoutedOrder): Promise<void> {
     return;
   }
 
+  if (PLUGIN_ALGO_CATALOGUE[workingOrder.strategy].family === "signal") {
+    warmUp(order.asset).catch((err) => logger.warn(`Warm-up failed for ${order.asset}`, { err }));
+  }
+
   const quote = quoteFor(marketClient.getLatest(), order.asset) ?? { bid: 0, ask: 0, mid: 0 };
   const plugin = PLUGINS[workingOrder.strategy];
   working.set(order.orderId, startRuntime(workingOrder, check.values, plugin, quote));
@@ -116,7 +157,8 @@ async function evaluate(orderId: string): Promise<void> {
     quoteFor(tick, order.asset),
     depthSliceCap(tick, order.asset),
     now,
-    marketContextFor(tick, order.asset)
+    marketContextFor(tick, order.asset),
+    signals.contextFor(order.asset, now)
   );
 
   if (result.kind === "complete") {
@@ -186,6 +228,22 @@ await createTypedConsumer("algo-host-routed", [
   },
 ]).catch((err) => {
   logger.warn("Cannot subscribe to orders.routed", { err });
+  return null;
+});
+
+await createTypedConsumer("algo-host-signals", [
+  {
+    topic: "news.events.normalised",
+    schema: NewsEventSchema,
+    handler: (event: NewsEventMessage) => recordNewsEvent(signals, event),
+  },
+  {
+    topic: "market.external.events",
+    schema: MarketAdapterEventSchema,
+    handler: (event: AdapterEventMessage) => recordAdapterEvent(signals, event),
+  },
+]).catch((err) => {
+  logger.warn("Cannot subscribe to news and event feeds; signal plugins will see none", { err });
   return null;
 });
 

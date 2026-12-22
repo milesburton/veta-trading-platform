@@ -45,6 +45,30 @@ that is eighteen more containers, each idle most of the time, and about 360 more
 7. **Plugin strategies share one colour per family** (execution, signal, market making,
    multi-leg) rather than one each.
 
+### Signals
+
+Signal plugins (MEAN_REVERSION, BREAKOUT, VWAP_REVERSION, EVENT_DRIVEN, SENTIMENT) read a
+`SignalContext` alongside the quote and the book. The host builds it in
+`backend/src/algo/host/signals.ts`:
+
+- **Price history.** Every asset's price and market volume rate, sampled every 5 seconds from
+  the market-sim feed and kept for 150 minutes (`ALGO_HOST_SIGNAL_SAMPLE_MS`,
+  `ALGO_HOST_SIGNAL_RETAIN_MINUTES`). Moving averages, ranges and the session VWAP are computed
+  from it; the session starts where the simulated market minute wraps.
+- **Back-fill.** The host hibernates when idle (#637) and loses that history. The first signal
+  order for an asset after a start fills it in from the journal's one-minute candles (up to the
+  120 the journal keeps). Samples are weighted by the time they stand for, so a dense run of
+  live samples does not outweigh the seeded minutes, and the VWAP weights each price by the
+  volume traded while it stood.
+- **News.** Normalised sentiment (-1 to +1) for each ticker from `news.events.normalised`.
+  Plugins weigh it with a half-life, so old stories fade.
+- **Scheduled events.** Earnings, dividends and splits for each ticker from
+  `market.external.events`. Macro events have no ticker and are ignored.
+
+A signal plugin waits until it has enough samples rather than trading on a short series, so an
+order for an asset with no candles yet (a fresh install) waits about half a minute. Filings from EDGAR and Finnhub are not on the bus, so EVENT_DRIVEN
+does not see them yet.
+
 ## Consequences
 
 - Adding a strategy is a catalogue entry, a plugin file, a line in the plugin index and a unit

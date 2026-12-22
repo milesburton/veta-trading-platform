@@ -14,6 +14,7 @@ import {
   type WorkingOrder,
 } from "./plugin.ts";
 import { tighterLimit } from "./plugin.ts";
+import { EMPTY_SIGNALS, type SignalContext } from "./signals.ts";
 
 /** One working parent order inside the host. Replaced, never mutated. */
 export interface OrderRuntime {
@@ -79,7 +80,8 @@ export function step(
   quote: Quote | null,
   depthCap: number,
   now: number,
-  market: MarketContext = EMPTY_MARKET
+  market: MarketContext = EMPTY_MARKET,
+  signals: SignalContext = EMPTY_SIGNALS
 ): StepResult {
   const outcome = classifyOrder(runtime.order, progress, now);
   if (outcome === "complete" && progress) return { kind: "complete", progress };
@@ -101,6 +103,7 @@ export function step(
     params: runtime.params,
     quote,
     market,
+    signals,
     filledQty: progress.filledQty,
     remaining,
     now,
