@@ -15,6 +15,7 @@ The EMS is the execution layer between algo strategies and the market. Algo serv
 - **FIX bridge** — publishes a FIX-formatted execution report on `fix.execution` for every fill, consumed by the FIX Archive service.
 - **Cancellation suppression** — tracks in-flight cancellations from the OMS; suppressed child orders are discarded without filling.
 - **Child-done events** — when `EMS_CHILD_DONE_EVENTS=true`, emits `orders.child.done` for each settled child.
+- **Resting orders** — when `EMS_RESTING_ORDERS=true` (and child-done events are on), a passive child that sets its own `expiresAt` waits at its limit price after the immediate match and fills on later ticks as a MAKER, until it fills, expires or its parent is cancelled. See [ADR 0018](../../decisions/0018-resting-passive-child-orders/).
 
 ## Topics
 
@@ -37,6 +38,7 @@ The EMS is the execution layer between algo strategies and the market. Algo serv
 | `EMS_PARTICIPATION_CAP` | `0.3` | Maximum fraction of tick volume per child |
 | `EMS_IMPACT_PER_1000_BPS` | `0.5` | Market impact cost per 1 000 shares in bps |
 | `EMS_CHILD_DONE_EVENTS` | `false` | Emit `orders.child.done` per child |
+| `EMS_RESTING_ORDERS` | `false` | Rest passive children that set an expiry (needs `EMS_CHILD_DONE_EVENTS`) |
 
 ## HTTP surface
 

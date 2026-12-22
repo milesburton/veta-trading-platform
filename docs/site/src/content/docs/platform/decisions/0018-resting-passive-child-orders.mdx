@@ -45,6 +45,27 @@ A child that rests would be sent again while it is still working, which over-fil
    (`EMS_CHILD_DONE_EVENTS`), algos using them, the resting book and fill model, then wiring it
    in behind `EMS_RESTING_ORDERS`, display changes, and last, switching it on.
 
+## Rollout progress
+
+| Step | State |
+|---|---|
+| Done records on `orders.child.done` (`EMS_CHILD_DONE_EVENTS`) | Built, off by default |
+| Algos read done records from the journal's progress endpoint | Built |
+| Resting book and fill model (`backend/src/ems/resting-book.ts`) | Built |
+| EMS rests passive children (`EMS_RESTING_ORDERS`, `backend/src/ems/resting-orders.ts`) | Built, off by default |
+| Display changes | Not started |
+| Switched on | Not yet |
+
+The EMS rests a child only when both flags are on, the child has a limit price and **its own
+expiry**, it was sent after the EMS started, and part of it is left after the immediate match.
+No core algo sets a child expiry yet, so turning resting on changes nothing for them; an algo
+opts in by setting one. The first is the algo host's MARKET_MAKER. A resting child reports
+done when it fills, when its expiry passes, or when its parent is cancelled or killed. Resting
+fills are flagged MAKER and priced at the child's limit.
+
+The EMS does not know a parent's quantity, so the cap in decision 5 (fills plus open quantity
+never above the parent's quantity) is left to the algo that sends the children.
+
 ## Consequences
 
 - Passive orders can fill, so fill rates depend on how passive the price is and on each asset's
