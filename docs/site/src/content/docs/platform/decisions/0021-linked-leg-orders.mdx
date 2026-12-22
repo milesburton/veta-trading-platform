@@ -1,0 +1,84 @@
+---
+title: "ADR 0021: Multi-leg orders work linked legs under one parent"
+description: "Records how BRACKET and OCO parent orders work several linked legs through the algo host, how fills are attributed to legs, and how such a parent finishes."
+---
+
+**Status:** Accepted
+
+**Date:** 2026-12-22
+
+## Context
+
+The algo host (ADR 0019) works a parent one child at a time towards its quantity, on its side,
+never beyond its limit price. Market making (ADR 0020) added a second shape: a bid and an ask
+under one parent. Multi-leg strategies need a third. A bracket works an entry and then two
+exits on the other side; one-cancels-other (OCO) works two alternative orders of which only one
+may trade. Pairs and basket trading, to follow, work legs in different symbols.
+
+The journal reported one filled quantity per order, plus quantity and notional per side, and
+marked an order filled once its fills reached its quantity. Nothing told it a parent had
+finished for any other reason.
+
+## Decision
+
+1. **Legs are named children of one parent.** A linked-leg plugin (`backend/src/algo/host/legs.ts`)
+   returns the legs it wants to send now, each with its own leg name, asset, side, quantity and
+   optional limit price. The host keeps at most one child in flight per leg, remembers which leg
+   each child belongs to (the leg name is also in the child id) and caps each child to the
+   visible depth of its asset. The parent's limit price is not applied to the legs: a stop-loss or
+   a stop leg is meant to trade through it. A plugin that wants the parent's limit applies it to
+   the legs it belongs to (BRACKET's entry, OCO's first leg).
+2. **Fills by child.** The journal's progress endpoint also reports each child's filled
+   quantity and notional. The host adds them up by leg, so a plugin sees each leg's filled
+   quantity, average price and whether it has a child in flight.
+3. **The plugin decides when the order is finished.** A linked-leg parent trades more than its
+   quantity (a bracket trades its entry and its exits), so it is never complete by quantity.
+   The plugin ends it, as complete or stopped; the host waits until no child is in flight, so no
+   fill goes unseen, then publishes `orders.expired` with `reason: "complete"` or
+   `reason: "stopped"`. The journal and the blotter show a parent ended as complete as filled,
+   and keep market-making and multi-leg parents working however much they trade.
+4. **Legs do not rest.** Like LADDER and STOP, a leg is sent when its price is reached rather
+   than resting at it: a take-profit or a limit leg sends at its price once the far side reaches
+   it, and a stop leg sends at the market once the mid trades through its price. That keeps
+   one-cancels-other exact: a leg that was never sent never needs cancelling.
+
+### BRACKET
+
+The entry works the parent's quantity on its side, no worse than its limit price. Every share
+filled is protected at once by a take-profit (a limit the chosen distance beyond the average
+entry price) and a stop-loss (a market order once the mid trades the chosen distance through
+it). Each exit covers only shares not yet exited, so a fill on one reduces the other; only one
+exit child is in flight at a time, so together they never exit more than was entered. Once an
+exit has traded, no more entry is sent. The order finishes, as complete, when every entered
+share has exited.
+
+### OCO
+
+Two alternatives for the parent's quantity on its side: a limit at the parent's limit price,
+and a second leg that is a stop or a limit at its own price. The first leg to fill works the
+rest of the order and the other is never sent again. Only one child is in flight at a time, so
+both cannot fill together. The order finishes, as complete, once its quantity has filled. An
+OCO without a limit price is refused when it arrives.
+
+## Consequences
+
+- **Expiry leaves positions open.** A bracket that expires with entered shares not yet exited
+  stops protecting them; the position stays with the trader, as with any other parent that
+  expires part-filled.
+- **Gross figures.** The blotter's filled figure for a bracket is the entry plus the exits, so a
+  completed bracket shows twice its quantity. As for market making, showing legs separately is a
+  display change for later.
+- **Risk checks.** Pre-trade risk checks see one order on the parent's side for its quantity. A
+  bracket's exits only reduce that position, and an OCO trades the quantity once, so the stated
+  exposure is the most either can add.
+- **Exit prices are reached, not rested.** In a fast market a take-profit may fill worse than its
+  price would have resting, and a stop sends at the market as stops do.
+
+## Alternatives considered
+
+- **Separate parents linked by an id.** Each leg as its own order would show cleanly in the
+  blotter, but cancelling, expiring and risk would have to be coordinated across orders, and a
+  kill or cancel of one would leave the others working.
+- **Resting legs with cancel on fill.** Closer to an exchange bracket, but the EMS has no child
+  cancel message (ADR 0020), so a resting take-profit could still fill after the stop-loss had
+  traded.

@@ -28,6 +28,8 @@ export const PLUGIN_STRATEGIES = [
   "EVENT_DRIVEN",
   "SENTIMENT",
   "MARKET_MAKER",
+  "BRACKET",
+  "OCO",
 ] as const;
 
 export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;

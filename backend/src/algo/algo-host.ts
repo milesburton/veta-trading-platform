@@ -8,7 +8,13 @@ import "#veta/bootstrap";
  * children to visible depth and the parent's limit, publishes "orders.child" and the
  * heartbeats, and expires the order. See ADR 0019.
  */
-import { checkPluginParams, isPluginStrategy, PLUGIN_ALGO_CATALOGUE } from "#veta/algo-catalogue";
+import {
+  checkPluginParams,
+  isPluginStrategy,
+  needsLimitPrice,
+  PLUGIN_ALGO_CATALOGUE,
+  type ParamCheck,
+} from "#veta/algo-catalogue";
 import { logger } from "#veta/logger";
 import { createMarketSimClient } from "#veta/market-client";
 import { createProducer, createTypedConsumer } from "#veta/messaging";
@@ -20,13 +26,21 @@ import { depthSliceCap } from "./depth-cap.ts";
 import {
   completeHeartbeat,
   createProgressReader,
+  type EndReason,
   expiredEvent,
   type OrderProgress,
   journalBaseUrl,
 } from "./fill-progress.ts";
-import { marketContextFor, quoteFor, type WorkingOrder } from "./host/plugin.ts";
+import {
+  type LegChild,
+  type LegPlugin,
+  type LegRuntime,
+  legStep,
+  startLegRuntime,
+} from "./host/legs.ts";
+import { marketContextFor, type Quote, quoteFor, type WorkingOrder } from "./host/plugin.ts";
 import type { AlgoPlugin } from "./host/plugin.ts";
-import { isQuotingPlugin, PLUGINS } from "./host/plugins/index.ts";
+import { type HostPlugin, isLegPlugin, isQuotingPlugin, PLUGINS } from "./host/plugins/index.ts";
 import {
   inventoryOf,
   pnlOf,
@@ -90,10 +104,22 @@ const producer = await createProducer("algo-host").catch((err) => {
 });
 
 const readProgress = createProgressReader(journalBaseUrl());
-/** A working order: sliced one child at a time, or quoted on both sides (ADR 0020). */
+/**
+ * A working order: sliced one child at a time, quoted on both sides (ADR 0020) or worked as
+ * linked legs (ADR 0021).
+ */
 type Working =
-  | { readonly kind: "slicing"; readonly runtime: OrderRuntime }
-  | { readonly kind: "quoting"; readonly runtime: QuoteRuntime };
+  | {
+      readonly kind: "slicing";
+      readonly plugin: AlgoPlugin<unknown>;
+      readonly runtime: OrderRuntime;
+    }
+  | {
+      readonly kind: "quoting";
+      readonly plugin: QuotingPlugin<unknown>;
+      readonly runtime: QuoteRuntime;
+    }
+  | { readonly kind: "legs"; readonly plugin: LegPlugin<unknown>; readonly runtime: LegRuntime };
 const working = new Map<string, Working>();
 const evaluating = new Set<string>();
 const idleExit = armAlgoIdleExit(IDLE_TIMEOUT_MS, () => working.size === 0, "algo-host");
@@ -119,13 +145,36 @@ function workingOrderFrom(order: RoutedOrder, now: number): WorkingOrder | null 
   };
 }
 
+/** The order's parameters, checked against the catalogue, and its limit price if it needs one. */
+function checkOrder(workingOrder: WorkingOrder, order: RoutedOrder): ParamCheck {
+  if (needsLimitPrice(workingOrder.strategy) && workingOrder.limitPrice === undefined) {
+    return { ok: false, errors: [`${workingOrder.strategy} needs a limit price`] };
+  }
+  return checkPluginParams(workingOrder.strategy, order.algoParams ?? {});
+}
+
+function startWorking(
+  order: WorkingOrder,
+  params: ParamCheck & { ok: true },
+  plugin: HostPlugin,
+  quote: Quote
+): Working {
+  if (isQuotingPlugin(plugin)) {
+    return { kind: "quoting", plugin, runtime: startQuoteRuntime(order, params.values, plugin) };
+  }
+  if (isLegPlugin(plugin)) {
+    return { kind: "legs", plugin, runtime: startLegRuntime(order, params.values, plugin) };
+  }
+  return { kind: "slicing", plugin, runtime: startRuntime(order, params.values, plugin, quote) };
+}
+
 async function accept(order: RoutedOrder): Promise<void> {
   const now = Date.now();
   const workingOrder = workingOrderFrom(order, now);
   if (!workingOrder || working.has(order.orderId)) return;
   idleExit.touch();
 
-  const check = checkPluginParams(workingOrder.strategy, order.algoParams ?? {});
+  const check = checkOrder(workingOrder, order);
   if (!check.ok) {
     logger.warn(`Rejected ${order.orderId}: ${check.errors.join("; ")}`);
     await producer
@@ -139,12 +188,9 @@ async function accept(order: RoutedOrder): Promise<void> {
   }
 
   const quote = quoteFor(marketClient.getLatest(), order.asset) ?? { bid: 0, ask: 0, mid: 0 };
-  const plugin = PLUGINS[workingOrder.strategy];
   working.set(
     order.orderId,
-    isQuotingPlugin(plugin)
-      ? { kind: "quoting", runtime: startQuoteRuntime(workingOrder, check.values, plugin) }
-      : { kind: "slicing", runtime: startRuntime(workingOrder, check.values, plugin, quote) }
+    startWorking(workingOrder, check, PLUGINS[workingOrder.strategy], quote)
   );
   logger.info(
     `Started ${workingOrder.strategy} ${order.orderId}: ${order.quantity} ${order.asset}`
@@ -158,18 +204,17 @@ async function accept(order: RoutedOrder): Promise<void> {
   });
 }
 
+function evaluateWorking(current: Working, progress: OrderProgress | null): Promise<void> {
+  if (current.kind === "quoting") return evaluateQuoting(current.runtime, current.plugin, progress);
+  if (current.kind === "legs") return evaluateLegs(current.runtime, current.plugin, progress);
+  return evaluateSlicing(current.runtime, current.plugin, progress);
+}
+
 async function evaluate(orderId: string): Promise<void> {
-  const before = working.get(orderId);
-  if (!before) return;
+  if (!working.has(orderId)) return;
   const progress = await readProgress(orderId);
   const current = working.get(orderId);
-  if (!current) return;
-  const plugin = PLUGINS[current.runtime.order.strategy];
-  if (current.kind === "quoting" && isQuotingPlugin(plugin)) {
-    await evaluateQuoting(current.runtime, plugin, progress);
-  } else if (current.kind === "slicing" && !isQuotingPlugin(plugin)) {
-    await evaluateSlicing(current.runtime, plugin, progress);
-  }
+  if (current) await evaluateWorking(current, progress);
 }
 
 async function evaluateSlicing(
@@ -209,7 +254,7 @@ async function evaluateSlicing(
     return;
   }
 
-  working.set(orderId, { kind: "slicing", runtime: result.runtime });
+  working.set(orderId, { kind: "slicing", plugin, runtime: result.runtime });
   const child = result.child;
   if (!child) return;
 
@@ -267,7 +312,7 @@ async function evaluateQuoting(
     return;
   }
 
-  working.set(orderId, { kind: "quoting", runtime: result.runtime });
+  working.set(orderId, { kind: "quoting", plugin, runtime: result.runtime });
   for (const child of result.children) {
     await sendChildOrder(producer, {
       childId: child.childId,
@@ -289,6 +334,93 @@ async function evaluateQuoting(
   }
   if (result.children.length > 0) {
     await heartbeat({ algo: order.strategy, orderId, asset: order.asset, event: "quote" });
+  }
+}
+
+/** Quotes for every asset a linked-leg order may trade, leaving out assets with no price. */
+function quotesFor(assets: readonly string[]): Record<string, Quote> {
+  const tick = marketClient.getLatest();
+  return Object.fromEntries(
+    assets.flatMap((asset) => {
+      const quote = quoteFor(tick, asset);
+      return quote ? [[asset, quote]] : [];
+    })
+  );
+}
+
+async function endLegs(
+  order: WorkingOrder,
+  progress: OrderProgress | null,
+  end: { readonly reason?: EndReason; readonly note: string },
+  now: number
+): Promise<void> {
+  working.delete(order.orderId);
+  logger.info(`${end.note} ${order.orderId}: filled=${progress?.filledQty ?? "unknown"}`);
+  await producer
+    ?.send("orders.expired", expiredEvent(order, order.strategy, progress, now, end.reason))
+    .catch(() => {});
+}
+
+async function evaluateLegs(
+  current: LegRuntime,
+  plugin: LegPlugin<unknown>,
+  progress: OrderProgress | null
+): Promise<void> {
+  const { order } = current;
+  const tick = marketClient.getLatest();
+  const now = Date.now();
+  const result = legStep(
+    current,
+    plugin,
+    progress,
+    quotesFor(plugin.assets(order, current.params)),
+    (asset) => depthSliceCap(tick, asset),
+    now
+  );
+  if (result.kind === "expired") return endLegs(order, progress, { note: "Expired" }, now);
+  if (result.kind === "ended") {
+    return endLegs(order, progress, { reason: result.reason, note: `Ended (${result.note})` }, now);
+  }
+
+  working.set(order.orderId, { kind: "legs", plugin, runtime: result.runtime });
+  await publishLegChildren(order, result.children, tick.prices, now);
+}
+
+const positivePrice = (price: number | undefined): number | undefined =>
+  price && price > 0 ? price : undefined;
+
+async function publishLegChildren(
+  order: WorkingOrder,
+  children: readonly LegChild[],
+  prices: Readonly<Record<string, number>>,
+  now: number
+): Promise<void> {
+  for (const child of children) {
+    await sendChildOrder(producer, {
+      childId: child.childId,
+      parentOrderId: order.orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: order.strategy,
+      asset: child.asset,
+      side: child.side,
+      quantity: child.quantity,
+      limitPrice: child.limitPrice,
+      marketPrice: positivePrice(prices[child.asset]),
+      sliceIndex: child.sliceIndex,
+      ts: now,
+    });
+    logger.info(
+      `${order.strategy} ${order.orderId} ${child.leg} ${child.childId}: ${child.side} ${child.quantity} ${child.asset} @ ${child.limitPrice ?? "mkt"}`
+    );
+  }
+  if (children.length > 0) {
+    await heartbeat({
+      algo: order.strategy,
+      orderId: order.orderId,
+      asset: order.asset,
+      event: "leg",
+    });
   }
 }
 

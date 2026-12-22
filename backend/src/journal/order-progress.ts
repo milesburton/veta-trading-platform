@@ -3,6 +3,13 @@ export interface SideTotals {
   readonly notional: number;
 }
 
+/** A child's fills: `qty` counts its done record too, `fillQty` and `notional` only fills. */
+export interface ChildTotals {
+  readonly qty: number;
+  readonly fillQty: number;
+  readonly notional: number;
+}
+
 export interface OrderProgressSummary {
   readonly orderId: string;
   readonly filledQty: number;
@@ -11,6 +18,8 @@ export interface OrderProgressSummary {
   readonly doneChildIds: readonly string[];
   /** Fills by side, for orders whose children trade both ways (market making). */
   readonly sides: { readonly buy: SideTotals; readonly sell: SideTotals };
+  /** Fills by child, for orders that work several linked legs (ADR 0021). */
+  readonly children: Readonly<Record<string, ChildTotals>>;
 }
 
 // A child's done record carries its total fill, which can arrive before the
@@ -52,8 +61,25 @@ export function summariseFills(
     filledChildIds: fills.flatMap((f) => (f.childId ? [f.childId] : [])),
     doneChildIds: [...done.keys()],
     sides: { buy: sideTotals(fills, "BUY"), sell: sideTotals(fills, "SELL") },
+    children: Object.fromEntries(
+      [...childIds].map((id) => [id, childTotals(fills, id, done.get(id) ?? 0)])
+    ),
   };
 }
+
+const childTotals = (
+  fills: readonly { childId: string | null; qty: number; price: number }[],
+  childId: string,
+  doneQty: number
+): ChildTotals => {
+  const own = fills.filter((f) => f.childId === childId);
+  const fillQty = own.reduce((sum, f) => sum + f.qty, 0);
+  return {
+    qty: Math.max(fillQty, doneQty),
+    fillQty,
+    notional: Number(own.reduce((sum, f) => sum + f.qty * f.price, 0).toFixed(4)),
+  };
+};
 
 const sideTotals = (
   fills: readonly { qty: number; price: number; side: "BUY" | "SELL" | null }[],

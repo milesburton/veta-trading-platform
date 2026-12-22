@@ -14,6 +14,16 @@ export const OrderProgressSchema = z.object({
       sell: z.object({ qty: z.number().nonnegative(), notional: z.number() }),
     })
     .default(NO_SIDE_FILLS),
+  children: z
+    .record(
+      z.string(),
+      z.object({
+        qty: z.number().nonnegative(),
+        fillQty: z.number().nonnegative(),
+        notional: z.number(),
+      })
+    )
+    .default({}),
 });
 
 export type OrderProgress = z.infer<typeof OrderProgressSchema>;
@@ -117,11 +127,20 @@ export function classifyOrder(
   return now >= order.expiresAt ? "expired" : "working";
 }
 
+const fillTotals = (progress: OrderProgress | null) =>
+  progress
+    ? { filledQty: progress.filledQty, avgFillPrice: progress.avgFillPrice }
+    : { filledQty: 0, avgFillPrice: 0 };
+
+/** Why the host ended an order early; absent when it ran out of time. */
+export type EndReason = "complete" | "stopped";
+
 export function expiredEvent(
   order: TrackedOrder,
   algo: string,
   progress: OrderProgress | null,
-  now: number
+  now: number,
+  reason?: EndReason
 ) {
   return {
     orderId: order.orderId,
@@ -131,8 +150,8 @@ export function expiredEvent(
     asset: order.asset,
     side: order.side,
     quantity: order.quantity,
-    filledQty: progress?.filledQty ?? 0,
-    avgFillPrice: progress?.avgFillPrice ?? 0,
+    ...fillTotals(progress),
+    ...(reason ? { reason } : {}),
     ts: now,
   };
 }

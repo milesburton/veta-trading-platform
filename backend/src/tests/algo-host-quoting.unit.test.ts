@@ -41,6 +41,7 @@ const progress = (
   filledChildIds: [],
   doneChildIds,
   sides: { ...NO_SIDE_FILLS, buy, sell },
+  children: {},
 });
 
 const run = (
