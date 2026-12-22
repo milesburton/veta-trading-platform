@@ -29,6 +29,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | **EVENT_DRIVEN: react to scheduled events and news.** | Works the order evenly over its life, but stands aside within the blackout window either side of a scheduled event for the symbol (earnings, dividends). |
 | **LADDER: scale in across evenly spaced prices.** | Splits the order into equal rungs. |
 | **LIQUIDITY_SEEKING: take displayed liquidity when it appears.** | Watches the displayed book across venues and, when enough size shows within a tolerance of the mid, takes a share of it at once. |
+| **MARKET_MAKER: two-sided quotes with inventory control (ADR 0020).** | Quotes a bid and an ask the chosen spread apart around the mid during continuous trading. |
 | **MEAN_REVERSION: buy dips, sell rallies.** | Works the order only while the price is stretched from its moving average by at least the entry z-score in the order's favour (below it for a buy, above it for a sell), taking a share of market volume each interval. |
 | **OPEN: participate in the open.** | Sends a share of the order as soon as continuous trading is open, then works the remainder on a schedule that front-loads into the first minutes and tails off. |
 | **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |

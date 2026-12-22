@@ -21,10 +21,20 @@ import {
   completeHeartbeat,
   createProgressReader,
   expiredEvent,
+  type OrderProgress,
   journalBaseUrl,
 } from "./fill-progress.ts";
 import { marketContextFor, quoteFor, type WorkingOrder } from "./host/plugin.ts";
-import { PLUGINS } from "./host/plugins/index.ts";
+import type { AlgoPlugin } from "./host/plugin.ts";
+import { isQuotingPlugin, PLUGINS } from "./host/plugins/index.ts";
+import {
+  inventoryOf,
+  pnlOf,
+  type QuoteRuntime,
+  type QuotingPlugin,
+  quoteStep,
+  startQuoteRuntime,
+} from "./host/quoting.ts";
 import {
   type AdapterEventMessage,
   createCandleReader,
@@ -80,7 +90,11 @@ const producer = await createProducer("algo-host").catch((err) => {
 });
 
 const readProgress = createProgressReader(journalBaseUrl());
-const working = new Map<string, OrderRuntime>();
+/** A working order: sliced one child at a time, or quoted on both sides (ADR 0020). */
+type Working =
+  | { readonly kind: "slicing"; readonly runtime: OrderRuntime }
+  | { readonly kind: "quoting"; readonly runtime: QuoteRuntime };
+const working = new Map<string, Working>();
 const evaluating = new Set<string>();
 const idleExit = armAlgoIdleExit(IDLE_TIMEOUT_MS, () => working.size === 0, "algo-host");
 
@@ -126,7 +140,12 @@ async function accept(order: RoutedOrder): Promise<void> {
 
   const quote = quoteFor(marketClient.getLatest(), order.asset) ?? { bid: 0, ask: 0, mid: 0 };
   const plugin = PLUGINS[workingOrder.strategy];
-  working.set(order.orderId, startRuntime(workingOrder, check.values, plugin, quote));
+  working.set(
+    order.orderId,
+    isQuotingPlugin(plugin)
+      ? { kind: "quoting", runtime: startQuoteRuntime(workingOrder, check.values, plugin) }
+      : { kind: "slicing", runtime: startRuntime(workingOrder, check.values, plugin, quote) }
+  );
   logger.info(
     `Started ${workingOrder.strategy} ${order.orderId}: ${order.quantity} ${order.asset}`
   );
@@ -142,12 +161,24 @@ async function accept(order: RoutedOrder): Promise<void> {
 async function evaluate(orderId: string): Promise<void> {
   const before = working.get(orderId);
   if (!before) return;
-  const { order } = before;
-  const plugin = PLUGINS[order.strategy];
   const progress = await readProgress(orderId);
   const current = working.get(orderId);
   if (!current) return;
+  const plugin = PLUGINS[current.runtime.order.strategy];
+  if (current.kind === "quoting" && isQuotingPlugin(plugin)) {
+    await evaluateQuoting(current.runtime, plugin, progress);
+  } else if (current.kind === "slicing" && !isQuotingPlugin(plugin)) {
+    await evaluateSlicing(current.runtime, plugin, progress);
+  }
+}
 
+async function evaluateSlicing(
+  current: OrderRuntime,
+  plugin: AlgoPlugin<unknown>,
+  progress: OrderProgress | null
+): Promise<void> {
+  const { order } = current;
+  const orderId = order.orderId;
   const tick = marketClient.getLatest();
   const now = Date.now();
   const result = step(
@@ -178,7 +209,7 @@ async function evaluate(orderId: string): Promise<void> {
     return;
   }
 
-  working.set(orderId, result.runtime);
+  working.set(orderId, { kind: "slicing", runtime: result.runtime });
   const child = result.child;
   if (!child) return;
 
@@ -201,6 +232,64 @@ async function evaluate(orderId: string): Promise<void> {
     `${order.strategy} ${orderId} child ${child.childId}: ${child.quantity} @ ${child.limitPrice ?? "mkt"}`
   );
   await heartbeat({ algo: order.strategy, orderId, asset: order.asset, event: "slice" });
+}
+
+async function evaluateQuoting(
+  current: QuoteRuntime,
+  plugin: QuotingPlugin<unknown>,
+  progress: OrderProgress | null
+): Promise<void> {
+  const { order } = current;
+  const orderId = order.orderId;
+  const tick = marketClient.getLatest();
+  const now = Date.now();
+  const quote = quoteFor(tick, order.asset);
+  const result = quoteStep(
+    current,
+    plugin,
+    progress,
+    quote,
+    now,
+    marketContextFor(tick, order.asset)
+  );
+
+  if (result.kind === "expired" || result.kind === "stopped") {
+    working.delete(orderId);
+    const summary = progress
+      ? ` inventory=${inventoryOf(progress)} pnl=${pnlOf(progress, quote?.mid ?? 0).toFixed(2)}`
+      : "";
+    logger.info(
+      `${result.kind === "stopped" ? `Stopped (${result.reason})` : "Expired"} ${orderId}:${summary}`
+    );
+    await producer
+      ?.send("orders.expired", expiredEvent(order, order.strategy, progress, now))
+      .catch(() => {});
+    return;
+  }
+
+  working.set(orderId, { kind: "quoting", runtime: result.runtime });
+  for (const child of result.children) {
+    await sendChildOrder(producer, {
+      childId: child.childId,
+      parentOrderId: orderId,
+      clientOrderId: order.clientOrderId,
+      userId: order.userId,
+      algo: order.strategy,
+      asset: order.asset,
+      side: child.side,
+      quantity: child.quantity,
+      limitPrice: child.limitPrice,
+      expiresAt: child.expiresAt,
+      marketPrice: quote?.mid,
+      ts: now,
+    });
+    logger.info(
+      `${order.strategy} ${orderId} quote ${child.childId}: ${child.side} ${child.quantity} @ ${child.limitPrice}`
+    );
+  }
+  if (result.children.length > 0) {
+    await heartbeat({ algo: order.strategy, orderId, asset: order.asset, event: "quote" });
+  }
 }
 
 function runLoop(): void {

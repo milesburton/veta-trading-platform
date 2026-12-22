@@ -1,11 +1,19 @@
 import { z } from "zod";
 
+export const NO_SIDE_FILLS = { buy: { qty: 0, notional: 0 }, sell: { qty: 0, notional: 0 } };
+
 export const OrderProgressSchema = z.object({
   orderId: z.string(),
   filledQty: z.number().nonnegative(),
   avgFillPrice: z.number().nonnegative(),
   filledChildIds: z.array(z.string()),
   doneChildIds: z.array(z.string()).default([]),
+  sides: z
+    .object({
+      buy: z.object({ qty: z.number().nonnegative(), notional: z.number() }),
+      sell: z.object({ qty: z.number().nonnegative(), notional: z.number() }),
+    })
+    .default(NO_SIDE_FILLS),
 });
 
 export type OrderProgress = z.infer<typeof OrderProgressSchema>;

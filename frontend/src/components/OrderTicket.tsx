@@ -1,6 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import type { UnknownAction } from "@reduxjs/toolkit";
-import { isPluginStrategy, PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
+import { isPluginStrategy, isTwoSidedStrategy, PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
 import { PLUGIN_STRATEGIES } from "@shared/primitives";
 import { ROLE_LABELS } from "@veta/frontend/auth/rbac.ts";
 import { useTradingContext } from "@veta/frontend/context/TradingContext.tsx";
@@ -46,6 +46,8 @@ export function OrderTicket() {
   const assets = useAppSelector((s) => s.market.assets);
   const prices = useAppSelector((s) => s.market.prices);
   const activeStrategy = useAppSelector((s) => s.ui.activeStrategy);
+  // Market making quotes both sides: side is not used and quantity is an inventory limit.
+  const twoSided = isTwoSidedStrategy(activeStrategy);
   const activeSide = useAppSelector((s) => s.ui.activeSide);
   const limits = useAppSelector((s) => s.auth.limits);
   const sessionPhase = useAppSelector((s) => s.market.sessionPhase);
@@ -993,47 +995,56 @@ export function OrderTicket() {
           </>
         )}
 
-        <fieldset>
-          <legend className="block text-xs text-muted mb-1">
-            Side <span className="text-divider">(B / S)</span>
-          </legend>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              data-testid="side-buy-tab"
-              aria-pressed={activeSide === "BUY"}
-              title="Buy, go long. Keyboard shortcut: B"
-              onClick={() => {
-                dispatch(setActiveSide("BUY"));
-                dispatch(saveUiPrefs() as unknown as UnknownAction);
-              }}
-              className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${
-                activeSide === "BUY"
-                  ? "bg-emerald-700 border-emerald-500 text-emerald-100"
-                  : "bg-panel border-divider text-label hover:border-emerald-700"
-              }`}
-            >
-              BUY
-            </button>
-            <button
-              type="button"
-              data-testid="side-sell-tab"
-              aria-pressed={activeSide === "SELL"}
-              title="Sell, go short. Keyboard shortcut: S"
-              onClick={() => {
-                dispatch(setActiveSide("SELL"));
-                dispatch(saveUiPrefs() as unknown as UnknownAction);
-              }}
-              className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${
-                activeSide === "SELL"
-                  ? "bg-red-800 border-red-600 text-red-100"
-                  : "bg-panel border-divider text-label hover:border-red-700"
-              }`}
-            >
-              SELL
-            </button>
+        {twoSided ? (
+          <div
+            data-testid="two-sided-note"
+            className="rounded border border-divider bg-panel px-2.5 py-1.5 text-[11px] text-label"
+          >
+            Quotes both sides. Quantity is the most it may hold long or short.
           </div>
-        </fieldset>
+        ) : (
+          <fieldset>
+            <legend className="block text-xs text-muted mb-1">
+              Side <span className="text-divider">(B / S)</span>
+            </legend>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                data-testid="side-buy-tab"
+                aria-pressed={activeSide === "BUY"}
+                title="Buy, go long. Keyboard shortcut: B"
+                onClick={() => {
+                  dispatch(setActiveSide("BUY"));
+                  dispatch(saveUiPrefs() as unknown as UnknownAction);
+                }}
+                className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${
+                  activeSide === "BUY"
+                    ? "bg-emerald-700 border-emerald-500 text-emerald-100"
+                    : "bg-panel border-divider text-label hover:border-emerald-700"
+                }`}
+              >
+                BUY
+              </button>
+              <button
+                type="button"
+                data-testid="side-sell-tab"
+                aria-pressed={activeSide === "SELL"}
+                title="Sell, go short. Keyboard shortcut: S"
+                onClick={() => {
+                  dispatch(setActiveSide("SELL"));
+                  dispatch(saveUiPrefs() as unknown as UnknownAction);
+                }}
+                className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${
+                  activeSide === "SELL"
+                    ? "bg-red-800 border-red-600 text-red-100"
+                    : "bg-panel border-divider text-label hover:border-red-700"
+                }`}
+              >
+                SELL
+              </button>
+            </div>
+          </fieldset>
+        )}
 
         <div>
           <label htmlFor="quantity" className="block text-xs text-muted mb-1">
@@ -1316,13 +1327,17 @@ export function OrderTicket() {
                   } on ${symbol} strike ${optionStrikeNum}`
                 : isBond
                   ? `Submit ${activeSide} bond order for ${qty}× ${bondSymbol.value}`
-                  : `Submit ${activeSide} order for ${qty} shares of ${symbol} at $${lx}`
+                  : twoSided
+                    ? `Submit market-making order for up to ${qty} shares of ${symbol}`
+                    : `Submit ${activeSide} order for ${qty} shares of ${symbol} at $${lx}`
               : "Submit order (form incomplete)"
           }
           className={`w-full py-2.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
-            activeSide === "BUY"
-              ? "bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-900/50 text-white"
-              : "bg-red-700 hover:bg-red-600 disabled:bg-red-900/50 text-white"
+            twoSided
+              ? "bg-sky-700 hover:bg-sky-600 disabled:bg-sky-900/50 text-white"
+              : activeSide === "BUY"
+                ? "bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-900/50 text-white"
+                : "bg-red-700 hover:bg-red-600 disabled:bg-red-900/50 text-white"
           } disabled:cursor-not-allowed`}
         >
           {submitting.value
@@ -1341,13 +1356,15 @@ export function OrderTicket() {
                         })}`
                       : ""
                   }`
-                : `${activeSide} ${symbol}${
-                    qty > 0 && lx > 0
-                      ? ` · $${(qty * lx).toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}`
-                      : ""
-                  }`}
+                : twoSided
+                  ? `Quote ${symbol} · max ${qty}`
+                  : `${activeSide} ${symbol}${
+                      qty > 0 && lx > 0
+                        ? ` · $${(qty * lx).toLocaleString(undefined, {
+                            maximumFractionDigits: 0,
+                          })}`
+                        : ""
+                    }`}
         </button>
 
         <p

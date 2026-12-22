@@ -1,3 +1,5 @@
+import { isTwoSidedStrategy } from "#veta/algo-catalogue";
+
 type Row = readonly unknown[];
 type Order = Record<string, unknown>;
 type Child = Record<string, unknown>;
@@ -108,10 +110,19 @@ function applyFill(order: Order, row: Row): Order {
         : {}),
     };
   });
+  // A market-making parent's quantity is an inventory limit, not a target, so trading it is
+  // not being filled: it works until it expires or stops (ADR 0020).
+  const twoSided = isTwoSidedStrategy(String(order.strategy ?? ""));
   return {
     ...order,
     filled,
-    status: orderQty > 0 && filled >= orderQty ? "filled" : "working",
+    status: twoSided
+      ? order.status === "pending"
+        ? "working"
+        : order.status
+      : orderQty > 0 && filled >= orderQty
+        ? "filled"
+        : "working",
     children,
   };
 }

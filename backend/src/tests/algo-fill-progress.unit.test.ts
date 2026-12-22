@@ -4,6 +4,7 @@ import {
   classifyOrder,
   createProgressReader,
   expiredEvent,
+  NO_SIDE_FILLS,
   type OrderProgress,
   readSliceBudget,
   remainingQty,
@@ -18,6 +19,7 @@ const progress = (overrides: Partial<OrderProgress> = {}): OrderProgress => ({
   avgFillPrice: 0,
   filledChildIds: [],
   doneChildIds: [],
+  sides: NO_SIDE_FILLS,
   ...overrides,
 });
 
@@ -167,4 +169,18 @@ test("createProgressReader encodes the order id in the path", async () => {
   };
   await createProgressReader("http://j", capture as typeof fetch)("a/b");
   assertEquals(seen, ["http://j/journal/order/a%2Fb/progress"]);
+});
+
+test("summariseFills totals each side, for children that trade both ways", () => {
+  const summary = summariseFills("ord-1", [
+    ["c1", 100, 10, "orders.filled", "BUY"],
+    ["c2", 40, 11, "orders.filled", "SELL"],
+    ["c3", 50, 9, "orders.filled", "BUY"],
+    ["c4", 5, 9, "orders.filled", null],
+  ]);
+  assertEquals(summary.sides, {
+    buy: { qty: 150, notional: 1_450 },
+    sell: { qty: 40, notional: 440 },
+  });
+  assertEquals(summary.filledQty, 195);
 });

@@ -1,9 +1,16 @@
+export interface SideTotals {
+  readonly qty: number;
+  readonly notional: number;
+}
+
 export interface OrderProgressSummary {
   readonly orderId: string;
   readonly filledQty: number;
   readonly avgFillPrice: number;
   readonly filledChildIds: readonly string[];
   readonly doneChildIds: readonly string[];
+  /** Fills by side, for orders whose children trade both ways (market making). */
+  readonly sides: { readonly buy: SideTotals; readonly sell: SideTotals };
 }
 
 // A child's done record carries its total fill, which can arrive before the
@@ -13,10 +20,11 @@ export function summariseFills(
   rows: readonly (readonly unknown[])[],
   doneRows: readonly (readonly unknown[])[] = []
 ): OrderProgressSummary {
-  const fills = rows.map(([childId, filledQty, fillPrice]) => ({
+  const fills = rows.map(([childId, filledQty, fillPrice, , side]) => ({
     childId: typeof childId === "string" ? childId : null,
     qty: Number(filledQty ?? 0) || 0,
     price: Number(fillPrice ?? 0) || 0,
+    side: side === "BUY" ? ("BUY" as const) : side === "SELL" ? ("SELL" as const) : null,
   }));
   const done = new Map<string, number>(
     doneRows.flatMap(([childId, filledQty]) =>
@@ -43,8 +51,20 @@ export function summariseFills(
     avgFillPrice: fillQty > 0 ? Number((notional / fillQty).toFixed(4)) : 0,
     filledChildIds: fills.flatMap((f) => (f.childId ? [f.childId] : [])),
     doneChildIds: [...done.keys()],
+    sides: { buy: sideTotals(fills, "BUY"), sell: sideTotals(fills, "SELL") },
   };
 }
+
+const sideTotals = (
+  fills: readonly { qty: number; price: number; side: "BUY" | "SELL" | null }[],
+  side: "BUY" | "SELL"
+): SideTotals => {
+  const own = fills.filter((f) => f.side === side);
+  return {
+    qty: own.reduce((sum, f) => sum + f.qty, 0),
+    notional: Number(own.reduce((sum, f) => sum + f.qty * f.price, 0).toFixed(4)),
+  };
+};
 
 export function decodeOrderId(raw: string): string | null {
   try {

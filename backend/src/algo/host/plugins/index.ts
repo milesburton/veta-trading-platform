@@ -1,11 +1,13 @@
 import type { PluginStrategy } from "#veta/primitives";
 import type { AlgoPlugin } from "../plugin.ts";
+import type { QuotingPlugin } from "../quoting.ts";
 import { adaptivePlugin } from "./adaptive.ts";
 import { breakoutPlugin } from "./breakout.ts";
 import { closePlugin } from "./close.ts";
 import { eventDrivenPlugin } from "./event-driven.ts";
 import { ladderPlugin } from "./ladder.ts";
 import { liquiditySeekingPlugin } from "./liquidity-seeking.ts";
+import { marketMakerPlugin } from "./market-maker.ts";
 import { meanReversionPlugin } from "./mean-reversion.ts";
 import { openPlugin } from "./open.ts";
 import { pegPlugin } from "./peg.ts";
@@ -14,8 +16,14 @@ import { stopPlugin } from "./stop.ts";
 import { trailingStopPlugin } from "./trailing-stop.ts";
 import { vwapReversionPlugin } from "./vwap-reversion.ts";
 
+/** A slicing plugin (one child at a time) or a quoting plugin (a bid and an ask). */
+export type HostPlugin = AlgoPlugin<unknown> | QuotingPlugin<unknown>;
+
+export const isQuotingPlugin = (plugin: HostPlugin): plugin is QuotingPlugin<unknown> =>
+  "kind" in plugin && plugin.kind === "quoting";
+
 /** Every plugin the host runs. Typed by strategy, so a missing plugin fails to compile. */
-export const PLUGINS: Readonly<Record<PluginStrategy, AlgoPlugin<unknown>>> = {
+export const PLUGINS: Readonly<Record<PluginStrategy, HostPlugin>> = {
   PEG: pegPlugin as AlgoPlugin<unknown>,
   STOP: stopPlugin as AlgoPlugin<unknown>,
   TRAILING_STOP: trailingStopPlugin as AlgoPlugin<unknown>,
@@ -29,4 +37,5 @@ export const PLUGINS: Readonly<Record<PluginStrategy, AlgoPlugin<unknown>>> = {
   VWAP_REVERSION: vwapReversionPlugin as AlgoPlugin<unknown>,
   EVENT_DRIVEN: eventDrivenPlugin as AlgoPlugin<unknown>,
   SENTIMENT: sentimentPlugin as AlgoPlugin<unknown>,
+  MARKET_MAKER: marketMakerPlugin as QuotingPlugin<unknown>,
 };
