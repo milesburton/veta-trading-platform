@@ -43,6 +43,7 @@ const PROTECTED: readonly Route[] = [
   ["POST", "/analytics/yield-curve"],
   ["POST", "/analytics/spread-analysis"],
   ["POST", "/analytics/duration-ladder"],
+  ["POST", "/analytics/rate-option"],
   ["GET", "/intelligence/weights"],
   ["PUT", "/intelligence/weights"],
   ["GET", "/intelligence/recommendations"],

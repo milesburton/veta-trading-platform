@@ -13,6 +13,7 @@ import "#veta/bootstrap";
  *   GET  /price-fan/:symbol,       GBM forward price fan (p5/p25/p50/p75/p95)
  *   POST /spread-analysis,         Z-spread, G-spread, OAS vs Nelson-Siegel curve
  *   POST /duration-ladder,         Key-rate DV01 ladder for a bond portfolio
+ *   POST /rate-option,             Black-76 swaption, cap/floor or bond option + Greeks
  *   GET  /vol-surface/:symbol,     Implied vol surface (5 expiries × 9 strikes)
  *   GET  /health
  */
@@ -25,6 +26,7 @@ import type { BondPosition } from "./duration-ladder.ts";
 import { computeDurationLadder } from "./duration-ladder.ts";
 import { monteCarlo } from "./monte-carlo.ts";
 import { priceFan } from "./price-fan.ts";
+import { priceRateOption, validateRateOptionRequest } from "./rate-options.ts";
 import {
   DEFAULT_EXPIRIES_SECS,
   generateStrikes,
@@ -41,6 +43,7 @@ import type {
   OptionQuoteRequest,
   OptionQuoteResponse,
   PriceFanResponse,
+  RateOptionRequest,
   RecommendationRequest,
   RecommendationResponse,
   ScenarioCell,
@@ -432,6 +435,18 @@ serveJsonService({
         return err("positions array required and must be non-empty");
       }
       return json(computeDurationLadder(body.positions));
+    }
+
+    if (path === "/rate-option" && req.method === "POST") {
+      let body: RateOptionRequest;
+      try {
+        body = (await req.json()) as RateOptionRequest;
+      } catch {
+        return err("Invalid JSON body");
+      }
+      const problem = validateRateOptionRequest(body ?? {});
+      if (problem) return err(problem);
+      return json(priceRateOption(body));
     }
 
     if (path.startsWith("/vol-surface/") && req.method === "GET") {

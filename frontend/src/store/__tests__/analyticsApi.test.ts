@@ -91,6 +91,14 @@ describe("analyticsApi", () => {
     );
     await store.dispatch(analyticsApi.endpoints.getSpreadAnalysis.initiate({} as never));
     await store.dispatch(analyticsApi.endpoints.getDurationLadder.initiate({ positions: [] }));
+    await store.dispatch(
+      analyticsApi.endpoints.getRateOption.initiate({
+        instrument: "cap",
+        tenorYears: 5,
+        strike: 0.04,
+        vol: 0.2,
+      })
+    );
     await store.dispatch(analyticsApi.endpoints.getVolSurface.initiate("AAPL"));
 
     expect(calls.some((c) => c.url.includes("/analytics/quote") && c.method === "POST")).toBe(true);
@@ -127,6 +135,9 @@ describe("analyticsApi", () => {
     expect(
       calls.some((c) => c.url.includes("/analytics/duration-ladder") && c.method === "POST")
     ).toBe(true);
+    expect(calls.some((c) => c.url.includes("/analytics/rate-option") && c.method === "POST")).toBe(
+      true
+    );
     expect(
       calls.some((c) => c.url.includes("/analytics/vol-surface/AAPL") && c.method === "GET")
     ).toBe(true);

@@ -185,6 +185,25 @@ test("[analytics] prices bonds and validates the request", async () => {
   assertEquals((await call("POST", "/bond-price", { couponRate: 0.05 })).status, 400);
 });
 
+test("[analytics] prices rate options and validates the request", async () => {
+  const res = await call("POST", "/rate-option", {
+    instrument: "swaption",
+    expiryYears: 1,
+    tenorYears: 5,
+    strike: 0.04,
+    vol: 0.2,
+  });
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assert(body.price > 0);
+  assertEquals(body.side, "payer");
+  assertEquals((await call("POST", "/rate-option", "{bad")).status, 400);
+  assertEquals((await call("POST", "/rate-option", null)).status, 400);
+  const bad = await call("POST", "/rate-option", { instrument: "cap", tenorYears: 5, vol: 0.2 });
+  assertEquals(bad.status, 400);
+  assertEquals((await bad.json()).error, "strike must be a positive number");
+});
+
 test("[analytics] builds a yield curve with or without a body", async () => {
   const withParams = await call("POST", "/yield-curve", { params: { beta0: 0.04 } });
   assertEquals(withParams.status, 200);

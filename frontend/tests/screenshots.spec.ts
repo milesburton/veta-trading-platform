@@ -577,6 +577,9 @@ test("screenshot: fixed income workspace", async ({ page }) => {
   const spreadPanel = await app.panelByTitle(/Spread Analysis/i);
   await spreadPanel.getByRole("button", { name: /Compute Spreads/i }).click();
   await spreadPanel.getByText("G-Spread").first().waitFor({ timeout: 5_000 });
+  const rateOptions = page.getByTestId("rate-option-panel");
+  await rateOptions.getByTestId("rate-option-price-btn").click();
+  await rateOptions.getByTestId("rate-option-result").waitFor({ timeout: 5_000 });
   await page.waitForTimeout(300);
 
   await page.screenshot({

@@ -1933,6 +1933,15 @@ export function makeFiAnalysisModel(): IJsonModel {
               children: [
                 {
                   type: "tab",
+                  id: "rate-option-pricing",
+                  name: PANEL_TITLES["rate-option-pricing"],
+                  component: "rate-option-pricing",
+                  config: {
+                    panelType: "rate-option-pricing",
+                  } satisfies TabChannelConfig,
+                },
+                {
+                  type: "tab",
                   id: "vol-surface",
                   name: PANEL_TITLES["vol-surface"],
                   component: "vol-surface",

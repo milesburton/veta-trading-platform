@@ -88,6 +88,11 @@ export async function handleAnalyticsRoute(
     if (isResponse(auth)) return auth;
     return proxyPost(`${ANALYTICS_URL}/duration-ladder`, req);
   }
+  if (path === "/analytics/rate-option" && req.method === "POST") {
+    const auth = await ctx.requireAuth(req);
+    if (isResponse(auth)) return auth;
+    return proxyPost(`${ANALYTICS_URL}/rate-option`, req);
+  }
   const volSurfaceMatch = path.match(/^\/analytics\/vol-surface\/(.+)$/);
   if (volSurfaceMatch && req.method === "GET") {
     const auth = await ctx.requireAuth(req);

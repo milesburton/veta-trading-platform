@@ -39,6 +39,7 @@ import { PlatformStatusPanel } from "@veta/frontend/components/PlatformStatusPan
 import { PriceFanPanel } from "@veta/frontend/components/PriceFanPanel.tsx";
 import { ProductBookPanel } from "@veta/frontend/components/ProductBookPanel.tsx";
 import { ProductBuilderPanel } from "@veta/frontend/components/ProductBuilderPanel.tsx";
+import { RateOptionPricingPanel } from "@veta/frontend/components/RateOptionPricingPanel.tsx";
 import { RegulatoryReportsPanel } from "@veta/frontend/components/RegulatoryReportsPanel.tsx";
 import { ResearchRadarPanel } from "@veta/frontend/components/ResearchRadarPanel.tsx";
 import { RiskDashboardPanel } from "@veta/frontend/components/RiskDashboardPanel.tsx";
@@ -111,6 +112,7 @@ registerPanel("price-fan", PriceFanPanel);
 registerPanel("demo-day", DemoDayPanel);
 registerPanel("spread-analysis", SpreadAnalysisPanel);
 registerPanel("duration-ladder", DurationLadderPanel);
+registerPanel("rate-option-pricing", RateOptionPricingPanel);
 registerPanel("vol-surface", VolSurfacePanel);
 registerPanel("basket-order", BasketOrderPanel);
 registerPanel("client-rfq", ClientRfqPanel);

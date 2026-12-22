@@ -73,6 +73,7 @@ const ALL_PANEL_IDS = [
   "demo-day",
   "spread-analysis",
   "duration-ladder",
+  "rate-option-pricing",
   "vol-surface",
   "basket-order",
   "client-rfq",
