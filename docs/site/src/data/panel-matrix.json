@@ -94,6 +94,14 @@
       ]
     },
     {
+      "id": "rate-option-pricing",
+      "title": "Rate Options (Black-76)",
+      "allowed": [
+        "fi_voice",
+        "oversight"
+      ]
+    },
+    {
       "id": "scenario-matrix",
       "title": "Scenario Matrix (spot/vol shocks)",
       "allowed": [

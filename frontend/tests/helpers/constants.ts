@@ -467,3 +467,20 @@ export const MARKET_CALENDAR_BODY = {
     },
   ],
 };
+
+export const MOCK_RATE_OPTION_RESPONSE = {
+  instrument: "swaption",
+  side: "payer",
+  expiryYears: 1,
+  tenorYears: 5,
+  strike: 0.04,
+  vol: 0.2,
+  notional: 10_000_000,
+  forward: 0.04403,
+  annuity: 4.5123,
+  price: 247_214,
+  premium: 247.21,
+  premiumUnit: "bp",
+  greeks: { delta: 3097, gamma: 16, vega: 6392, theta: -175, dv01: 3073 },
+  computedAt: mockNow(),
+};

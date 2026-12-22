@@ -1,6 +1,6 @@
 ---
 title: Fixed Income
-description: Bond pricing, yield curves, spread analysis, duration ladders, and vol surfaces.
+description: Bond pricing, yield curves, spread analysis, duration ladders, rate options, and vol surfaces.
 ---
 
 VETA provides a fixed income analytics suite for government and corporate bond traders.
@@ -47,6 +47,28 @@ The duration ladder shows **DV01 key-rate attribution** across tenor buckets:
 - Useful for identifying interest rate risk concentrations
 
 ![Duration Ladder panel](/veta-trading-platform/screenshots/panels/duration-ladder.png)
+
+## Rate Options
+
+The **Rate Options (Black-76)** panel, on the FI Analysis workspace (`?ws=ws-fi-analysis`), prices interest rate options off the same Nelson-Siegel curve as the Yield Curve panel:
+
+| Instrument | Underlying | Side | Inputs |
+| --- | --- | --- | --- |
+| Swaption | Forward swap rate, semi-annual fixed leg | Payer or receiver | Expiry, swap tenor, strike %, vol |
+| Cap / Floor | Quarterly forward rates; the first period is already fixed, so the strip starts at the 3m reset | Cap (call) or floor (put) | Length, strike %, vol |
+| Bond option | Forward price of a semi-annual coupon bond that starts at expiry | Call or put | Expiry, bond life, coupon, strike per 100, vol |
+
+Volatility is Black (lognormal). The premium is shown in basis points of notional for swaptions, caps and floors, and per 100 for bond options, with the PV in dollars. **Strike = ATM** sets the strike to the forward so you can price at the money.
+
+| Greek | Meaning (all in PV dollars) |
+| --- | --- |
+| Delta | Change for +1bp in the forward rate (or +1.00 in the forward bond price) |
+| Gamma | Change in delta for a further +1bp (or +1.00) |
+| Vega | Change for +1 vol point |
+| Theta | Change per calendar day, curve held fixed |
+| DV01 | Change for a +1bp parallel shift of the whole curve, including the annuity and discounting |
+
+Caps and floors also list each caplet (or floorlet) with its reset, forward rate and PV. The service endpoint is `POST /analytics/rate-option` through the gateway.
 
 ## Vol Surface
 

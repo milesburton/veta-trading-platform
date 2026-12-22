@@ -55,6 +55,8 @@ const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
   "demo-day": "One-click trading day simulator, inject realistic mixed-strategy orders",
   "spread-analysis": "G-spread, Z-spread and OAS for corporate bonds vs the government curve",
   "duration-ladder": "Portfolio DV01 key-rate attribution by tenor bucket, stacked bar chart",
+  "rate-option-pricing":
+    "Black-76 swaptions, caps, floors and bond options with Greeks and curve DV01",
   "vol-surface": "Implied vol heatmap (5 expiries × 9 strikes), click to prefill Option Pricing",
   "basket-order":
     "Multi-leg basket order builder, set target notional, assign weights, and submit all legs at once",

@@ -278,3 +278,53 @@ export interface VolSurfaceResponse {
   surface: VolSurfacePoint[];
   computedAt: number;
 }
+
+export type RateOptionInstrument = "swaption" | "cap" | "floor" | "bond-option";
+
+/** Swaptions are payer or receiver; bond options are call or put; caps and floors ignore it. */
+export type RateOptionSide = "payer" | "receiver" | "call" | "put";
+
+export interface RateOptionRequest {
+  instrument: RateOptionInstrument;
+  side?: RateOptionSide;
+  expiryYears?: number; // option expiry; caps and floors start today and ignore it
+  tenorYears: number; // swap tenor, cap length, or bond life after expiry
+  strike: number; // rate as a decimal (swaption, cap, floor) or clean price per 100 (bond option)
+  vol: number; // Black (lognormal) volatility, e.g. 0.2
+  notional?: number; // default 10,000,000
+  couponRate?: number; // bond option only, default 0.045
+  curve?: Partial<NelsonSiegelParams>;
+}
+
+export interface RateOptionGreeks {
+  delta: number; // PV change for +1bp in the forward rate, or +1.00 in the forward bond price
+  gamma: number; // change in delta for a further +1bp (or +1.00)
+  vega: number; // PV change for +1 vol point
+  theta: number; // PV change per calendar day, curve unchanged
+  dv01: number; // PV change for a +1bp parallel shift of the whole curve
+}
+
+export interface CapletRow {
+  resetYears: number;
+  payYears: number;
+  forward: number;
+  price: number;
+}
+
+export interface RateOptionResponse {
+  instrument: RateOptionInstrument;
+  side: RateOptionSide;
+  expiryYears: number;
+  tenorYears: number;
+  strike: number;
+  vol: number;
+  notional: number;
+  forward: number; // forward swap rate (swaption, cap, floor) or forward bond price (bond option)
+  annuity: number; // PV of 1 per unit rate on the fixed leg, or the discount factor to expiry
+  price: number; // PV in currency
+  premium: number; // price in bp of notional (rates) or per 100 (bond option)
+  premiumUnit: "bp" | "per100";
+  greeks: RateOptionGreeks;
+  caplets?: CapletRow[];
+  computedAt: number;
+}

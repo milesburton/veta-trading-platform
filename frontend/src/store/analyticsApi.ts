@@ -8,6 +8,8 @@ import type {
   OptionQuoteRequest,
   OptionQuoteResponse,
   PriceFanResponse,
+  RateOptionRequest,
+  RateOptionResponse,
   RecommendationRequest,
   RecommendationResponse,
   ScenarioRequest,
@@ -94,6 +96,13 @@ export const analyticsApi = createApi({
         body,
       }),
     }),
+    getRateOption: builder.mutation<RateOptionResponse, RateOptionRequest>({
+      query: (body) => ({
+        url: "/analytics/rate-option",
+        method: "POST",
+        body,
+      }),
+    }),
     getVolSurface: builder.query<VolSurfaceResponse, string>({
       query: (symbol) => `/analytics/vol-surface/${encodeURIComponent(symbol)}`,
     }),
@@ -111,5 +120,6 @@ export const {
   useGetPriceFanQuery,
   useGetSpreadAnalysisMutation,
   useGetDurationLadderMutation,
+  useGetRateOptionMutation,
   useGetVolSurfaceQuery,
 } = analyticsApi;

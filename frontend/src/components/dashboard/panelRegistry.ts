@@ -53,6 +53,7 @@ export const PANEL_IDS = [
   "demo-day",
   "spread-analysis",
   "duration-ladder",
+  "rate-option-pricing",
   "vol-surface",
   "basket-order",
   "client-rfq",
@@ -121,6 +122,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   "demo-day": "Demo Day (simulate trading session)",
   "spread-analysis": "Spread Analysis (G/Z/OAS)",
   "duration-ladder": "Duration Ladder (DV01 by tenor)",
+  "rate-option-pricing": "Rate Options (Black-76)",
   "vol-surface": "Vol Surface (implied vol smile)",
   "basket-order": "Basket Order (multi-leg)",
   "client-rfq": "Client RFQ (request for quote)",
@@ -211,6 +213,8 @@ export const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
     "One-click trading day simulator, injects a realistic wave of mixed-strategy orders across all assets to demonstrate the full pipeline in action",
   "spread-analysis":
     "Credit spread analysis, G-spread, Z-spread, and OAS for corporate bonds relative to the Nelson-Siegel government curve",
+  "rate-option-pricing":
+    "Interest rate option pricer, Black-76 swaptions, caps, floors and bond options off the Nelson-Siegel curve, with delta, gamma, vega, theta and curve DV01",
   "duration-ladder":
     "Portfolio DV01 attribution ladder, key-rate duration contribution by tenor bucket for a multi-bond fixed income portfolio",
   "vol-surface":
@@ -321,6 +325,7 @@ export const PANEL_CHANNEL_CAPS: Record<PanelId, { out: boolean; in: boolean }> 
   "demo-day": { out: false, in: false },
   "spread-analysis": { out: false, in: false },
   "duration-ladder": { out: false, in: false },
+  "rate-option-pricing": { out: false, in: false },
   "vol-surface": { out: false, in: false },
   "basket-order": { out: false, in: false },
   "client-rfq": { out: false, in: false },
@@ -537,6 +542,14 @@ export const PANEL_PERMISSIONS: Record<PanelId, ReadonlySet<AuthRole>> = {
     "sales",
     "viewer",
   ]),
+  "rate-option-pricing": new Set<AuthRole>([
+    "trader",
+    "desk-head",
+    "risk-manager",
+    "admin",
+    "sales",
+    "viewer",
+  ]),
   "duration-ladder": new Set<AuthRole>([
     "trader",
     "desk-head",
@@ -632,6 +645,7 @@ export const PANEL_TRADING_STYLES: Partial<Record<PanelId, ReadonlySet<TradingSt
   ]),
   "yield-curve": new Set<TradingStyle>(["fi_voice", "oversight"]),
   "duration-ladder": new Set<TradingStyle>(["fi_voice", "oversight"]),
+  "rate-option-pricing": new Set<TradingStyle>(["fi_voice", "oversight"]),
   "spread-analysis": new Set<TradingStyle>(["fi_voice", "oversight"]),
   "price-fan": new Set<TradingStyle>(["fi_voice", "commodities_voice", "oversight"]),
   "vol-surface": new Set<TradingStyle>([
