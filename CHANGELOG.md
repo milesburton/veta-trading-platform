@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.1...veta-trading-platform-v1.139.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deploy:** auto-pull skips deploys when main CI fails ([#1481](https://github.com/milesburton/veta-trading-platform/issues/1481)) ([245ecf8](https://github.com/milesburton/veta-trading-platform/commit/245ecf85c49f760d9b2891810eaa68009fa20911))
+
 ## [1.139.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.0...veta-trading-platform-v1.139.1) (2026-12-22)
 
 
