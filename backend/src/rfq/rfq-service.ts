@@ -1,4 +1,5 @@
 import "#veta/bootstrap";
+import { rfqPool } from "#veta/db";
 import { createExecIdGenerator } from "#veta/exec-id";
 /**
  * Fixed Income RFQ (Request for Quote) Service.
@@ -14,6 +15,7 @@ import {
   selectBestQuote,
   specialisationBonus,
 } from "./rfq-math.ts";
+import { createInMemoryRfqStore, createPgRfqStore, type RfqStoreOps } from "./rfq-store.ts";
 import {
   checkSellSideActor,
   checkSellSideTransition,
@@ -21,8 +23,6 @@ import {
   type SellSideAction,
   type SellSideRfqState,
 } from "./sellside-transitions.ts";
-import { createInMemoryRfqStore, createPgRfqStore, type RfqStoreOps } from "./rfq-store.ts";
-import { rfqPool } from "#veta/db";
 
 interface SellSideRfq {
   rfqId: string;
@@ -516,7 +516,9 @@ consumer?.onMessage((_topic, raw) => {
 
 logger.info(`Listening for orders.fi.rfq on message bus (window=${QUOTE_WINDOW_MS}ms)`);
 if (!usePg) {
-  logger.warn("RFQ store is in-process only — all active RFQs lost on restart; set RFQ_DATABASE_URL to enable Postgres persistence");
+  logger.warn(
+    "RFQ store is in-process only — all active RFQs lost on restart; set RFQ_DATABASE_URL to enable Postgres persistence"
+  );
 }
 
 setInterval(() => {
@@ -559,7 +561,7 @@ serveFetch({ port: PORT }, async (req) => {
   if (path === "/rfq/stats" && req.method === "GET") {
     const all = await rfqStore.values();
     const byState = Object.fromEntries(
-      [...new Set(all.map((r) => r.state))].map((s) => [s, all.filter((r) => r.state === s).length]),
+      [...new Set(all.map((r) => r.state))].map((s) => [s, all.filter((r) => r.state === s).length])
     );
     return json({
       service: "rfq-service",
@@ -648,7 +650,10 @@ serveFetch({ port: PORT }, async (req) => {
   if (path === "/rfq/sellside/stats" && req.method === "GET") {
     const ssAll = await sellSideRfqStore.values();
     const byState = Object.fromEntries(
-      [...new Set(ssAll.map((r) => r.state))].map((s) => [s, ssAll.filter((r) => r.state === s).length]),
+      [...new Set(ssAll.map((r) => r.state))].map((s) => [
+        s,
+        ssAll.filter((r) => r.state === s).length,
+      ])
     );
     return json({ total: ssAll.length, byState });
   }

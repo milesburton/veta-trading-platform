@@ -12,11 +12,11 @@ export interface QueryResult<Row> {
 export interface PooledClient {
   queryArray<Row extends unknown[] = unknown[]>(
     sql: string,
-    args?: unknown[],
+    args?: unknown[]
   ): Promise<QueryResult<Row>>;
   queryObject<Row = Record<string, unknown>>(
     sql: string,
-    args?: unknown[],
+    args?: unknown[]
   ): Promise<QueryResult<Row>>;
   release(): void;
 }

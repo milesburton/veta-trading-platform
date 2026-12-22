@@ -1,7 +1,7 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-import { createInMemoryRfqStore, createPgRfqStore } from "../rfq/rfq-store.ts";
 import type { Pool, PooledClient, QueryResult } from "../lib/db.ts";
+import { createInMemoryRfqStore, createPgRfqStore } from "../rfq/rfq-store.ts";
 
 // --- In-memory store tests ---
 
@@ -88,7 +88,7 @@ function makePool(client: PooledClient): Pool {
 test("pg store: get returns undefined when no rows", async () => {
   const store = createPgRfqStore<TestRecord>(
     makePool(makeQueryClient([{ rows: [], rowCount: 0 }])),
-    "rfq.rfq_records",
+    "rfq.rfq_records"
   );
   assertEquals(await store.get("r1"), undefined);
 });

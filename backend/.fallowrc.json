@@ -43,11 +43,7 @@
   },
   "overrides": [
     {
-      "files": [
-        "src/**/*.test.ts",
-        "src/tests/**",
-        "src/test-support/**"
-      ],
+      "files": ["src/**/*.test.ts", "src/tests/**", "src/test-support/**"],
       "rules": {
         "unused-files": "warn",
         "complexity-cyclomatic": "warn",
