@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.136.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.135.0...veta-trading-platform-v1.136.0) (2026-12-22)
+
+
+### Features
+
+* **algo:** add CLOSE, OPEN, LIQUIDITY_SEEKING and LADDER plugins ([#1465](https://github.com/milesburton/veta-trading-platform/issues/1465)) ([841783d](https://github.com/milesburton/veta-trading-platform/commit/841783d2d96a52728cf2e0817050d17cf45c3b42)), closes [#1438](https://github.com/milesburton/veta-trading-platform/issues/1438) [#1439](https://github.com/milesburton/veta-trading-platform/issues/1439) [#1444](https://github.com/milesburton/veta-trading-platform/issues/1444) [#1445](https://github.com/milesburton/veta-trading-platform/issues/1445) [#1456](https://github.com/milesburton/veta-trading-platform/issues/1456)
+
 ## [1.135.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.134.0...veta-trading-platform-v1.135.0) (2026-12-21)
 
 
