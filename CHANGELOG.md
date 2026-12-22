@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.140.0...veta-trading-platform-v1.141.0) (2026-12-22)
+
+
+### Features
+
+* **algo:** add PAIRS and BASKET as linked-leg programs ([#1494](https://github.com/milesburton/veta-trading-platform/issues/1494)) ([30f7eb0](https://github.com/milesburton/veta-trading-platform/commit/30f7eb0a5129cdc1c2e6329bc69b159df56ac074)), closes [#1454](https://github.com/milesburton/veta-trading-platform/issues/1454) [#1455](https://github.com/milesburton/veta-trading-platform/issues/1455)
+
 ## [1.140.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.2...veta-trading-platform-v1.140.0) (2026-12-22)
 
 
