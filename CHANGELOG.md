@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.139.0...veta-trading-platform-v1.139.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **db:** grant app_service the oms schema (oms.daily_notional) ([#1478](https://github.com/milesburton/veta-trading-platform/issues/1478)) ([cd8b4fa](https://github.com/milesburton/veta-trading-platform/commit/cd8b4faf27981faf6a489d035c90c67e0028c322)), closes [#1477](https://github.com/milesburton/veta-trading-platform/issues/1477)
+
 ## [1.139.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.138.0...veta-trading-platform-v1.139.0) (2026-12-22)
 
 
