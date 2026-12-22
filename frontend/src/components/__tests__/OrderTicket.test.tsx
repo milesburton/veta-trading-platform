@@ -124,7 +124,8 @@ describe("OrderTicket – rendering", () => {
     expect(screen.getByRole("option", { name: "Limit Order" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /TWAP/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /POV/i })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /VWAP/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^VWAP(?! REVERSION)/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /^VWAP REVERSION/i })).toBeInTheDocument();
   });
 
   it("renders quantity input", () => {

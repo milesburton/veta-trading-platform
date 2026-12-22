@@ -22,6 +22,11 @@ export const PLUGIN_STRATEGIES = [
   "OPEN",
   "LIQUIDITY_SEEKING",
   "LADDER",
+  "MEAN_REVERSION",
+  "BREAKOUT",
+  "VWAP_REVERSION",
+  "EVENT_DRIVEN",
+  "SENTIMENT",
 ] as const;
 
 export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;

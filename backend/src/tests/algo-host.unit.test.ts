@@ -18,14 +18,40 @@ import {
   type WorkingOrder,
 } from "../algo/host/plugin.ts";
 import { walkFraction } from "../algo/host/plugins/adaptive.ts";
+import { breakoutLevel } from "../algo/host/plugins/breakout.ts";
 import { closeTargetFraction } from "../algo/host/plugins/close.ts";
+import { eventDecision } from "../algo/host/plugins/event-driven.ts";
 import { PLUGINS } from "../algo/host/plugins/index.ts";
 import { rungPrice, rungsReached } from "../algo/host/plugins/ladder.ts";
 import { availableWithin } from "../algo/host/plugins/liquidity-seeking.ts";
+import { stretchedInFavour } from "../algo/host/plugins/mean-reversion.ts";
 import { openTargetFraction } from "../algo/host/plugins/open.ts";
+import { paceFor } from "../algo/host/plugins/sentiment.ts";
 import { stopTriggered } from "../algo/host/plugins/stop.ts";
 import { trail } from "../algo/host/plugins/trailing-stop.ts";
-import { dueQty } from "../algo/host/schedule.ts";
+import { catchUpQty, favourableToVwap } from "../algo/host/plugins/vwap-reversion.ts";
+import { dueQty, elapsedFraction, participationQty } from "../algo/host/schedule.ts";
+import {
+  createCandleReader,
+  MarketAdapterEventSchema,
+  NewsEventSchema,
+  recordAdapterEvent,
+  recordNewsEvent,
+} from "../algo/host/signal-feeds.ts";
+import {
+  createSignalStore,
+  currentSession,
+  decayedSentiment,
+  EMPTY_SIGNALS,
+  eventWithin,
+  type PricePoint,
+  pointsFromCandles,
+  priceRange,
+  sampleWeights,
+  type SignalContext,
+  sessionVwap,
+  zScore,
+} from "../algo/host/signals.ts";
 import { childLimit, type OrderRuntime, startRuntime, step } from "../algo/host/step.ts";
 import { StrategySchema } from "../schemas/primitives.ts";
 
@@ -199,6 +225,7 @@ test("PEG prices from the chosen reference, offset passively", () => {
       params: { pegType, offsetBps: 10, repriceSecs: 5 },
       quote,
       market: EMPTY_MARKET,
+      signals: EMPTY_SIGNALS,
       filledQty: 0,
       remaining: 100,
       now: 0,
@@ -221,6 +248,7 @@ test("STOP waits for the market to trade through the stop, then stays triggered"
     order: order({ strategy: "STOP" }),
     params,
     market: EMPTY_MARKET,
+    signals: EMPTY_SIGNALS,
     filledQty: 0,
     remaining: 500,
     now: 5,
@@ -272,6 +300,7 @@ test("ADAPTIVE starts passive and ends at the far side", () => {
       params: { urgency: 50, startOffsetBps: 10 },
       quote,
       market: EMPTY_MARKET,
+      signals: EMPTY_SIGNALS,
       filledQty: 0,
       remaining: 1_000,
       now,
@@ -298,9 +327,17 @@ const market = (overrides: Partial<MarketContext> = {}): MarketContext => ({
 const decideWith = (
   strategy: WorkingOrder["strategy"],
   params: Record<string, number | string>,
-  overrides: { market?: MarketContext; filledQty?: number; quote?: Quote; state?: unknown } = {}
+  overrides: {
+    market?: MarketContext;
+    signals?: SignalContext;
+    filledQty?: number;
+    quote?: Quote;
+    state?: unknown;
+    now?: number;
+    order?: Partial<WorkingOrder>;
+  } = {}
 ) => {
-  const o = order({ strategy });
+  const o = order({ strategy, ...overrides.order });
   const plugin = PLUGINS[strategy];
   const filledQty = overrides.filledQty ?? 0;
   return plugin.decide({
@@ -308,9 +345,10 @@ const decideWith = (
     params,
     quote: overrides.quote ?? quote,
     market: overrides.market ?? market(),
+    signals: overrides.signals ?? EMPTY_SIGNALS,
     filledQty,
     remaining: o.quantity - filledQty,
-    now: 0,
+    now: overrides.now ?? 0,
     state: overrides.state ?? plugin.initialState(o, params, quote, 0),
   });
 };
@@ -451,4 +489,345 @@ test("LADDER moves when the market runs away from the next rung", () => {
   const anchor = (moved.state as { anchor: number }).anchor;
   assertEquals(Number(rungPrice(anchor, 1, 100, "BUY").toFixed(6)), up.ask);
   assert(moved.action === "send" && moved.quantity === 250);
+});
+
+// ── Third batch: signal plugins ──────────────────────────────────────────────
+
+/** Samples 5 s apart ending at `end`, one per price, all in market minute 100 unless given. */
+const series = (
+  prices: readonly number[],
+  end = 600_000,
+  extra: Partial<PricePoint> = {}
+): PricePoint[] =>
+  prices.map((price, i) => ({
+    ts: end - (prices.length - 1 - i) * 5_000,
+    price,
+    volume: 6_000,
+    minute: 100,
+    ...extra,
+  }));
+
+const signalsWith = (overrides: Partial<SignalContext>): SignalContext => ({
+  ...EMPTY_SIGNALS,
+  ...overrides,
+});
+
+test("zScore needs enough samples and some spread, then measures distance from the mean", () => {
+  assertEquals(zScore(series([100, 100, 100]), 600_000, 60_000, 100), null);
+  assertEquals(zScore(series(Array(10).fill(100)), 600_000, 60_000, 101), null);
+  // Evaluated one interval after the last sample, so every sample stands for 5 s.
+  const history = series([99, 101, 99, 101, 99, 101, 99, 101]);
+  assertEquals(zScore(history, 605_000, 60_000, 98), -2);
+  assertEquals(zScore(history, 605_000, 60_000, 102), 2);
+});
+
+test("priceRange leaves out the newest sample so a breakout can clear it", () => {
+  const range = priceRange(series([100, 101, 99, 100, 100.5, 100, 105]), 600_000, 60_000);
+  assertEquals(range, { high: 101, low: 99 });
+  assertEquals(priceRange(series([100, 101]), 600_000, 60_000), null);
+});
+
+test("sessionVwap weights by volume and restarts when the market day wraps", () => {
+  const yesterday = series([200, 200, 200], 500_000, { minute: 389 });
+  const today = [
+    ...series([100, 100, 100], 600_000, { minute: 11, volume: 1_000 }),
+    ...series([110, 110, 110], 615_000, { minute: 12, volume: 3_000 }),
+  ];
+  assertEquals(currentSession([...yesterday, ...today]).length, 6);
+  assertEquals(sessionVwap([...yesterday, ...today], 620_000), 107.5);
+  assertEquals(sessionVwap(series([100, 100], 600_000), 605_000), null);
+});
+
+test("samples weigh by the time they stand for, capped at a minute", () => {
+  const points = [
+    ...series([100], 0),
+    ...series([100], 60_000),
+    ...series([100, 100], 70_000),
+    ...series([100], 400_000),
+  ];
+  assertEquals(sampleWeights(points, 401_000), [60_000, 5_000, 5_000, 60_000, 1_000]);
+});
+
+test("a dense live tail does not outweigh seeded minutes in the moving average", () => {
+  // Ten minutes at 100 from candles, then a minute of live samples at 110.
+  const seeded = Array.from({ length: 10 }, (_, i) => ({
+    ts: (i + 1) * 60_000,
+    price: 100,
+    volume: 0,
+    minute: 0,
+  }));
+  const live = series(Array(12).fill(110), 660_000 + 55_000);
+  const z = zScore([...seeded, ...live], 720_000, 11 * 60_000, 110);
+  // Time-weighted, the average is near 100.9, so 110 is well above it.
+  assert(z !== null && z > 2);
+});
+
+test("candles become end-of-minute samples with the market minute counted back", () => {
+  const now = 10 * 60_000 + 30_000;
+  const points = pointsFromCandles(
+    [
+      { time: 9 * 60_000, close: 0, volume: 1 },
+      { time: 8 * 60_000, close: 101, volume: 300 },
+      { time: 7 * 60_000, close: 100, volume: 200 },
+      { time: 10 * 60_000, close: 102, volume: 50 },
+    ],
+    now,
+    1
+  );
+  // The minute still in progress and the zero close are dropped; the day wraps below minute 0.
+  assertEquals(points, [
+    { ts: 8 * 60_000, price: 100, volume: 200, minute: 388 },
+    { ts: 9 * 60_000, price: 101, volume: 300, minute: 389 },
+  ]);
+});
+
+test("seeding adds only history older than the live samples", () => {
+  const store = createSignalStore({ sampleMs: 5_000, retainMs: 3_600_000 });
+  store.recordTick({ prices: { AAPL: 105 }, volumes: {}, marketMinute: 20 }, 600_000);
+  store.seed(
+    "AAPL",
+    [
+      { ts: 540_000, price: 100, volume: 10, minute: 19 },
+      { ts: 600_000, price: 999, volume: 10, minute: 20 },
+    ],
+    600_000
+  );
+  assertEquals(
+    store.contextFor("AAPL", 600_000).history.map((p) => p.price),
+    [100, 105]
+  );
+});
+
+test("the candle reader returns [] on errors, bad bodies and timeouts", async () => {
+  const reply = (body: unknown, status = 200): typeof fetch =>
+    (async () => new Response(JSON.stringify(body), { status })) as typeof fetch;
+  const good = [{ time: 0, open: 1, high: 1, low: 1, close: 1, volume: 5 }];
+  assertEquals((await createCandleReader("http://journal", reply(good))("AAPL", 120)).length, 1);
+  assertEquals(await createCandleReader("http://journal", reply({ error: "x" }, 500))("A", 1), []);
+  assertEquals(await createCandleReader("http://journal", reply([{ time: "x" }]))("A", 1), []);
+  const failing = (async () => {
+    throw new Error("down");
+  }) as typeof fetch;
+  assertEquals(await createCandleReader("http://journal", failing)("A", 1), []);
+});
+
+test("decayedSentiment halves each half-life and is clamped to -1..+1", () => {
+  const halfLife = 60_000;
+  assertEquals(decayedSentiment([{ ts: 0, score: 0.8 }], 60_000, halfLife), 0.4);
+  assertEquals(
+    decayedSentiment(
+      [
+        { ts: 0, score: 0.9 },
+        { ts: 0, score: 0.9 },
+      ],
+      0,
+      halfLife
+    ),
+    1
+  );
+  assertEquals(decayedSentiment([{ ts: 120_000, score: -1 }], 60_000, halfLife), 0);
+});
+
+test("eventWithin finds an event either side of now", () => {
+  const events = [{ id: "e1", scheduledAt: 1_000_000, impact: "high" as const }];
+  assert(eventWithin(events, 900_000, 100_000));
+  assert(eventWithin(events, 1_100_000, 100_000));
+  assertEquals(eventWithin(events, 800_000, 100_000), undefined);
+});
+
+test("the signal store samples on its interval, keeps a bounded window and files news by ticker", () => {
+  const store = createSignalStore({ sampleMs: 5_000, retainMs: 20_000 });
+  const tick = (price: number, minute = 50) => ({
+    prices: { AAPL: price, BAD: 0 },
+    volumes: { AAPL: 1_200 },
+    marketMinute: minute,
+  });
+  store.recordTick(tick(100), 0);
+  store.recordTick(tick(999), 1_000);
+  store.recordTick(tick(101), 5_000);
+  assertEquals(
+    store.contextFor("AAPL", 5_000).history.map((p) => p.price),
+    [100, 101]
+  );
+  assertEquals(store.contextFor("BAD", 5_000).history, []);
+  store.recordTick(tick(102), 30_000);
+  assertEquals(
+    store.contextFor("AAPL", 30_000).history.map((p) => p.price),
+    [102]
+  );
+
+  store.recordNews(["AAPL", "AAPL", "MSFT"], 3, 30_000);
+  assertEquals(store.contextFor("AAPL", 30_000).news, [{ ts: 30_000, score: 1 }]);
+  assertEquals(store.contextFor("MSFT", 30_000).news.length, 1);
+  assertEquals(store.contextFor("MSFT", 60_000).news, []);
+
+  store.recordEvent("AAPL", { id: "earn", scheduledAt: 100_000, impact: "high" });
+  store.recordEvent("AAPL", { id: "earn", scheduledAt: 200_000, impact: "high" });
+  assertEquals(
+    store.contextFor("AAPL", 30_000).events.map((e) => e.scheduledAt),
+    [200_000]
+  );
+});
+
+test("news and event messages are validated, and macro events are ignored", () => {
+  const store = createSignalStore({ sampleMs: 5_000, retainMs: 600_000 });
+  const news = NewsEventSchema.parse({
+    id: "n1",
+    tickers: ["AAPL"],
+    sentimentScore: -0.6,
+    publishedAt: 1_000,
+    headline: "extra fields are fine",
+  });
+  recordNewsEvent(store, news);
+  assertEquals(store.contextFor("AAPL", 1_000).news, [{ ts: 1_000, score: -0.6 }]);
+
+  assert(!MarketAdapterEventSchema.safeParse({ id: "x", scheduledAt: 1 }).success);
+  recordAdapterEvent(
+    store,
+    MarketAdapterEventSchema.parse({ id: "cpi", scheduledAt: 5_000, impact: "high" })
+  );
+  recordAdapterEvent(
+    store,
+    MarketAdapterEventSchema.parse({ id: "q4", ticker: "AAPL", scheduledAt: 5_000, impact: "high" })
+  );
+  assertEquals(
+    store.contextFor("AAPL", 1_000).events.map((e) => e.id),
+    ["q4"]
+  );
+});
+
+test("elapsedFraction and participationQty", () => {
+  assertEquals(elapsedFraction({ receivedAt: 0, expiresAt: 100 }, 25), 0.25);
+  assertEquals(elapsedFraction({ receivedAt: 0, expiresAt: 100 }, 500), 1);
+  assertEquals(elapsedFraction({ receivedAt: 0, expiresAt: 0 }, 0), 1);
+  // 10% of 6,000 shares a minute over 5 s is 50 shares.
+  assertEquals(participationQty(6_000, 10, 5_000), 50);
+});
+
+test("MEAN_REVERSION trades only while the price is stretched in the order's favour", () => {
+  const params = { lookbackMinutes: 20, entryZ: 1.5, maxParticipationPct: 10 };
+  const history = series([99, 101, 99, 101, 99, 101, 99, 101]);
+  const dip = { bid: 97.9, ask: 98.1, mid: 98 };
+  const rally = { bid: 101.9, ask: 102.1, mid: 102 };
+  assert(stretchedInFavour(-2, 1.5, "BUY") && !stretchedInFavour(-2, 1.5, "SELL"));
+
+  assertEquals(decideWith("MEAN_REVERSION", params, { now: 600_000, quote: dip }).action, "wait");
+  const buy = decideWith("MEAN_REVERSION", params, {
+    now: 600_000,
+    quote: dip,
+    signals: signalsWith({ history }),
+  });
+  assert(buy.action === "send" && buy.quantity === 50 && buy.limitPrice === 98.1);
+  const noBuy = decideWith("MEAN_REVERSION", params, {
+    now: 600_000,
+    quote: rally,
+    signals: signalsWith({ history }),
+  });
+  assertEquals(noBuy.action, "wait");
+  const sell = decideWith("MEAN_REVERSION", params, {
+    now: 600_000,
+    quote: rally,
+    signals: signalsWith({ history }),
+    order: { side: "SELL" },
+  });
+  assert(sell.action === "send" && sell.limitPrice === 101.9);
+});
+
+test("BREAKOUT trades through the level, stops when it fails and sits out the cooldown", () => {
+  const params = { lookbackMinutes: 15, breakoutBps: 10, cooldownSecs: 60 };
+  const history = series([100, 100.5, 99.5, 100, 100.2, 100.1, 101]);
+  assertEquals(breakoutLevel({ high: 100.5, low: 99.5 }, 10, "BUY"), 100.5 * 1.001);
+  const signals = signalsWith({ history });
+  const above = { bid: 100.7, ask: 100.8, mid: 100.75 };
+  const back = { bid: 100.3, ask: 100.4, mid: 100.35 };
+
+  const inside = decideWith("BREAKOUT", params, { now: 600_000, quote: back, signals });
+  assertEquals(inside.action, "wait");
+  const broke = decideWith("BREAKOUT", params, { now: 600_000, quote: above, signals });
+  assert(broke.action === "send" && broke.quantity === 1_000 && broke.limitPrice === 100.8);
+
+  const failed = decideWith("BREAKOUT", params, {
+    now: 601_000,
+    quote: back,
+    signals,
+    state: broke.state,
+  });
+  assertEquals(failed.action, "wait");
+  assertEquals(failed.state, { level: null, cooldownUntil: 661_000 });
+  const cooling = decideWith("BREAKOUT", params, {
+    now: 602_000,
+    quote: above,
+    signals,
+    state: failed.state,
+  });
+  assertEquals(cooling.action, "wait");
+});
+
+test("VWAP_REVERSION trades below VWAP for a buy and catches up near expiry", () => {
+  const params = { marginBps: 5, catchUpMinutes: 1, maxParticipationPct: 10 };
+  const history = series([100, 100, 100, 100, 100, 100]);
+  const signals = signalsWith({ history });
+  assert(favourableToVwap(99.9, 100, 5, "BUY") && !favourableToVwap(99.97, 100, 5, "BUY"));
+  assert(favourableToVwap(100.1, 100, 5, "SELL"));
+  assertEquals(catchUpQty(600, 60_000, 5_000), 50);
+  assertEquals(catchUpQty(600, 4_000, 5_000), 600);
+
+  const cheap = { bid: 99.85, ask: 99.95, mid: 99.9 };
+  const buy = decideWith("VWAP_REVERSION", params, { now: 100_000, quote: cheap, signals });
+  assert(buy.action === "send" && buy.quantity === 50);
+  const atVwap = decideWith("VWAP_REVERSION", params, { now: 100_000, signals });
+  assertEquals(atVwap.action, "wait");
+  // Order expires at 300 s; with a minute to go it catches up whatever the price.
+  const late = decideWith("VWAP_REVERSION", params, { now: 270_000, signals });
+  assert(late.action === "send" && late.quantity === 167);
+});
+
+test("SENTIMENT paces between the minimum and maximum on favourable news", () => {
+  assertEquals(paceFor(1, 2, 20), 20);
+  assertEquals(paceFor(-1, 2, 20), 2);
+  assertEquals(paceFor(0, 20, 2), 11);
+  const params = { minPacePct: 2, maxPacePct: 20, halfLifeMinutes: 10 };
+  const good = signalsWith({ news: [{ ts: 60_000, score: 1 }] });
+
+  // A minute at the maximum pace is 20% of 1,000 shares.
+  const buy = decideWith("SENTIMENT", params, { now: 60_000, signals: good });
+  assert(buy.action === "send" && buy.quantity === 200);
+  // The same news is against a sell: 2% a minute.
+  const sell = decideWith("SENTIMENT", params, {
+    now: 60_000,
+    signals: good,
+    order: { side: "SELL" },
+  });
+  assert(sell.action === "send" && sell.quantity === 20);
+  // No news: the midpoint, 11%.
+  const none = decideWith("SENTIMENT", params, { now: 60_000 });
+  assert(none.action === "send" && none.quantity === 110);
+});
+
+test("EVENT_DRIVEN keeps to schedule, stands aside around events and reacts to news", () => {
+  assertEquals(eventDecision(true, 1, 0.5, "ACCELERATE"), "blackout");
+  assertEquals(eventDecision(false, 0.2, 0.5, "ACCELERATE"), "schedule");
+  assertEquals(eventDecision(false, 0.8, 0.5, "ACCELERATE"), "accelerate");
+  assertEquals(eventDecision(false, -0.8, 0.5, "ACCELERATE"), "hold");
+  assertEquals(eventDecision(false, 0.8, 0.5, "HOLD"), "hold");
+
+  const params = { blackoutMinutes: 15, sentimentThreshold: 0.5, onSignal: "ACCELERATE" };
+  // A quarter of the way through a 300 s order, the schedule is due 250 shares.
+  const onSchedule = decideWith("EVENT_DRIVEN", params, { now: 75_000 });
+  assert(onSchedule.action === "send" && onSchedule.quantity === 250);
+  const earnings = signalsWith({
+    events: [{ id: "q4", scheduledAt: 75_000 + 10 * 60_000, impact: "high" }],
+  });
+  assertEquals(
+    decideWith("EVENT_DRIVEN", params, { now: 75_000, signals: earnings }).action,
+    "wait"
+  );
+  const goodNews = signalsWith({ news: [{ ts: 75_000, score: 0.9 }] });
+  const fast = decideWith("EVENT_DRIVEN", params, { now: 75_000, signals: goodNews });
+  assert(fast.action === "send" && fast.quantity === 1_000);
+  assertEquals(
+    decideWith("EVENT_DRIVEN", { ...params, onSignal: "HOLD" }, { now: 75_000, signals: goodNews })
+      .action,
+    "wait"
+  );
 });
