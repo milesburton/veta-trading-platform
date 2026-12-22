@@ -24,6 +24,10 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | Strategy | Description |
 |----------|-------------|
 | **ADAPTIVE: an adaptive limit that walks towards the market.** | Starts priced passively inside the mid and walks its limit towards the far side as the order's time passes, faster at higher urgency and when fills fall behind schedule. |
+| **CLOSE: work the order into the close.** | Holds back until a window before the close, then raises its target linearly so the order is done when continuous trading ends, and sends anything left into the closing auction. |
+| **LADDER: scale in across evenly spaced prices.** | Splits the order into equal rungs. |
+| **LIQUIDITY_SEEKING: take displayed liquidity when it appears.** | Watches the displayed book across venues and, when enough size shows within a tolerance of the mid, takes a share of it at once. |
+| **OPEN: participate in the open.** | Sends a share of the order as soon as continuous trading is open, then works the remainder on a schedule that front-loads into the first minutes and tails off. |
 | **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |
 | **STOP: stop and stop-limit orders.** | Holds the order until the market trades through the stop price (at or above it for a buy, at or below it for a sell). |
 | **TRAILING_STOP: a stop that follows the market.** | A sell tracks the highest mid since it became active and triggers when the mid falls the trail distance below it; a buy tracks the lowest mid and triggers on a rise. |

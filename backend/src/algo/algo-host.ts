@@ -1,7 +1,6 @@
 import "#veta/bootstrap";
 /**
- * Algo host: runs the plugin strategies (PEG, STOP, TRAILING_STOP, ADAPTIVE and later ones)
- * in one service.
+ * Algo host: runs every plugin strategy (ADR 0019) in one service.
  *
  * Consumes "orders.routed" for every strategy in the plugin catalogue, validates the order's
  * parameters against it, and evaluates each working order on a short timer. The plugin
@@ -24,7 +23,7 @@ import {
   expiredEvent,
   journalBaseUrl,
 } from "./fill-progress.ts";
-import { quoteFor, type WorkingOrder } from "./host/plugin.ts";
+import { marketContextFor, quoteFor, type WorkingOrder } from "./host/plugin.ts";
 import { PLUGINS } from "./host/plugins/index.ts";
 import { type OrderRuntime, startRuntime, step } from "./host/step.ts";
 
@@ -116,7 +115,8 @@ async function evaluate(orderId: string): Promise<void> {
     progress,
     quoteFor(tick, order.asset),
     depthSliceCap(tick, order.asset),
-    now
+    now,
+    marketContextFor(tick, order.asset)
   );
 
   if (result.kind === "complete") {

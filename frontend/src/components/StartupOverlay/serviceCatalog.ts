@@ -131,7 +131,7 @@ const STARTUP_SERVICE_CATALOG: ServiceCatalogEntry[] = [
   {
     key: "algoHost",
     label: "Algo Host",
-    description: "Plugin strategies: pegged, stop, trailing stop and adaptive limit",
+    description: "Plugin strategies run in one service (ADR 0019)",
   },
   {
     key: "isAlgo",

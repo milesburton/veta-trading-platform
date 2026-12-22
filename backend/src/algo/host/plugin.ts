@@ -1,5 +1,5 @@
 import type { PluginParamValues } from "#veta/algo-catalogue";
-import type { MarketTick } from "#veta/market-client";
+import type { MarketTick, SessionPhase } from "#veta/market-client";
 import type { PluginStrategy } from "#veta/primitives";
 
 /**
@@ -32,10 +32,32 @@ export interface Quote {
   readonly mid: number;
 }
 
+export interface Level {
+  readonly price: number;
+  readonly size: number;
+}
+
+/** What the plugin can see of the market beyond the best quote. */
+export interface MarketContext {
+  readonly phase?: SessionPhase;
+  /** Simulated market minute, 0-389; one market minute is one real minute. */
+  readonly minute: number;
+  /** Displayed asks across venues, best (lowest) first. */
+  readonly asks: readonly Level[];
+  /** Displayed bids across venues, best (highest) first. */
+  readonly bids: readonly Level[];
+}
+
+export const EMPTY_MARKET: MarketContext = { minute: 0, asks: [], bids: [] };
+
+/** Continuous trading in the simulated day ends at minute 380; the closing auction follows. */
+export const SESSION_CLOSE_MINUTE = 380;
+
 export interface DecideInput<S> {
   readonly order: WorkingOrder;
   readonly params: PluginParamValues;
   readonly quote: Quote;
+  readonly market: MarketContext;
   readonly filledQty: number;
   /** Quantity not yet filled and not in flight. */
   readonly remaining: number;
@@ -85,6 +107,31 @@ export function quoteFor(
   const half = (last * DEFAULT_HALF_SPREAD_BPS) / 10_000;
   return { bid: last - half, ask: last + half, mid: last };
 }
+
+/** Session phase, minute and displayed depth for `asset`, aggregated across venues. */
+export function marketContextFor(
+  tick: Pick<MarketTick, "venueBooks" | "marketMinute" | "sessionPhase">,
+  asset: string
+): MarketContext {
+  const books = Object.values(tick.venueBooks ?? {}).flatMap((byAsset) => {
+    const book = byAsset[asset];
+    return book ? [book] : [];
+  });
+  return {
+    phase: tick.sessionPhase,
+    minute: tick.marketMinute,
+    asks: books.flatMap((b) => b.asks).toSorted((a, b) => a.price - b.price),
+    bids: books.flatMap((b) => b.bids).toSorted((a, b) => b.price - a.price),
+  };
+}
+
+/** Levels a trader on `side` can take: asks for a buy, bids for a sell, best first. */
+export const takeableLevels = (market: MarketContext, side: Side): readonly Level[] =>
+  side === "BUY" ? market.asks : market.bids;
+
+/** True when `price` is at or better than `limit` for a trader on `side`. */
+export const withinLimit = (price: number, limit: number, side: Side): boolean =>
+  side === "BUY" ? price <= limit : price >= limit;
 
 /** The price a trader on `side` pays to cross: the ask for a buy, the bid for a sell. */
 export const farSide = (quote: Quote, side: Side): number =>

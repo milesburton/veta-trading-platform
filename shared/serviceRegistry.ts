@@ -296,7 +296,7 @@ export const SERVICE_REGISTRY: readonly ServiceSpec[] = [
     composeName: "algo-host",
     defaultPort: 5044,
     category: "algo",
-    description: "Runs the plugin strategies (PEG, STOP, TRAILING_STOP, ADAPTIVE) in one service",
+    description: "Runs the plugin strategies (ADR 0019) in one service",
     tier: 2,
     idleTimeoutSeconds: 300,
   },
