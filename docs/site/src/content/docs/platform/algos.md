@@ -24,6 +24,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | Strategy | Description |
 |----------|-------------|
 | **ADAPTIVE: an adaptive limit that walks towards the market.** | Starts priced passively inside the mid and walks its limit towards the far side as the order's time passes, faster at higher urgency and when fills fall behind schedule. |
+| **BRACKET: an entry protected by a take-profit and a stop-loss (ADR 0021).** | The entry works the parent's quantity on its side, no worse than its limit price when it has one. |
 | **BREAKOUT: trade on range breakouts.** | Waits for the price to clear the recent high (for a buy) or low (for a sell) by a threshold, then crosses the spread for as much as the book allows while the price holds beyond the breakout level. |
 | **CLOSE: work the order into the close.** | Holds back until a window before the close, then raises its target linearly so the order is done when continuous trading ends, and sends anything left into the closing auction. |
 | **EVENT_DRIVEN: react to scheduled events and news.** | Works the order evenly over its life, but stands aside within the blackout window either side of a scheduled event for the symbol (earnings, dividends). |
@@ -31,6 +32,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | **LIQUIDITY_SEEKING: take displayed liquidity when it appears.** | Watches the displayed book across venues and, when enough size shows within a tolerance of the mid, takes a share of it at once. |
 | **MARKET_MAKER: two-sided quotes with inventory control (ADR 0020).** | Quotes a bid and an ask the chosen spread apart around the mid during continuous trading. |
 | **MEAN_REVERSION: buy dips, sell rallies.** | Works the order only while the price is stretched from its moving average by at least the entry z-score in the order's favour (below it for a buy, above it for a sell), taking a share of market volume each interval. |
+| **OCO: one-cancels-other (ADR 0021).** | Two alternative orders for the parent's quantity on the parent's side. |
 | **OPEN: participate in the open.** | Sends a share of the order as soon as continuous trading is open, then works the remainder on a schedule that front-loads into the first minutes and tails off. |
 | **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |
 | **SENTIMENT: pace execution on news sentiment.** | Runs at a pace (a percentage of the order per minute) between a minimum and a maximum: the maximum when news about the symbol is strongly in the order's favour (good news for a buy, bad news for a sell), the minimum when it is strongly against, the midpoint when there is none. |

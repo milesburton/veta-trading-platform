@@ -44,6 +44,8 @@ export interface PluginAlgoSpec {
    * side and limit price are not used, and it is never complete by quantity traded (ADR 0020).
    */
   readonly twoSided?: boolean;
+  /** The order's limit price is part of the strategy (OCO's first leg), so it is required. */
+  readonly needsLimitPrice?: boolean;
 }
 
 export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSpec>> = {
@@ -545,6 +547,66 @@ export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSp
       },
     ],
   },
+  BRACKET: {
+    strategy: "BRACKET",
+    title: "Bracket",
+    family: "multi-leg",
+    summary:
+      "Works an entry, then protects every share filled with a take-profit limit and a stop-loss, both priced off the average entry. A fill on one exit reduces the other.",
+    params: [
+      {
+        key: "takeProfitBps",
+        kind: "number",
+        label: "Take profit",
+        unit: "bps",
+        default: 100,
+        min: 1,
+        max: 5_000,
+        help: "Distance beyond the average entry price at which the take-profit sells (or buys back).",
+      },
+      {
+        key: "stopLossBps",
+        kind: "number",
+        label: "Stop loss",
+        unit: "bps",
+        default: 50,
+        min: 1,
+        max: 5_000,
+        help: "Adverse move from the average entry price that sends the stop-loss at the market.",
+      },
+    ],
+  },
+  OCO: {
+    strategy: "OCO",
+    title: "One-cancels-other",
+    family: "multi-leg",
+    summary:
+      "Two alternatives on the same side: a limit at the order's limit price, and a second stop or limit. The first to fill works the rest; the other is cancelled.",
+    params: [
+      {
+        key: "secondType",
+        kind: "choice",
+        label: "Second leg",
+        default: "STOP",
+        choices: [
+          { value: "STOP", label: "Stop" },
+          { value: "LIMIT", label: "Limit" },
+        ],
+        help: "Order type of the second leg: a stop sends at the market once triggered. The first leg is always a limit at the order's limit price.",
+      },
+      {
+        key: "secondPrice",
+        kind: "number",
+        label: "Second price",
+        default: 0,
+        min: 0.0001,
+        max: 1_000_000,
+        step: 0.01,
+        help: "Stop or limit price of the second leg.",
+      },
+    ],
+    needsLimitPrice: true,
+  },
 };
 
 export type PluginParamValues = Readonly<Record<string, number | string>>;
@@ -612,3 +674,17 @@ function checkParam(spec: ParamSpec, raw: unknown): ParamResult {
 /** True for strategies whose children trade both sides (ADR 0020). */
 export const isTwoSidedStrategy = (strategy: string): boolean =>
   isPluginStrategy(strategy) && PLUGIN_ALGO_CATALOGUE[strategy].twoSided === true;
+
+/**
+ * False for strategies whose parent is not complete once its quantity has traded: market
+ * making (the quantity is an inventory limit) and multi-leg orders (a bracket trades its entry
+ * and then its exits). The host ends those itself (ADR 0020, ADR 0021).
+ */
+export const completesByQuantity = (strategy: string): boolean =>
+  !isPluginStrategy(strategy) ||
+  (PLUGIN_ALGO_CATALOGUE[strategy].twoSided !== true &&
+    PLUGIN_ALGO_CATALOGUE[strategy].family !== "multi-leg");
+
+/** True for strategies that cannot work without the order's limit price. */
+export const needsLimitPrice = (strategy: string): boolean =>
+  isPluginStrategy(strategy) && PLUGIN_ALGO_CATALOGUE[strategy].needsLimitPrice === true;

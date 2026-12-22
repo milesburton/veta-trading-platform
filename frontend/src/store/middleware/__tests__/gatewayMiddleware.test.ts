@@ -256,6 +256,14 @@ describe("gatewayMiddleware – orderEvent dispatch", () => {
     expect(d.find((a) => a.type === "orders/orderPatched")).toBeTruthy();
   });
 
+  it("orders.expired with reason complete marks the order filled", () => {
+    const d = send("orders.expired", { orderId: "o1", reason: "complete" });
+    const patched = d.find((a) => a.type === "orders/orderPatched") as
+      | { payload: { patch: { status: string } } }
+      | undefined;
+    expect(patched?.payload.patch.status).toBe("filled");
+  });
+
   it("orders.rejected patches status when clientOrderId present", () => {
     const d = send("orders.rejected", { clientOrderId: "c1" });
     expect(d.find((a) => a.type === "orders/orderPatched")).toBeTruthy();

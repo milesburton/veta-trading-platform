@@ -1,5 +1,6 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { completesByQuantity } from "@shared/algoCatalogue";
 import type { ChildOrder, MarketPrices, OrderRecord, Trade } from "@veta/frontend/types.ts";
 import { v4 as uuidv4 } from "uuid";
 
@@ -184,7 +185,8 @@ export const ordersSlice = createSlice({
       const order = state.orders.find((o) => o.id === clOrdId);
       if (!order) return;
       order.filled = (order.filled ?? 0) + filledQty;
-      if (order.filled >= order.quantity) {
+      // Market-making and multi-leg parents trade beyond their quantity; the host ends them.
+      if (completesByQuantity(order.strategy) && order.filled >= order.quantity) {
         order.status = "filled";
       } else if (filledQty > 0) {
         order.status = "working";

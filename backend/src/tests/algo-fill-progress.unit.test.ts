@@ -20,6 +20,7 @@ const progress = (overrides: Partial<OrderProgress> = {}): OrderProgress => ({
   filledChildIds: [],
   doneChildIds: [],
   sides: NO_SIDE_FILLS,
+  children: {},
   ...overrides,
 });
 

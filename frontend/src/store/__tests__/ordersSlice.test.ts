@@ -248,6 +248,25 @@ describe("ordersSlice – fillReceived", () => {
     expect(state.orders[0].status).toBe("filled");
   });
 
+  it.each(["BRACKET", "MARKET_MAKER"])(
+    "keeps a %s parent working once its quantity has traded, for the host to end",
+    (strategy) => {
+      const order = makeOrder({
+        quantity: 100,
+        filled: 60,
+        status: "working",
+        strategy,
+      } as Partial<OrderRecord>);
+      let state = reducer(initial, orderAdded(order));
+      state = reducer(
+        state,
+        fillReceived({ clOrdId: "order-1", filledQty: 60, avgFillPrice: 150, leavesQty: 0 })
+      );
+      expect(state.orders[0].filled).toBe(120);
+      expect(state.orders[0].status).toBe("working");
+    }
+  );
+
   it("does nothing for unknown order id", () => {
     const order = makeOrder({ status: "working" });
     let state = reducer(initial, orderAdded(order));

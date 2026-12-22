@@ -22,7 +22,7 @@ import { walkFraction } from "../algo/host/plugins/adaptive.ts";
 import { breakoutLevel } from "../algo/host/plugins/breakout.ts";
 import { closeTargetFraction } from "../algo/host/plugins/close.ts";
 import { eventDecision } from "../algo/host/plugins/event-driven.ts";
-import { isQuotingPlugin, PLUGINS } from "../algo/host/plugins/index.ts";
+import { isLegPlugin, isQuotingPlugin, PLUGINS } from "../algo/host/plugins/index.ts";
 import { rungPrice, rungsReached } from "../algo/host/plugins/ladder.ts";
 import { availableWithin } from "../algo/host/plugins/liquidity-seeking.ts";
 import { stretchedInFavour } from "../algo/host/plugins/mean-reversion.ts";
@@ -65,6 +65,7 @@ const progress = (overrides: Partial<OrderProgress> = {}): OrderProgress => ({
   filledChildIds: [],
   doneChildIds: [],
   sides: NO_SIDE_FILLS,
+  children: {},
   ...overrides,
 });
 
@@ -79,10 +80,12 @@ const order = (overrides: Partial<WorkingOrder> = {}): WorkingOrder => ({
   ...overrides,
 });
 
-/** The slicing plugin for `strategy`; the quoting plugins have their own tests. */
+/** The slicing plugin for `strategy`; quoting and linked-leg plugins have their own tests. */
 const slicing = (strategy: WorkingOrder["strategy"]): AlgoPlugin<unknown> => {
   const plugin = PLUGINS[strategy];
-  if (isQuotingPlugin(plugin)) throw new Error(`${strategy} is a quoting plugin`);
+  if (isQuotingPlugin(plugin) || isLegPlugin(plugin)) {
+    throw new Error(`${strategy} is not a slicing plugin`);
+  }
   return plugin;
 };
 

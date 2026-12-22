@@ -1,4 +1,4 @@
-import { isTwoSidedStrategy } from "#veta/algo-catalogue";
+import { completesByQuantity } from "#veta/algo-catalogue";
 
 type Row = readonly unknown[];
 type Order = Record<string, unknown>;
@@ -60,12 +60,16 @@ function newOrder(row: Row): Order {
   };
 }
 
+/** The algo host ends a finished multi-leg order with a "complete" expiry (ADR 0021). */
+const expiredStatus = (raw: unknown): "filled" | "expired" =>
+  rawOf(raw).reason === "complete" ? "filled" : "expired";
+
 function applyStructureEvent(order: Order, row: Row): Order {
   const eventType = row[1];
   if (eventType === "orders.routed") {
     return order.status === "pending" ? { ...order, status: "working" } : order;
   }
-  if (eventType === "orders.expired") return { ...order, status: "expired" };
+  if (eventType === "orders.expired") return { ...order, status: expiredStatus(row[10]) };
   if (eventType === "orders.rejected") {
     const reason = rawOf(row[10]).reason;
     return { ...order, status: "rejected", ...(reason ? { rejectReason: reason } : {}) };
@@ -92,6 +96,11 @@ function applyChild(order: Order, row: Row): Order {
   };
 }
 
+const statusByQuantity = (quantity: number, filled: number): string =>
+  quantity > 0 && filled >= quantity ? "filled" : "working";
+
+const workingStatus = (status: unknown): unknown => (status === "pending" ? "working" : status);
+
 function applyFill(order: Order, row: Row): Order {
   const [, , , , , , filledQty, childId, fillPrice] = row;
   const qty = toNumber(filledQty);
@@ -110,19 +119,13 @@ function applyFill(order: Order, row: Row): Order {
         : {}),
     };
   });
-  // A market-making parent's quantity is an inventory limit, not a target, so trading it is
-  // not being filled: it works until it expires or stops (ADR 0020).
-  const twoSided = isTwoSidedStrategy(String(order.strategy ?? ""));
+  // A market-making parent's quantity is an inventory limit and a multi-leg parent trades more
+  // than its quantity, so trading it is not being filled: the host ends those (ADR 0020, 0021).
+  const byQuantity = completesByQuantity(String(order.strategy ?? ""));
   return {
     ...order,
     filled,
-    status: twoSided
-      ? order.status === "pending"
-        ? "working"
-        : order.status
-      : orderQty > 0 && filled >= orderQty
-        ? "filled"
-        : "working",
+    status: byQuantity ? statusByQuantity(orderQty, filled) : workingStatus(order.status),
     children,
   };
 }

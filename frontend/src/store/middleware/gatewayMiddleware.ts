@@ -156,6 +156,8 @@ interface OrderEventData {
   algoParams?: Record<string, unknown>;
   status?: string;
   algo?: string;
+  /** Set on orders.expired when the algo host ended the order itself (ADR 0021). */
+  reason?: string;
   ts?: number;
 }
 
@@ -238,7 +240,10 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
     if (!tickTimer) tickTimer = setTimeout(flushTick, UI_TICK_INTERVAL_MS);
   }
 
-  function patchOrderStatus(data: OrderEventData, status: "pending" | "working" | "expired") {
+  function patchOrderStatus(
+    data: OrderEventData,
+    status: "pending" | "working" | "expired" | "filled"
+  ) {
     if (!data.orderId) return;
     storeAPI.dispatch(orderPatched({ id: data.clientOrderId ?? data.orderId, patch: { status } }));
   }
@@ -320,7 +325,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
   }
 
   function onOrderExpired(data: OrderEventData) {
-    patchOrderStatus(data, "expired");
+    patchOrderStatus(data, data.reason === "complete" ? "filled" : "expired");
   }
 
   function onOrderRejectedTopic(data: OrderEventData) {
