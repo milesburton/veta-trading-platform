@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.137.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.136.0...veta-trading-platform-v1.137.0) (2026-12-22)
+
+
+### Features
+
+* **algo:** add signal plugins MEAN_REVERSION, BREAKOUT, VWAP_REVERSION, EVENT_DRIVEN and SENTIMENT ([#1469](https://github.com/milesburton/veta-trading-platform/issues/1469)) ([853434c](https://github.com/milesburton/veta-trading-platform/commit/853434c2706e4abb1fdb40c040065605fed53dce)), closes [#1446](https://github.com/milesburton/veta-trading-platform/issues/1446) [#1447](https://github.com/milesburton/veta-trading-platform/issues/1447) [#1448](https://github.com/milesburton/veta-trading-platform/issues/1448) [#1449](https://github.com/milesburton/veta-trading-platform/issues/1449) [#1450](https://github.com/milesburton/veta-trading-platform/issues/1450)
+* **ems:** rest passive children that set an expiry, behind EMS_RESTING_ORDERS ([#1471](https://github.com/milesburton/veta-trading-platform/issues/1471)) ([b3b23b2](https://github.com/milesburton/veta-trading-platform/commit/b3b23b263bef9c8cb578821dd791bf7f8cef1a91))
+
 ## [1.136.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.135.0...veta-trading-platform-v1.136.0) (2026-12-22)
 
 
