@@ -106,7 +106,7 @@ export function pluginInputKey(strategy: PluginStrategy, param: string): string 
 
 /** Text shown before the trader edits a field: the default, or blank if it is optional or unset. */
 function initialPluginInput(spec: ParamSpec): string {
-  if (spec.kind === "choice") return spec.default;
+  if (spec.kind !== "number") return spec.default;
   if (spec.optional) return "";
   return spec.default >= spec.min && spec.default <= spec.max ? String(spec.default) : "";
 }

@@ -1,3 +1,4 @@
+import { parseLegs, SYMBOL_PATTERN } from "./multiLeg.ts";
 import type { PluginStrategy } from "./primitives.ts";
 
 /**
@@ -31,7 +32,20 @@ export interface ChoiceParamSpec extends ParamBase {
   readonly choices: readonly { readonly value: string; readonly label: string }[];
 }
 
-export type ParamSpec = NumberParamSpec | ChoiceParamSpec;
+/** An upper-case ticker, such as the second symbol of a pair. */
+export interface SymbolParamSpec extends ParamBase {
+  readonly kind: "symbol";
+  readonly default: string;
+}
+
+/** Basket legs as text, `SYMBOL:SIDE:QUANTITY` separated by commas (see `parseLegs`). */
+export interface LegsParamSpec extends ParamBase {
+  readonly kind: "legs";
+  readonly default: string;
+  readonly placeholder: string;
+}
+
+export type ParamSpec = NumberParamSpec | ChoiceParamSpec | SymbolParamSpec | LegsParamSpec;
 
 export interface PluginAlgoSpec {
   readonly strategy: PluginStrategy;
@@ -607,6 +621,79 @@ export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSp
     ],
     needsLimitPrice: true,
   },
+  PAIRS: {
+    strategy: "PAIRS",
+    title: "Pairs",
+    family: "multi-leg",
+    summary:
+      "Trades the order's symbol and the opposite side of a second symbol in a hedge ratio, working both legs together so neither gets ahead of the other by more than the imbalance allowed.",
+    params: [
+      {
+        key: "pairSymbol",
+        kind: "symbol",
+        label: "Second symbol",
+        default: "",
+        help: "Traded on the opposite side to the order, for example sell MSFT against a buy of AAPL.",
+      },
+      {
+        key: "hedgeRatio",
+        kind: "number",
+        label: "Hedge ratio",
+        default: 1,
+        min: 0.01,
+        max: 100,
+        step: 0.01,
+        help: "Shares of the second symbol per share of the order's symbol.",
+      },
+      {
+        key: "maxImbalancePct",
+        kind: "number",
+        label: "Max imbalance",
+        unit: "%",
+        default: 10,
+        min: 1,
+        max: 50,
+        help: "How far one leg's completion may run ahead of the other's.",
+      },
+    ],
+  },
+  BASKET: {
+    strategy: "BASKET",
+    title: "Basket",
+    family: "multi-leg",
+    summary:
+      "Executes the order and a list of further legs as one program, under a shared participation cap, keeping every leg's completion within a tolerance of the slowest.",
+    params: [
+      {
+        key: "legs",
+        kind: "legs",
+        label: "Other legs",
+        default: "",
+        placeholder: "MSFT:BUY:200, GOOGL:SELL:50",
+        help: "Further legs as SYMBOL:SIDE:QUANTITY, separated by commas; up to 10. The order itself is the first leg.",
+      },
+      {
+        key: "maxParticipationPct",
+        kind: "number",
+        label: "Max participation",
+        unit: "%",
+        default: 10,
+        min: 1,
+        max: 50,
+        help: "Largest share of a symbol's visible depth any one child may take.",
+      },
+      {
+        key: "balanceTolPct",
+        kind: "number",
+        label: "Balance tolerance",
+        unit: "%",
+        default: 10,
+        min: 1,
+        max: 50,
+        help: "How far any leg's completion may run ahead of the slowest leg's.",
+      },
+    ],
+  },
 };
 
 export type PluginParamValues = Readonly<Record<string, number | string>>;
@@ -649,16 +736,18 @@ type ParamResult =
   | { readonly key: string; readonly value: number | string | undefined }
   | { readonly key: string; readonly error: string };
 
-function checkParam(spec: ParamSpec, raw: unknown): ParamResult {
-  const blank = raw === undefined || raw === null || raw === "";
-  if (spec.kind === "choice") {
-    if (blank) return { key: spec.key, value: spec.default };
-    const value = String(raw);
-    return spec.choices.some((c) => c.value === value)
-      ? { key: spec.key, value }
-      : { key: spec.key, error: `${spec.label}: choose one of the listed options` };
-  }
-  if (blank) {
+const isBlank = (raw: unknown): boolean => raw === undefined || raw === null || raw === "";
+
+function checkChoice(spec: ChoiceParamSpec, raw: unknown): ParamResult {
+  if (isBlank(raw)) return { key: spec.key, value: spec.default };
+  const value = String(raw);
+  return spec.choices.some((c) => c.value === value)
+    ? { key: spec.key, value }
+    : { key: spec.key, error: `${spec.label}: choose one of the listed options` };
+}
+
+function checkNumber(spec: NumberParamSpec, raw: unknown): ParamResult {
+  if (isBlank(raw)) {
     return spec.optional
       ? { key: spec.key, value: undefined }
       : { key: spec.key, error: `${spec.label}: required` };
@@ -670,6 +759,38 @@ function checkParam(spec: ParamSpec, raw: unknown): ParamResult {
   }
   return { key: spec.key, value };
 }
+
+function checkSymbol(spec: SymbolParamSpec, raw: unknown): ParamResult {
+  if (isBlank(raw)) return { key: spec.key, error: `${spec.label}: required` };
+  const value = String(raw).trim().toUpperCase();
+  return SYMBOL_PATTERN.test(value)
+    ? { key: spec.key, value }
+    : { key: spec.key, error: `${spec.label}: not a symbol` };
+}
+
+function checkLegs(spec: LegsParamSpec, raw: unknown): ParamResult {
+  if (isBlank(raw)) return { key: spec.key, error: `${spec.label}: required` };
+  const value = String(raw).trim();
+  const parsed = parseLegs(value);
+  return parsed.ok
+    ? { key: spec.key, value }
+    : { key: spec.key, error: `${spec.label}: ${parsed.error}` };
+}
+
+type Checker<K extends ParamSpec["kind"]> = (
+  spec: Extract<ParamSpec, { kind: K }>,
+  raw: unknown
+) => ParamResult;
+
+const CHECKERS: { readonly [K in ParamSpec["kind"]]: Checker<K> } = {
+  choice: checkChoice,
+  number: checkNumber,
+  symbol: checkSymbol,
+  legs: checkLegs,
+};
+
+const checkParam = (spec: ParamSpec, raw: unknown): ParamResult =>
+  (CHECKERS[spec.kind] as Checker<ParamSpec["kind"]>)(spec as never, raw);
 
 /** True for strategies whose children trade both sides (ADR 0020). */
 export const isTwoSidedStrategy = (strategy: string): boolean =>

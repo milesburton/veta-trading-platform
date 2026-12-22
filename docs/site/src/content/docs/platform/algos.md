@@ -24,6 +24,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | Strategy | Description |
 |----------|-------------|
 | **ADAPTIVE: an adaptive limit that walks towards the market.** | Starts priced passively inside the mid and walks its limit towards the far side as the order's time passes, faster at higher urgency and when fills fall behind schedule. |
+| **BASKET: execute a list of orders as one program (ADR 0021).** | The order is the first leg; the others come from its legs parameter. |
 | **BRACKET: an entry protected by a take-profit and a stop-loss (ADR 0021).** | The entry works the parent's quantity on its side, no worse than its limit price when it has one. |
 | **BREAKOUT: trade on range breakouts.** | Waits for the price to clear the recent high (for a buy) or low (for a sell) by a threshold, then crosses the spread for as much as the book allows while the price holds beyond the breakout level. |
 | **CLOSE: work the order into the close.** | Holds back until a window before the close, then raises its target linearly so the order is done when continuous trading ends, and sends anything left into the closing auction. |
@@ -34,6 +35,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | **MEAN_REVERSION: buy dips, sell rallies.** | Works the order only while the price is stretched from its moving average by at least the entry z-score in the order's favour (below it for a buy, above it for a sell), taking a share of market volume each interval. |
 | **OCO: one-cancels-other (ADR 0021).** | Two alternative orders for the parent's quantity on the parent's side. |
 | **OPEN: participate in the open.** | Sends a share of the order as soon as continuous trading is open, then works the remainder on a schedule that front-loads into the first minutes and tails off. |
+| **PAIRS: trade the spread between two symbols (ADR 0021).** | Works the order's symbol on its side and a second symbol on the opposite side, the hedge ratio times the quantity, keeping the two legs' completion within the imbalance allowed of each other. |
 | **PEG: pegged limit order.** | Keeps one child pegged to a reference price: the same-side best (PRIMARY), the mid (MID) or the far side (MARKET), moved by an offset in the passive direction. |
 | **SENTIMENT: pace execution on news sentiment.** | Runs at a pace (a percentage of the order per minute) between a minimum and a maximum: the maximum when news about the symbol is strongly in the order's favour (good news for a buy, bad news for a sell), the minimum when it is strongly against, the midpoint when there is none. |
 | **STOP: stop and stop-limit orders.** | Holds the order until the market trades through the stop price (at or above it for a buy, at or below it for a sell). |

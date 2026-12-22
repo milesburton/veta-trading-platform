@@ -57,6 +57,7 @@
     "#veta/primitives": "./shared/primitives.ts",
     "#veta/algo-registry": "./shared/algoRegistry.ts",
     "#veta/algo-catalogue": "./shared/algoCatalogue.ts",
+    "#veta/multi-leg": "./shared/multiLeg.ts",
     "#veta/trader-archetypes": "./shared/traderArchetypes.ts",
     "#veta/http": "./backend/src/lib/http.ts",
     "#veta/rounding": "./backend/src/lib/rounding.ts",

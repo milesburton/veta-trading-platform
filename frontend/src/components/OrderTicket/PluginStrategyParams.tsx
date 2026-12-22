@@ -42,52 +42,72 @@ export function PluginStrategyParams({ strategy, inputs, errors, onChange }: Pro
   );
 }
 
-function ParamField({
-  id,
-  param,
-  value,
-  onChange,
-}: {
+interface FieldProps {
   id: string;
   param: ParamSpec;
   value: string;
   onChange: (value: string) => void;
-}) {
-  const label =
-    param.kind === "number" && param.unit ? `${param.label} (${param.unit})` : param.label;
-  return (
-    <div>
-      <label htmlFor={id} className="block text-xs text-muted mb-1" title={param.help}>
-        {label}
-      </label>
-      {param.kind === "choice" ? (
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          data-testid={`param-${param.key}`}
-          className={FIELD_CLASS}
-        >
+}
+
+function ParamInput({ id, param, value, onChange }: FieldProps) {
+  const common = { id, value, "data-testid": `param-${param.key}`, className: FIELD_CLASS };
+  switch (param.kind) {
+    case "choice":
+      return (
+        <select {...common} onChange={(e) => onChange(e.target.value)}>
           {param.choices.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
             </option>
           ))}
         </select>
-      ) : (
+      );
+    case "symbol":
+      return (
         <input
-          id={id}
+          {...common}
+          type="text"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="e.g. MSFT"
+          onChange={(e) => onChange(e.target.value.toUpperCase())}
+        />
+      );
+    case "legs":
+      return (
+        <input
+          {...common}
+          type="text"
+          spellCheck={false}
+          placeholder={param.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    default:
+      return (
+        <input
+          {...common}
           type="number"
           min={param.min}
           max={param.max}
           step={param.step ?? 1}
           placeholder={param.optional ? "optional" : undefined}
-          value={value}
           onChange={(e) => onChange(e.target.value)}
-          data-testid={`param-${param.key}`}
-          className={FIELD_CLASS}
         />
-      )}
+      );
+  }
+}
+
+function ParamField(props: FieldProps) {
+  const { id, param } = props;
+  const label =
+    param.kind === "number" && param.unit ? `${param.label} (${param.unit})` : param.label;
+  return (
+    <div className={param.kind === "legs" ? "col-span-2" : undefined}>
+      <label htmlFor={id} className="block text-xs text-muted mb-1" title={param.help}>
+        {label}
+      </label>
+      <ParamInput {...props} />
     </div>
   );
 }

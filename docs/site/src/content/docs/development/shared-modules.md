@@ -15,6 +15,7 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/primitives` | `shared/primitives.ts` | `STRATEGIES`, `Strategy`, `OrderSide`, `Desk`, `AssetClass`, `OrderStatus`, `LiquidityFlag` |
 | `#veta/algo-registry` | `shared/algoRegistry.ts` | `ALGO_REGISTRY`, `algoRegistration`, `algoIdentifiers`, `isAlgorithmicStrategy` |
 | `#veta/algo-catalogue` | `shared/algoCatalogue.ts` | `PLUGIN_ALGO_CATALOGUE`, `checkPluginParams`, `defaultPluginParams`, `isPluginStrategy` |
+| `#veta/multi-leg` | `shared/multiLeg.ts` | `parseLegs()`, `extraLegs()`, `LegSpec`, `SYMBOL_PATTERN`, `MAX_BASKET_LEGS` |
 | `#veta/trader-archetypes` | `shared/traderArchetypes.ts` | `TRADER_ARCHETYPES`, `getTraderArchetype()`, starter limits |
 | `#veta/http` | `lib/http.ts` | `CORS_HEADERS`, `json()`, `jsonError()`, `corsOptions()`, `parseBody()`, `parseQuery()`, `serveFetch()`, `upgradeWebSocket()` |
 | `#veta/rounding` | `lib/rounding.ts` | `roundHalfEven()` (accounting rounding), `priceDecimals()` |
