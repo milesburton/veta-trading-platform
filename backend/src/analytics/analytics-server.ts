@@ -72,30 +72,26 @@ function err(message: string, status = 400): Response {
 
 const assetPriceCache = new Map<string, number>();
 
-async function resolveSpot(symbol: string): Promise<number | null> {
-  const spot = await fetchSpotPrice(JOURNAL_URL, symbol);
-  if (spot !== null) return spot;
-
-  const cachedSpot = assetPriceCache.get(symbol);
-  if (cachedSpot !== undefined) return cachedSpot;
+async function loadAssetPrices(): Promise<void> {
   try {
     const res = await fetch(`${MARKET_SIM_URL}/assets`, {
       signal: AbortSignal.timeout(15_000),
     });
-    if (res.ok) {
-      const assets = (await res.json()) as {
-        symbol: string;
-        initialPrice: number;
-      }[];
-      for (const a of assets) assetPriceCache.set(a.symbol, a.initialPrice);
-      const cachedAfterFetch = assetPriceCache.get(symbol);
-      if (cachedAfterFetch !== undefined) return cachedAfterFetch;
-    }
+    if (!res.ok) return;
+    const assets = (await res.json()) as { symbol: string; initialPrice: number }[];
+    for (const a of assets) assetPriceCache.set(a.symbol, a.initialPrice);
   } catch {
-    /* ignore */
+    /* market-sim unreachable: the caller reports no spot */
   }
+}
 
-  return null;
+async function initialAssetPrice(symbol: string): Promise<number | null> {
+  if (!assetPriceCache.has(symbol)) await loadAssetPrices();
+  return assetPriceCache.get(symbol) ?? null;
+}
+
+async function resolveSpot(symbol: string): Promise<number | null> {
+  return (await fetchSpotPrice(JOURNAL_URL, symbol)) ?? initialAssetPrice(symbol);
 }
 
 const IDLE_TIMEOUT_MS = Number(process.env.ANALYTICS_IDLE_TIMEOUT_SECONDS ?? "600") * 1_000;
