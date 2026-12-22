@@ -6,7 +6,13 @@ import {
   remainingQty,
   settleInFlight,
 } from "../fill-progress.ts";
-import type { AlgoPlugin, Quote, WorkingOrder } from "./plugin.ts";
+import {
+  type AlgoPlugin,
+  EMPTY_MARKET,
+  type MarketContext,
+  type Quote,
+  type WorkingOrder,
+} from "./plugin.ts";
 import { tighterLimit } from "./plugin.ts";
 
 /** One working parent order inside the host. Replaced, never mutated. */
@@ -72,7 +78,8 @@ export function step(
   progress: OrderProgress | null,
   quote: Quote | null,
   depthCap: number,
-  now: number
+  now: number,
+  market: MarketContext = EMPTY_MARKET
 ): StepResult {
   const outcome = classifyOrder(runtime.order, progress, now);
   if (outcome === "complete" && progress) return { kind: "complete", progress };
@@ -93,6 +100,7 @@ export function step(
     order: runtime.order,
     params: runtime.params,
     quote,
+    market,
     filledQty: progress.filledQty,
     remaining,
     now,

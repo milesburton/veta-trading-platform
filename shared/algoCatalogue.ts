@@ -170,6 +170,120 @@ export const PLUGIN_ALGO_CATALOGUE: Readonly<Record<PluginStrategy, PluginAlgoSp
       },
     ],
   },
+  CLOSE: {
+    strategy: "CLOSE",
+    title: "Target close",
+    family: "execution",
+    summary:
+      "Holds back until a window before the close, then works the order on a schedule that finishes by the close, sending what is left into the closing auction.",
+    params: [
+      {
+        key: "windowMinutes",
+        kind: "number",
+        label: "Start before close",
+        unit: "min",
+        default: 30,
+        min: 1,
+        max: 120,
+        help: "How long before the close to start. Set the order's duration to reach the close.",
+      },
+    ],
+  },
+  OPEN: {
+    strategy: "OPEN",
+    title: "Participate in the open",
+    family: "execution",
+    summary:
+      "Sends a share of the order as continuous trading opens (or on arrival, if later), then finishes the rest on a schedule that slows over time.",
+    params: [
+      {
+        key: "openingPct",
+        kind: "number",
+        label: "At the open",
+        unit: "%",
+        default: 30,
+        min: 0,
+        max: 100,
+        help: "Share of the order sent as soon as continuous trading opens.",
+      },
+      {
+        key: "completionMinutes",
+        kind: "number",
+        label: "Finish within",
+        unit: "min",
+        default: 30,
+        min: 1,
+        max: 240,
+        help: "Time over which the remainder is worked, most of it early.",
+      },
+    ],
+  },
+  LIQUIDITY_SEEKING: {
+    strategy: "LIQUIDITY_SEEKING",
+    title: "Liquidity seeking",
+    family: "execution",
+    summary:
+      "Waits for displayed liquidity within a tolerance of the mid and takes a share of it when it appears, skipping slivers too small to be worth taking.",
+    params: [
+      {
+        key: "maxTakePct",
+        kind: "number",
+        label: "Take up to",
+        unit: "%",
+        default: 50,
+        min: 1,
+        max: 100,
+        help: "Share of the displayed size within tolerance to take each time.",
+      },
+      {
+        key: "minFillQty",
+        kind: "number",
+        label: "Minimum take",
+        default: 100,
+        min: 1,
+        max: 1_000_000,
+        help: "Ignore displayed liquidity smaller than this, unless less than this is left.",
+      },
+      {
+        key: "toleranceBps",
+        kind: "number",
+        label: "Tolerance",
+        unit: "bps",
+        default: 5,
+        min: 0,
+        max: 100,
+        help: "How far beyond the mid it will pay.",
+      },
+    ],
+  },
+  LADDER: {
+    strategy: "LADDER",
+    title: "Price ladder",
+    family: "execution",
+    summary:
+      "Splits the order into equal rungs at evenly spaced prices and fills each rung as the market reaches it, moving the ladder if the market runs away.",
+    params: [
+      {
+        key: "levels",
+        kind: "number",
+        label: "Rungs",
+        default: 5,
+        min: 2,
+        max: 20,
+        help: "Number of equal-sized rungs.",
+      },
+      {
+        key: "spacingBps",
+        kind: "number",
+        label: "Spacing",
+        unit: "bps",
+        default: 20,
+        min: 1,
+        max: 500,
+        help: "Distance between rungs, in the passive direction.",
+      },
+    ],
+  },
 };
 
 export type PluginParamValues = Readonly<Record<string, number | string>>;

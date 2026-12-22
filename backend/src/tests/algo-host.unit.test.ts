@@ -9,11 +9,23 @@ import { PLUGIN_STRATEGIES } from "#veta/primitives";
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
 import type { OrderProgress } from "../algo/fill-progress.ts";
-import { quoteFor, type Quote, type WorkingOrder } from "../algo/host/plugin.ts";
+import {
+  EMPTY_MARKET,
+  type MarketContext,
+  marketContextFor,
+  quoteFor,
+  type Quote,
+  type WorkingOrder,
+} from "../algo/host/plugin.ts";
 import { walkFraction } from "../algo/host/plugins/adaptive.ts";
+import { closeTargetFraction } from "../algo/host/plugins/close.ts";
 import { PLUGINS } from "../algo/host/plugins/index.ts";
+import { rungPrice, rungsReached } from "../algo/host/plugins/ladder.ts";
+import { availableWithin } from "../algo/host/plugins/liquidity-seeking.ts";
+import { openTargetFraction } from "../algo/host/plugins/open.ts";
 import { stopTriggered } from "../algo/host/plugins/stop.ts";
 import { trail } from "../algo/host/plugins/trailing-stop.ts";
+import { dueQty } from "../algo/host/schedule.ts";
 import { childLimit, type OrderRuntime, startRuntime, step } from "../algo/host/step.ts";
 import { StrategySchema } from "../schemas/primitives.ts";
 
@@ -186,6 +198,7 @@ test("PEG prices from the chosen reference, offset passively", () => {
       order: o,
       params: { pegType, offsetBps: 10, repriceSecs: 5 },
       quote,
+      market: EMPTY_MARKET,
       filledQty: 0,
       remaining: 100,
       now: 0,
@@ -207,6 +220,7 @@ test("STOP waits for the market to trade through the stop, then stays triggered"
   const input = {
     order: order({ strategy: "STOP" }),
     params,
+    market: EMPTY_MARKET,
     filledQty: 0,
     remaining: 500,
     now: 5,
@@ -257,6 +271,7 @@ test("ADAPTIVE starts passive and ends at the far side", () => {
       order: o,
       params: { urgency: 50, startOffsetBps: 10 },
       quote,
+      market: EMPTY_MARKET,
       filledQty: 0,
       remaining: 1_000,
       now,
@@ -270,4 +285,170 @@ test("ADAPTIVE starts passive and ends at the far side", () => {
     assertEquals(Number(early.limitPrice?.toFixed(2)), 99.9);
     assertEquals(Number(late.limitPrice?.toFixed(4)), quote.ask);
   }
+});
+
+// ── Second batch: CLOSE, OPEN, LIQUIDITY_SEEKING, LADDER ─────────────────────
+
+const market = (overrides: Partial<MarketContext> = {}): MarketContext => ({
+  ...EMPTY_MARKET,
+  phase: "CONTINUOUS",
+  ...overrides,
+});
+
+const decideWith = (
+  strategy: WorkingOrder["strategy"],
+  params: Record<string, number | string>,
+  overrides: { market?: MarketContext; filledQty?: number; quote?: Quote; state?: unknown } = {}
+) => {
+  const o = order({ strategy });
+  const plugin = PLUGINS[strategy];
+  const filledQty = overrides.filledQty ?? 0;
+  return plugin.decide({
+    order: o,
+    params,
+    quote: overrides.quote ?? quote,
+    market: overrides.market ?? market(),
+    filledQty,
+    remaining: o.quantity - filledQty,
+    now: 0,
+    state: overrides.state ?? plugin.initialState(o, params, quote, 0),
+  });
+};
+
+test("dueQty is what remains to reach the target fraction", () => {
+  assertEquals(dueQty(1_000, 0.25, 100), 150);
+  assertEquals(dueQty(1_000, 0.1, 300), 0);
+  assertEquals(dueQty(1_000, 2, 0), 1_000);
+});
+
+test("marketContextFor aggregates venue depth best first", () => {
+  const book = (bid: number, ask: number, size: number) => ({
+    bids: [{ price: bid, size }],
+    asks: [{ price: ask, size }],
+    mid: (bid + ask) / 2,
+    ts: 0,
+  });
+  const ctx = marketContextFor(
+    {
+      marketMinute: 42,
+      sessionPhase: "CONTINUOUS",
+      venueBooks: { A: { AAPL: book(99.8, 100.3, 10) }, B: { AAPL: book(99.9, 100.2, 20) } },
+    },
+    "AAPL"
+  );
+  assertEquals(ctx.minute, 42);
+  assertEquals(
+    ctx.asks.map((l) => l.price),
+    [100.2, 100.3]
+  );
+  assertEquals(
+    ctx.bids.map((l) => l.price),
+    [99.9, 99.8]
+  );
+});
+
+test("CLOSE waits until its window, ramps to the close and sends the rest in the auction", () => {
+  assertEquals(closeTargetFraction(300, 30), 0);
+  assertEquals(closeTargetFraction(365, 30), 0.5);
+  assertEquals(closeTargetFraction(380, 30), 1);
+  assertEquals(
+    decideWith("CLOSE", { windowMinutes: 30 }, { market: market({ minute: 300 }) }).action,
+    "wait"
+  );
+  const mid = decideWith(
+    "CLOSE",
+    { windowMinutes: 30 },
+    { market: market({ minute: 365 }), filledQty: 200 }
+  );
+  assert(mid.action === "send");
+  if (mid.action === "send") {
+    assertEquals(mid.quantity, 300);
+    assertEquals(mid.limitPrice, quote.ask);
+  }
+  const auction = decideWith(
+    "CLOSE",
+    { windowMinutes: 30 },
+    {
+      market: market({ phase: "CLOSING_AUCTION", minute: 382 }),
+      filledQty: 900,
+    }
+  );
+  assert(auction.action === "send" && auction.quantity === 100);
+  assertEquals(
+    decideWith("CLOSE", { windowMinutes: 30 }, { market: market({ phase: "CLOSED", minute: 386 }) })
+      .action,
+    "wait"
+  );
+});
+
+test("OPEN sends its opening share at once, then front-loads the remainder", () => {
+  assertEquals(openTargetFraction(0, 30, 30), 0.3);
+  assertEquals(Number(openTargetFraction(30, 30, 30).toFixed(6)), 1);
+  assert(openTargetFraction(10, 30, 30) > 0.3 + 0.7 / 3);
+  const first = decideWith(
+    "OPEN",
+    { openingPct: 30, completionMinutes: 30 },
+    { market: market({ minute: 12 }) }
+  );
+  assert(first.action === "send" && first.quantity === 300);
+  assertEquals((first.state as { startMinute: number }).startMinute, 12);
+  const waitingAuction = decideWith(
+    "OPEN",
+    { openingPct: 30, completionMinutes: 30 },
+    {
+      market: market({ phase: "OPENING_AUCTION", minute: 7 }),
+    }
+  );
+  assertEquals(waitingAuction.action, "wait");
+});
+
+test("LIQUIDITY_SEEKING takes a share of displayed size within tolerance, ignoring slivers", () => {
+  const depth = market({
+    asks: [
+      { price: 100.03, size: 400 },
+      { price: 100.2, size: 5_000 },
+    ],
+  });
+  assertEquals(availableWithin(depth, "BUY", 100.05), 400);
+  const take = decideWith(
+    "LIQUIDITY_SEEKING",
+    { maxTakePct: 50, minFillQty: 100, toleranceBps: 5 },
+    { market: depth }
+  );
+  assert(take.action === "send" && take.quantity === 200);
+  const sliver = decideWith(
+    "LIQUIDITY_SEEKING",
+    { maxTakePct: 50, minFillQty: 300, toleranceBps: 5 },
+    { market: depth }
+  );
+  assertEquals(sliver.action, "wait");
+});
+
+test("LADDER fills the first rung on arrival and deeper rungs as the market reaches them", () => {
+  const params = { levels: 4, spacingBps: 100 };
+  const first = decideWith("LADDER", params);
+  assert(first.action === "send" && first.quantity === 250);
+  if (first.action === "send") assertEquals(first.limitPrice, quote.ask);
+  const anchor = (first.state as { anchor: number }).anchor;
+  assertEquals(anchor, quote.ask);
+
+  // Market falls two rungs: rungs 2 and 3 are due once rung 1 is filled.
+  const lower = rungPrice(anchor, 2, 100, "BUY");
+  const dip = { bid: lower - 0.1, ask: lower, mid: lower - 0.05 };
+  assertEquals(rungsReached(dip.ask, anchor, 4, 100, "BUY"), 3);
+  const second = decideWith("LADDER", params, { quote: dip, filledQty: 250, state: first.state });
+  assert(second.action === "send" && second.quantity === 500);
+});
+
+test("LADDER moves when the market runs away from the next rung", () => {
+  const params = { levels: 4, spacingBps: 100 };
+  const up = { bid: 103.9, ask: 104.1, mid: 104 };
+  const moved = decideWith("LADDER", params, {
+    quote: up,
+    filledQty: 250,
+    state: { anchor: 100.1 },
+  });
+  const anchor = (moved.state as { anchor: number }).anchor;
+  assertEquals(Number(rungPrice(anchor, 1, 100, "BUY").toFixed(6)), up.ask);
+  assert(moved.action === "send" && moved.quantity === 250);
 });

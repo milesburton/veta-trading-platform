@@ -13,7 +13,16 @@ const CORE_STRATEGIES = [
 ] as const;
 
 // Strategies run as plugins inside the algo-host service (ADR 0019).
-export const PLUGIN_STRATEGIES = ["PEG", "STOP", "TRAILING_STOP", "ADAPTIVE"] as const;
+export const PLUGIN_STRATEGIES = [
+  "PEG",
+  "STOP",
+  "TRAILING_STOP",
+  "ADAPTIVE",
+  "CLOSE",
+  "OPEN",
+  "LIQUIDITY_SEEKING",
+  "LADDER",
+] as const;
 
 export const STRATEGIES = [...CORE_STRATEGIES, ...PLUGIN_STRATEGIES] as const;
 
