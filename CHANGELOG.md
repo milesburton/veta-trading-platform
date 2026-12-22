@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.139.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.138.0...veta-trading-platform-v1.139.0) (2026-12-22)
+
+
+### Features
+
+* **analytics:** rate options pricer (Black-76) on the FI Analysis workspace ([#1475](https://github.com/milesburton/veta-trading-platform/issues/1475)) ([ad9d6b8](https://github.com/milesburton/veta-trading-platform/commit/ad9d6b8334daf551158d6fb356fa10af9bad7ae4)), closes [#1474](https://github.com/milesburton/veta-trading-platform/issues/1474)
+
 ## [1.138.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.137.0...veta-trading-platform-v1.138.0) (2026-12-22)
 
 
