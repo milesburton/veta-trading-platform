@@ -864,6 +864,8 @@ services:
   sniper-algo:
     cgroup_parent: ${VETA_CGROUP_PARENT:-}
     <<: *node-service
+    # docs: /platform/market-simulator/
+    cpus: 1
     profiles: [trading, on-demand]
     command: [
       "node",
