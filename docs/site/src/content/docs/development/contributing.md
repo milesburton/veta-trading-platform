@@ -25,6 +25,13 @@ The project uses a **Dev Container**. Open the repository in VS Code or JetBrain
 
 ## Pre-commit hooks
 
+The hooks are plain shell scripts in `.husky/` (`pre-commit`, `commit-msg`). Git runs them because
+`core.hooksPath` is `.husky`, which the root `prepare` script sets on `npm install`. The folder is
+tracked, so every `git worktree` of the clone gets the hooks too. If you installed with
+`--ignore-scripts`, set it once per clone with `git config core.hooksPath .husky`. Check it with
+`git config core.hooksPath`. A value of `.husky/_` comes from husky, which the repo no longer uses;
+git then skips hooks in any worktree that lacks that generated folder, so reset it to `.husky`.
+
 The pre-commit hook (`.husky/pre-commit`) runs these checks in order:
 
 1. Verify clean working directory.

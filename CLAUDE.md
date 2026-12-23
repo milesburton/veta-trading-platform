@@ -73,6 +73,11 @@ always a stale component graph — re-run `generate` and push.
 
 ## Pre-commit hook (16 steps)
 
+Hooks live in the tracked `.husky/` folder and run because `core.hooksPath` is `.husky` (set by
+the root `prepare` script, or once by hand with `git config core.hooksPath .husky` after an
+`--ignore-scripts` install). That works in every `git worktree`. Husky is not used: a value of
+`.husky/_` is stale and makes worktrees skip the hooks silently.
+
 The `.husky/pre-commit` script runs these checks in order and blocks the commit
 on any failure:
 
