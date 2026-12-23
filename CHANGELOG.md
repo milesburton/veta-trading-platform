@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.2...veta-trading-platform-v1.141.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** patch semver and parse5 audit findings in the Electron toolchain ([#1505](https://github.com/milesburton/veta-trading-platform/issues/1505)) ([a051c6b](https://github.com/milesburton/veta-trading-platform/commit/a051c6b36aa76315773c0fa69dd37f639909929a)), closes [#1504](https://github.com/milesburton/veta-trading-platform/issues/1504)
+
 ## [1.141.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.1...veta-trading-platform-v1.141.2) (2026-12-23)
 
 
