@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.0...veta-trading-platform-v1.141.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **tooling:** run git hooks from the tracked .husky folder in every worktree ([#1497](https://github.com/milesburton/veta-trading-platform/issues/1497)) ([989ac60](https://github.com/milesburton/veta-trading-platform/commit/989ac608f2fc62d2a9e33273598fff2afdc8e5c5)), closes [#1496](https://github.com/milesburton/veta-trading-platform/issues/1496)
+
 ## [1.141.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.140.0...veta-trading-platform-v1.141.0) (2026-12-22)
 
 
