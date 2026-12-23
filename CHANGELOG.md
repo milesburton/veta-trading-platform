@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.1...veta-trading-platform-v1.141.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** drop legacy-peer-deps so npm installs peer dependencies ([#1502](https://github.com/milesburton/veta-trading-platform/issues/1502)) ([e1bc6db](https://github.com/milesburton/veta-trading-platform/commit/e1bc6db16ab93f1748f6a7e73d6573ac1732ac74)), closes [#1501](https://github.com/milesburton/veta-trading-platform/issues/1501)
+
 ## [1.141.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.0...veta-trading-platform-v1.141.1) (2026-12-23)
 
 
