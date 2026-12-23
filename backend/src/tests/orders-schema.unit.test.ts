@@ -1,5 +1,6 @@
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
+import { computeFees } from "../ems/fill-math.ts";
 import {
   FillEventSchema,
   OrderCancelledSchema,
@@ -235,6 +236,35 @@ test("[orders-schema] FillEventSchema rejects zero filledQty", () => {
     avgFillPrice: 192.0,
   });
   assert(!result.success);
+});
+
+const makerFill = (fees: Record<string, number>) => ({
+  childId: "c",
+  parentOrderId: "p",
+  algo: "SNIPER",
+  asset: "AAPL",
+  side: "BUY",
+  filledQty: 500,
+  avgFillPrice: 192.0,
+  liquidityFlag: "MAKER",
+  ...fees,
+});
+
+test("[orders-schema] FillEventSchema accepts the EMS maker rebate as a negative fee", () => {
+  const fees = computeFees(500, 192.0, "BUY", "MAKER");
+  assert(fees.commissionUSD < 0 && fees.totalFeeUSD < 0, JSON.stringify(fees));
+  const result = FillEventSchema.safeParse(makerFill(fees));
+  assert(result.success, JSON.stringify(result));
+});
+
+test("[orders-schema] FillEventSchema still rejects negative regulatory fees", () => {
+  assert(!FillEventSchema.safeParse(makerFill({ secFeeUSD: -0.01 })).success);
+  assert(!FillEventSchema.safeParse(makerFill({ finraTafUSD: -0.01 })).success);
+});
+
+test("[orders-schema] FillEventSchema rejects a non-finite fee", () => {
+  assert(!FillEventSchema.safeParse(makerFill({ commissionUSD: Number.NaN })).success);
+  assert(!FillEventSchema.safeParse(makerFill({ totalFeeUSD: Infinity })).success);
 });
 
 test("[orders-schema] OrderRejectedSchema requires reason + userId", () => {
