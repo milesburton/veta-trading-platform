@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.141.4](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.3...veta-trading-platform-v1.141.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **algo:** accept maker-rebate fills and give sniper-algo enough CPU ([#1508](https://github.com/milesburton/veta-trading-platform/issues/1508)) ([1b8d5d3](https://github.com/milesburton/veta-trading-platform/commit/1b8d5d32969330583ac957aac64ee47a7208bcbc)), closes [#1507](https://github.com/milesburton/veta-trading-platform/issues/1507)
+
 ## [1.141.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.2...veta-trading-platform-v1.141.3) (2026-12-23)
 
 
