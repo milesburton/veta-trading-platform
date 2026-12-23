@@ -60,7 +60,6 @@
     "electron-builder": "^26.15.3",
     "fallow": "^3.34.0",
     "jsdom": "^28.1.0",
-    "lint-staged": "^15.2.10",
     "playwright": "^1.58.2",
     "pngjs": "^7.0.0",
     "postcss": "^8.5.23",
@@ -85,13 +84,6 @@
     "tar": "^8.0.4",
     "@electron/asar": "^4.3.4",
     "ws": "^8.23.2"
-  },
-  "lint-staged": {
-    "src/**/*.{ts,tsx}": [
-      "vp lint -c .oxlintrc.json --fix",
-      "vp fmt -c .oxfmtrc.json",
-      "bash -c './node_modules/.bin/tsc --noEmit --project tsconfig.json'"
-    ]
   },
   "build": {
     "appId": "com.veta.trading-platform",
