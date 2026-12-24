@@ -59,13 +59,13 @@ const productNotional = (p: RatesProduct): number =>
     ? p.swap.notional
     : Number((p.type === "option" ? p.option : p.strategy).notional ?? DEFAULT_NOTIONAL);
 
-/** Which bases each product can be quoted on. */
+/** Which bases each product can be quoted on; normal vol needs a single option (a swaption). */
 function basesFor(p: RatesProduct): QuoteBasis[] {
   if (p.type === "irs") return ["rate"];
   if (p.type === "strategy") return ["premium"];
-  return p.option.instrument === "bond-option"
-    ? ["premium", "black-vol"]
-    : ["premium", "black-vol", "normal-vol"];
+  return p.option.instrument === "swaption"
+    ? ["premium", "black-vol", "normal-vol"]
+    : ["premium", "black-vol"];
 }
 
 const VOL_TYPES: Partial<Record<QuoteBasis, "normal" | "lognormal">> = {
@@ -73,11 +73,30 @@ const VOL_TYPES: Partial<Record<QuoteBasis, "normal" | "lognormal">> = {
   "normal-vol": "normal",
 };
 
-/** For a vol basis the product's vol is read as that model's vol. */
-function withBasisVol(p: RatesProduct, basis: QuoteBasis): RatesProduct {
+/** The option's vol in `volType`, converted at the same price when it was given in the other. */
+async function volIn(
+  pricer: Pricer,
+  option: OptionTerms,
+  volType: "normal" | "lognormal"
+): Promise<number> {
+  if ((option.volType ?? "lognormal") === volType) return option.vol;
+  const { equivalentVol } = await pricer.option(option);
+  if (equivalentVol === undefined) {
+    throw new PricingError("no equivalent vol for this option; quote it on premium", 400);
+  }
+  return equivalentVol;
+}
+
+/** For a vol basis the option is held in that basis's convention, so quotes are its vols. */
+async function withBasisVol(
+  pricer: Pricer,
+  p: RatesProduct,
+  basis: QuoteBasis
+): Promise<RatesProduct> {
   const volType = VOL_TYPES[basis];
   if (p.type !== "option" || !volType) return p;
-  return { ...p, option: { ...p.option, volType } };
+  const vol = await volIn(pricer, p.option, volType);
+  return { ...p, option: { ...p.option, volType, vol } };
 }
 
 interface Reference {
@@ -313,7 +332,7 @@ export function createRfqDesk(ctx: RatesRfqContext): RfqDesk {
   /** A checked request body as a new RFQ, priced off the reference. */
   async function newRfqFrom(b: Body): Promise<NewRfq> {
     const basis = b.basis as QuoteBasis;
-    const product = withBasisVol(b.product as RatesProduct, basis);
+    const product = await withBasisVol(ctx.pricer, b.product as RatesProduct, basis);
     const ref = await referenceFor(ctx.pricer, product, basis);
     const side = b.side as TradeSide | undefined;
     return {

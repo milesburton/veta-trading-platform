@@ -274,3 +274,44 @@ test("a failed booking is recorded on the RFQ", async () => {
   assertEquals(done.body.state, "EXECUTED");
   assertEquals(done.body.events.at(-1).detail, "booking failed: db down");
 });
+
+test("a normal-vol RFQ converts the Black vol at the same price and deals in bp vol", async () => {
+  const { ctx, advance, call } = harness();
+  const sent = await call("POST", "/rates/rfq", {
+    product: PAYER,
+    basis: "normal-vol",
+    panel: ["NBM"],
+    ...ALICE,
+  });
+  assertEquals(
+    [sent.status, sent.body.unit, sent.body.product.option.volType],
+    [201, "bp vol", "normal"]
+  );
+  assert(sent.body.mid > 60 && sent.body.mid < 120, `normal vol ${sent.body.mid}bp`);
+  await advance(6_000);
+  const done = await call("POST", "/rates/rfq/RR1/execute", {
+    dealerId: "NBM",
+    side: "buy",
+    ...ALICE,
+  });
+  const trade = await ctx.trades.get("RT1");
+  const option = trade?.product.type === "option" ? trade.product.option : undefined;
+  assertEquals(option?.vol, done.body.fill.level / 10_000);
+  assert(Number(trade?.bookedPv) > 0);
+});
+
+test("caps quote on premium or Black vol, not normal vol", async () => {
+  const { call } = harness();
+  const cap: RatesProduct = {
+    type: "option",
+    index: "SOFR",
+    option: { instrument: "cap", tenorYears: 5, strike: 0.045, vol: 0.25, notional: 100_000_000 },
+  };
+  const res = await call("POST", "/rates/rfq", {
+    product: cap,
+    basis: "normal-vol",
+    panel: ["NBM"],
+    ...ALICE,
+  });
+  assertEquals([res.status, res.body.error], [400, "basis must be one of premium, black-vol"]);
+});

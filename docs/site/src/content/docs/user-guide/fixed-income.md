@@ -145,7 +145,7 @@ The rates defaults are typical shapes, not market data. Set ρ and ν to match t
 
 ## Rates Book
 
-The **Rates Book** panel (a tab beside Rate Options in FI Analysis) is where rates trades are priced, booked and risk-managed. It has three views.
+The **Rates Book** panel (the last tab in the Rate Options group in FI Analysis) is where rates trades are priced, booked and risk-managed. It has three views.
 
 ### Ticket
 
@@ -186,6 +186,50 @@ Live trades re-marked on today's curve for the time since booking, with PV, P&L 
 ![Rates Book positions by book](/veta-trading-platform/screenshots/05g-rates-book-positions.png)
 
 Who can use it: desk roles can see the book; traders, sales and admins can book and cancel. External clients cannot see it. See [Rates book](/veta-trading-platform/platform/rates-book/) for how it works and its limits.
+
+## Rates RFQ
+
+The **Rates RFQ** panel (the last tab in the Orders group in FI Trading, or **Add Panel**) asks several dealers for a price at once, the way a rates desk works an order with the street. It has three views.
+
+### Request
+
+Pick the product and terms as on the Rates Book ticket, then:
+
+- **Side**: Two-way keeps your direction to yourself, so dealers quote a fair two-way price. Buy or Sell shows it, and dealers shade their quotes against you.
+- **Quote in**: how dealers quote. Premium is bp of notional (per 100 for bond options); Black vol and Normal vol are vols, normal vol in bp; swaps are quoted as the fixed rate. Normal vol is offered for swaptions only.
+- **Dealer panel**: one to five dealers. Each has its own width, speed, hit rate and last look (see below).
+- **Quote for**: how long the RFQ stays open, 15 to 120 seconds.
+- **Book the delta hedge on a fill**: books the hedge swap with the trade, as on the ticket.
+
+![Rates RFQ request to five dealers](/veta-trading-platform/screenshots/05h-rates-rfq-request.png)
+
+### My RFQs
+
+Quotes arrive over a few seconds and refresh while the RFQ is open; the best bid and offer are in bold.
+
+- **Lift** buys at a dealer's offer, **Hit** sells at its bid. A one-sided RFQ shows only its side.
+- **Counter** names your level to one dealer. A dealer meets a counter within about 30% of its spread and turns down anything further; the desk answers by hand.
+- **Pass** closes the RFQ with nothing done. An RFQ left alone expires.
+
+Dealers have a last look: a dealer may turn down a hit or lift, and always does if its quote is more than six seconds old. It then re-quotes and you can try again. On a fill the other dealers are told they were done away, and the panel shows the cover (the next-best level on your side) and the trade ids booked into the Rates Book, against the dealer as counterparty.
+
+![Live quotes from five dealers](/veta-trading-platform/screenshots/05i-rates-rfq-quotes.png)
+
+### Desk
+
+Traders, sales and admins see client RFQs that include the VETA desk. The desk sees only its own quote; it is told the outcome but not who won or at what, unless it won. Enter a bid and offer (seeded around the reference mid) and **Quote**, or **Decline**; re-quoting replaces the quote. If the client counters, **Accept** or **Reject** it. When the desk wins, the trade books the other side of the client's, with the client as counterparty and the hedge if **Hedge** was ticked.
+
+![The desk quoting a client RFQ](/veta-trading-platform/screenshots/05j-rates-rfq-desk.png)
+
+| Dealer | Width | Quotes | Last look |
+|---|---|---|---|
+| Northbridge Markets | tightest | 97% | 2% |
+| Calder & Wynn | standard | 95% | 3% |
+| Meridian Rates | tight | 92% | 4% |
+| Harbour Point Securities | wide | 90% | 5% |
+| Fenwick Capital | widest | 85% | 8% |
+
+The dealers are simulated, and fictional. Who can use it: every desk role can see its own RFQs; traders, sales, admins and external clients can send them; external clients see only their own and can include the VETA desk on their panel. See [Rates RFQ](/veta-trading-platform/platform/rates-rfq/) for how it works.
 
 ## Vol Surface
 

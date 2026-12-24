@@ -685,6 +685,45 @@ test("screenshot: rates book", async ({ page }) => {
   });
 });
 
+test("screenshot: rates RFQ", async ({ page }) => {
+  const app = new AppPage(page);
+  await app.gotoAsFiTrader(MARKET_ASSETS, "ws-fi-trading");
+  await app.waitForOverlayGone();
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  // Rates RFQ is the last tab of the order blotter tabset, behind its overflow menu.
+  const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Orders (active" });
+  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.locator(".flexlayout__tab_button_overflow").click();
+  await page.locator(".flexlayout__popup_menu_item", { hasText: "Rates RFQ" }).click();
+  const panel = page.getByTestId("rates-rfq-panel");
+  await panel.getByTestId("rfq-dealer-HPS").click();
+  await panel.getByTestId("rfq-dealer-FNW").click();
+  await panel.getByTestId("rfq-hedge").check();
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05h-rates-rfq-request.png"),
+  });
+
+  await panel.getByTestId("rfq-send-btn").click();
+  await panel.getByTestId("rfq-detail").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05i-rates-rfq-quotes.png"),
+  });
+
+  await panel.getByTestId("rfq-view-desk").click();
+  await panel.getByTestId("rfq-desk").waitFor({ timeout: 5_000 });
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05j-rates-rfq-desk.png"),
+  });
+});
+
 test("screenshot: option pricing (Black-Scholes)", async ({ page }) => {
   const app = new AppPage(page);
   await app.goto({ assets: MARKET_ASSETS, url: "/?ws=ws-options" });

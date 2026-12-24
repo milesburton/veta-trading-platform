@@ -1,9 +1,15 @@
 import { type Signal, useSignal } from "@preact/signals-react";
 import {
+  buildProduct,
+  Choice,
+  type ProductForm,
+  ProductTerms,
+  useProductForm,
+} from "@veta/frontend/components/rates-book/ProductTerms.tsx";
+import {
   errorText,
   INPUT,
   money,
-  OFF_BUTTON,
   premium,
   signClass,
 } from "@veta/frontend/components/rates-book/ratesFormat.ts";
@@ -12,309 +18,34 @@ import {
   useGetRatesCatalogueQuery,
   usePriceRatesProductMutation,
 } from "@veta/frontend/store/ratesBookApi.ts";
-import type {
-  BookTradeRequest,
-  RateIndex,
-  RatesProduct,
-  RatesQuote,
-  TradeSide,
-} from "@veta/frontend/types/ratesBook.ts";
+import type { BookTradeRequest, RatesQuote, TradeSide } from "@veta/frontend/types/ratesBook.ts";
 
-type Kind = "irs" | "swaption" | "cap" | "floor" | "bond-option" | "strategy";
-type FieldId = "start" | "expiry" | "tenor" | "rate" | "vol" | "coupon" | "notional";
-
-interface Form {
-  kind: Signal<Kind>;
-  index: Signal<RateIndex>;
-  flavour: Signal<string>;
+interface Form extends ProductForm {
   side: Signal<TradeSide>;
-  strategy: Signal<string>;
-  fields: Record<FieldId, Signal<string>>;
   counterparty: Signal<string>;
   book: Signal<string>;
   hedge: Signal<boolean>;
 }
 
-const n = (s: Signal<string>): number => Number(s.value);
-const pct = (s: Signal<string>): number => Number(s.value) / 100;
-const notional = (f: Form): number => n(f.fields.notional) * 1_000_000;
-
-interface KindView {
-  label: string;
-  flavours: { id: string; label: string }[];
-  fields: FieldId[];
-  rateLabel: string;
-  volLabel: string;
-  defaults: Partial<Record<FieldId, string>>;
-  build: (f: Form) => RatesProduct;
-}
-
-const optionTerms = (f: Form) => ({
-  expiryYears: n(f.fields.expiry),
-  tenorYears: n(f.fields.tenor),
-  strike: pct(f.fields.rate),
-  vol: pct(f.fields.vol),
-  notional: notional(f),
-});
-
-const VIEWS: Record<Kind, KindView> = {
-  irs: {
-    label: "Swap",
-    flavours: [
-      { id: "pay-fixed", label: "Pay fixed" },
-      { id: "receive-fixed", label: "Receive fixed" },
-    ],
-    fields: ["start", "tenor", "rate", "notional"],
-    rateLabel: "Fixed %",
-    volLabel: "",
-    defaults: { start: "0", tenor: "5", rate: "4.00" },
-    build: (f) => ({
-      type: "irs",
-      index: f.index.value,
-      swap: {
-        startYears: n(f.fields.start),
-        tenorYears: n(f.fields.tenor),
-        fixedRate: pct(f.fields.rate),
-        direction: f.flavour.value === "receive-fixed" ? "receive-fixed" : "pay-fixed",
-        notional: notional(f),
-      },
-    }),
-  },
-  swaption: {
-    label: "Swaption",
-    flavours: [
-      { id: "payer", label: "Payer" },
-      { id: "receiver", label: "Receiver" },
-    ],
-    fields: ["expiry", "tenor", "rate", "vol", "notional"],
-    rateLabel: "Strike %",
-    volLabel: "Black vol %",
-    defaults: { expiry: "1", tenor: "5", rate: "4.00", vol: "20" },
-    build: (f) => ({
-      type: "option",
-      index: f.index.value,
-      settlement: "physical",
-      option: {
-        instrument: "swaption",
-        side: f.flavour.value === "receiver" ? "receiver" : "payer",
-        ...optionTerms(f),
-      },
-    }),
-  },
-  cap: {
-    label: "Cap",
-    flavours: [],
-    fields: ["tenor", "rate", "vol", "notional"],
-    rateLabel: "Strike %",
-    volLabel: "Black vol %",
-    defaults: { tenor: "5", rate: "4.50", vol: "25" },
-    build: (f) => ({
-      type: "option",
-      index: f.index.value,
-      option: { instrument: "cap", ...optionTerms(f), expiryYears: undefined },
-    }),
-  },
-  floor: {
-    label: "Floor",
-    flavours: [],
-    fields: ["tenor", "rate", "vol", "notional"],
-    rateLabel: "Strike %",
-    volLabel: "Black vol %",
-    defaults: { tenor: "5", rate: "3.50", vol: "25" },
-    build: (f) => ({
-      type: "option",
-      index: f.index.value,
-      option: { instrument: "floor", ...optionTerms(f), expiryYears: undefined },
-    }),
-  },
-  "bond-option": {
-    label: "Bond option",
-    flavours: [
-      { id: "call", label: "Call" },
-      { id: "put", label: "Put" },
-    ],
-    fields: ["expiry", "tenor", "rate", "vol", "coupon", "notional"],
-    rateLabel: "Strike (price)",
-    volLabel: "Price vol %",
-    defaults: { expiry: "1", tenor: "9", rate: "99", vol: "6", coupon: "4.50" },
-    build: (f) => ({
-      type: "option",
-      index: f.index.value,
-      option: {
-        instrument: "bond-option",
-        side: f.flavour.value === "put" ? "put" : "call",
-        ...optionTerms(f),
-        strike: n(f.fields.rate),
-        couponRate: pct(f.fields.coupon),
-      },
-    }),
-  },
-  strategy: {
-    label: "Strategy",
-    flavours: [
-      { id: "swaption", label: "On swaptions" },
-      { id: "capfloor", label: "On caps/floors" },
-    ],
-    fields: ["expiry", "tenor", "rate", "vol", "notional"],
-    rateLabel: "Centre strike %",
-    volLabel: "Black vol %",
-    defaults: { expiry: "1", tenor: "5", rate: "4.00", vol: "20" },
-    build: (f) => ({
-      type: "strategy",
-      index: f.index.value,
-      strategy: {
-        family: f.flavour.value === "capfloor" ? "capfloor" : "swaption",
-        strategy: f.strategy.value,
-        ...optionTerms(f),
-      },
-    }),
-  },
-};
-
-const KINDS = Object.keys(VIEWS) as Kind[];
-const STRATEGIES = [
-  "straddle",
-  "strangle",
-  "bull-spread",
-  "bear-spread",
-  "risk-reversal",
-  "collar",
-  "butterfly",
-  "condor",
-];
-const FALLBACK_INDICES: { index: RateIndex; label: string }[] = [
-  { index: "SOFR", label: "USD SOFR" },
-  { index: "SONIA", label: "GBP SONIA" },
-  { index: "ESTR", label: "EUR €STR" },
-];
 const FALLBACK_BOOKS = ["RATES-SWAPS", "RATES-VOL", "RATES-HEDGE"];
-
-const FIELD_LABELS: Record<FieldId, (v: KindView) => string> = {
-  start: () => "Start (yrs fwd)",
-  expiry: () => "Expiry (yrs)",
-  tenor: () => "Tenor (yrs)",
-  rate: (v) => v.rateLabel,
-  vol: (v) => v.volLabel,
-  coupon: () => "Coupon %",
-  notional: () => "Notional (m)",
-};
 
 function useForm(): Form {
   return {
-    kind: useSignal<Kind>("swaption"),
-    index: useSignal<RateIndex>("SOFR"),
-    flavour: useSignal("payer"),
+    ...useProductForm(),
     side: useSignal<TradeSide>("buy"),
-    strategy: useSignal("straddle"),
-    fields: {
-      start: useSignal("0"),
-      expiry: useSignal("1"),
-      tenor: useSignal("5"),
-      rate: useSignal("4.00"),
-      vol: useSignal("20"),
-      coupon: useSignal("4.50"),
-      notional: useSignal("100"),
-    },
     counterparty: useSignal(""),
     book: useSignal(""),
     hedge: useSignal(false),
   };
 }
 
-function pickKind(f: Form, kind: Kind) {
-  const view = VIEWS[kind];
-  f.kind.value = kind;
-  f.flavour.value = view.flavours[0]?.id ?? "";
-  for (const [id, value] of Object.entries(view.defaults)) f.fields[id as FieldId].value = value;
-}
-
 const request = (f: Form): BookTradeRequest => ({
-  product: VIEWS[f.kind.value].build(f),
+  product: buildProduct(f),
   side: f.side.value,
   ...(f.counterparty.value.trim() ? { counterparty: f.counterparty.value.trim() } : {}),
   ...(f.book.value ? { book: f.book.value } : {}),
   deltaHedge: f.hedge.value,
 });
-
-function Choice<T extends string>({
-  options,
-  value,
-  label,
-  testId,
-}: {
-  options: { id: T; label: string }[];
-  value: Signal<T>;
-  label: string;
-  testId: string;
-}) {
-  if (options.length < 2) return null;
-  return (
-    <div className="flex gap-1" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          data-testid={`${testId}-${o.id}`}
-          aria-pressed={value.value === o.id}
-          onClick={() => {
-            value.value = o.id;
-          }}
-          className={`flex-1 rounded py-1 text-[11px] font-semibold transition-colors ${
-            value.value === o.id ? "bg-blue-700 text-white" : OFF_BUTTON
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function KindPicker({ f, onPick }: { f: Form; onPick: () => void }) {
-  return (
-    <div className="grid grid-cols-3 gap-1" role="group" aria-label="Product">
-      {KINDS.map((k) => (
-        <button
-          key={k}
-          type="button"
-          data-testid={`rates-kind-${k}`}
-          aria-pressed={f.kind.value === k}
-          onClick={() => {
-            pickKind(f, k);
-            onPick();
-          }}
-          className={`rounded py-1 text-[11px] font-semibold transition-colors ${
-            f.kind.value === k ? "bg-blue-900 text-blue-100" : OFF_BUTTON
-          }`}
-        >
-          {VIEWS[k].label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Fields({ f }: { f: Form }) {
-  const view = VIEWS[f.kind.value];
-  return (
-    <div className="grid grid-cols-3 gap-2">
-      {view.fields.map((id) => (
-        <label key={id} className="flex flex-col gap-1">
-          <span className="text-label">{FIELD_LABELS[id](view)}</span>
-          <input
-            type="number"
-            className={INPUT}
-            value={f.fields[id].value}
-            data-testid={`rates-${id}`}
-            onChange={(e) => {
-              f.fields[id].value = e.target.value;
-            }}
-          />
-        </label>
-      ))}
-    </div>
-  );
-}
 
 function Booking({ f, books }: { f: Form; books: string[] }) {
   return (
@@ -433,38 +164,13 @@ const SIDES: { id: TradeSide; label: string }[] = [
 
 function Terms({ f, onChange }: { f: Form; onChange: () => void }) {
   const { data } = useGetRatesCatalogueQuery();
-  const indices = data
-    ? data.indices.map((i) => ({ index: i.index, label: `${i.currency} ${i.label}` }))
-    : FALLBACK_INDICES;
-  const view = VIEWS[f.kind.value];
   return (
     <>
-      <KindPicker f={f} onPick={onChange} />
-      <Choice
-        options={indices.map((i) => ({ id: i.index, label: i.label }))}
-        value={f.index}
-        label="Index"
-        testId="rates-index"
-      />
-      <Choice options={view.flavours} value={f.flavour} label="Type" testId="rates-flavour" />
-      {f.kind.value !== "irs" && (
-        <Choice options={SIDES} value={f.side} label="Side" testId="rates-side" />
-      )}
-      {f.kind.value === "strategy" && (
-        <select
-          className={INPUT}
-          value={f.strategy.value}
-          data-testid="rates-strategy"
-          onChange={(e) => {
-            f.strategy.value = e.target.value;
-          }}
-        >
-          {STRATEGIES.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      )}
-      <Fields f={f} />
+      <ProductTerms f={f} onChange={onChange}>
+        {f.kind.value !== "irs" && (
+          <Choice options={SIDES} value={f.side} label="Side" testId="rates-side" />
+        )}
+      </ProductTerms>
       <Booking f={f} books={data?.books ?? FALLBACK_BOOKS} />
     </>
   );

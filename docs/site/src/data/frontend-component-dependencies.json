@@ -1,6 +1,6 @@
 {
-  "totalComponents": 249,
-  "totalEdges": 233,
+  "totalComponents": 257,
+  "totalEdges": 234,
   "nodes": [
     {
       "name": "App",
@@ -513,6 +513,12 @@
       "importedByCount": 0
     },
     {
+      "name": "RatesRfqPanel",
+      "path": "components/RatesRfqPanel.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "RegulatoryReportsPanel",
       "path": "components/RegulatoryReportsPanel.tsx",
       "importCount": 0,
@@ -801,6 +807,12 @@
       "importedByCount": 1
     },
     {
+      "name": "ProductTerms",
+      "path": "components/rates-book/ProductTerms.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "RatesBlotter",
       "path": "components/rates-book/RatesBlotter.tsx",
       "importCount": 0,
@@ -821,6 +833,30 @@
     {
       "name": "ratesFormat",
       "path": "components/rates-book/ratesFormat.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RfqDesk",
+      "path": "components/rates-rfq/RfqDesk.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RfqMonitor",
+      "path": "components/rates-rfq/RfqMonitor.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RfqRequest",
+      "path": "components/rates-rfq/RfqRequest.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "rfqFormat",
+      "path": "components/rates-rfq/rfqFormat.ts",
       "importCount": 0,
       "importedByCount": 0
     },
@@ -1211,7 +1247,7 @@
     {
       "name": "index",
       "path": "store/index.ts",
-      "importCount": 39,
+      "importCount": 40,
       "importedByCount": 8
     },
     {
@@ -1313,6 +1349,12 @@
     {
       "name": "ratesBookApi",
       "path": "store/ratesBookApi.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
+      "name": "ratesRfqApi",
+      "path": "store/ratesRfqApi.ts",
       "importCount": 0,
       "importedByCount": 1
     },
@@ -1427,6 +1469,12 @@
     {
       "name": "ratesBook",
       "path": "types/ratesBook.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ratesRfq",
+      "path": "types/ratesRfq.ts",
       "importCount": 0,
       "importedByCount": 0
     },

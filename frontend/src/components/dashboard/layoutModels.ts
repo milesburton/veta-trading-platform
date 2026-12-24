@@ -2082,6 +2082,15 @@ export function makeFiTradingModel(): IJsonModel {
                     incoming: 1,
                   } satisfies TabChannelConfig,
                 },
+                {
+                  type: "tab",
+                  id: "rates-rfq",
+                  name: PANEL_TITLES["rates-rfq"],
+                  component: "rates-rfq",
+                  config: {
+                    panelType: "rates-rfq",
+                  } satisfies TabChannelConfig,
+                },
               ],
             },
           ],
