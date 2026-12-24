@@ -33,7 +33,16 @@ export interface RatesTrade {
   premium: number; // as quoted at booking
   premiumUnit: ProductMark["premiumUnit"];
   hedgeFor?: string;
+  rfqId?: string; // set when the trade came from a rates RFQ
+  tradedLevel?: string; // e.g. "247.5 bp", as dealt
   ts: number;
+}
+
+/** A dealt price: `upfront` is what the buyer pays in currency for the product as specified. */
+export interface Execution {
+  upfront: number;
+  level: string;
+  rfqId: string;
 }
 
 export interface BookTradeRequest {
@@ -126,11 +135,25 @@ const ownership = (req: BookTradeRequest) => ({
   book: req.book ?? DEFAULT_BOOK[req.product.type],
 });
 
-function tradeFrom(req: BookTradeRequest, q: RatesQuote, tradeId: string, now: number): RatesTrade {
+/** At a dealt price the cost is what was paid, so the difference to the mark is day-one P&L. */
+const dealt = (q: RatesQuote, e: Execution) => ({
+  bookedPv: (q.side === "sell" ? -1 : 1) * e.upfront,
+  rfqId: e.rfqId,
+  tradedLevel: e.level,
+});
+
+function tradeFrom(
+  req: BookTradeRequest,
+  q: RatesQuote,
+  tradeId: string,
+  now: number,
+  execution?: Execution
+): RatesTrade {
   return {
     tradeId,
     state: "LIVE",
     ...booked(req.product, q),
+    ...(execution ? dealt(q, execution) : {}),
     ...ownership(req),
     traderId: String(req.traderId ?? "unknown"),
     bookedAt: now,
@@ -151,6 +174,7 @@ async function hedgeTrade(
     counterparty: "Street",
     book: "RATES-HEDGE",
     hedgeFor: trade.tradeId,
+    tradedLevel: undefined,
   };
 }
 
@@ -159,10 +183,11 @@ export async function buildTrades(
   pricer: Pricer,
   req: BookTradeRequest,
   nextId: () => string,
-  now: number
+  now: number,
+  execution?: Execution
 ): Promise<RatesTrade[]> {
   const q = await quoteProduct(pricer, req.product, req.side);
-  const trade = tradeFrom(req, q, nextId(), now);
+  const trade = tradeFrom(req, q, nextId(), now, execution);
   const hedge = req.deltaHedge ? q.hedge : null;
   return hedge ? [trade, await hedgeTrade(pricer, trade, hedge.product, nextId())] : [trade];
 }

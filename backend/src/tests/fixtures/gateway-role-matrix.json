@@ -116,6 +116,9 @@
       "trader",
       "viewer"
     ],
+    "GET /rates/rfq": "all",
+    "GET /rates/rfq/dealers": "all",
+    "GET /rates/rfq/x": "all",
     "GET /rates/trades": [
       "admin",
       "compliance",
@@ -227,6 +230,45 @@
       "sales",
       "trader",
       "viewer"
+    ],
+    "POST /rates/rfq": [
+      "admin",
+      "external-client",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/counter": [
+      "admin",
+      "external-client",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/desk-counter": [
+      "admin",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/desk-decline": [
+      "admin",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/desk-quote": [
+      "admin",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/execute": [
+      "admin",
+      "external-client",
+      "sales",
+      "trader"
+    ],
+    "POST /rates/rfq/x/pass": [
+      "admin",
+      "external-client",
+      "sales",
+      "trader"
     ],
     "POST /rates/trades": [
       "admin",

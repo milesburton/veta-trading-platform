@@ -11,6 +11,8 @@ import { createConsumer, createProducer } from "#veta/messaging";
 import { settlementDate } from "#veta/settlement";
 import type { RatesTrade } from "./rates-book.ts";
 import { createAnalyticsPricer } from "./rates-pricer.ts";
+import { createRfqDesk, withRatesRfqRoutes } from "./rates-rfq-desk.ts";
+import type { RatesRfq } from "./rates-rfq.ts";
 import { withRatesRoutes } from "./rates-routes.ts";
 import {
   computeDealerYieldAndPrice,
@@ -217,6 +219,10 @@ const sellSideRfqStore: RfqStoreOps<SellSideRfq> = usePg
 const ratesTradeStore: RfqStoreOps<RatesTrade> = usePg
   ? createPgRfqStore<RatesTrade>(rfqPool, "rfq.rates_trades", "trade_id")
   : createInMemoryRfqStore<RatesTrade>();
+
+const ratesRfqStore: RfqStoreOps<RatesRfq> = usePg
+  ? createPgRfqStore<RatesRfq>(rfqPool, "rfq.rates_rfqs")
+  : createInMemoryRfqStore<RatesRfq>();
 
 let ratesSeq = 1;
 /** RT + booking time in base 36 + a sequence, so ids stay unique across restarts. */
@@ -548,7 +554,28 @@ async function publishSsRfqUpdate(rfq: SellSideRfq): Promise<void> {
   await producer?.send("rfq.sellside.update", { ...rfq, ts: Date.now() }).catch(() => {});
 }
 
-/** serveFetch with the rates book (/rates/*) answered before the RFQ routes. */
+let ratesRfqSeq = 1;
+/** RR + creation time in base 36 + a sequence. */
+function nextRatesRfqId(): string {
+  return `RR${Date.now().toString(36).toUpperCase()}${String(ratesRfqSeq++).padStart(3, "0")}`;
+}
+
+const ratesPricer = createAnalyticsPricer(ANALYTICS_URL);
+const rfqDesk = createRfqDesk({
+  store: ratesRfqStore,
+  trades: ratesTradeStore,
+  pricer: ratesPricer,
+  nextRfqId: nextRatesRfqId,
+  nextTradeId: nextRatesTradeId,
+  now: Date.now,
+  rng: Math.random,
+});
+rfqDesk.load().catch((err) => logger.warn("rates RFQ load failed", { err }));
+setInterval(() => {
+  rfqDesk.tick().catch((err) => logger.warn("rates RFQ tick failed", { err }));
+}, 1_000);
+
+/** serveFetch with the rates book (/rates/*) and rates RFQs answered before the bond RFQ routes. */
 function serveWithRates(
   options: { port: number },
   handler: (req: Request) => Promise<Response>
@@ -558,14 +585,14 @@ function serveWithRates(
     withRatesRoutes(
       {
         store: ratesTradeStore,
-        pricer: createAnalyticsPricer(ANALYTICS_URL),
+        pricer: ratesPricer,
         nextId: nextRatesTradeId,
         now: Date.now,
         onBooked: async (trades) => {
           logger.info(`Booked ${trades.map((t) => `${t.tradeId} ${t.description}`).join("; ")}`);
         },
       },
-      handler
+      withRatesRfqRoutes(rfqDesk, handler)
     )
   );
 }
