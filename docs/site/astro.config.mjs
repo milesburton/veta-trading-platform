@@ -94,6 +94,7 @@ export default defineConfig({
             { label: "RFQ", slug: "platform/post-trade-rfq" },
             { label: "Rates book", slug: "platform/rates-book" },
             { label: "Rates RFQ", slug: "platform/rates-rfq" },
+            { label: "Desk chat", slug: "platform/desk-chat" },
             { label: "Central Counterparty (CCP)", slug: "platform/post-trade-ccp" },
             { label: "Risk controls", slug: "platform/risk" },
             { label: "Risk architecture", slug: "platform/risk-architecture" },

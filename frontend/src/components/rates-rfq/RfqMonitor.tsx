@@ -8,6 +8,7 @@ import {
   STATUS_CLASS,
   STATUS_LABELS,
 } from "@veta/frontend/components/rates-rfq/rfqFormat.ts";
+import { RfqThread } from "@veta/frontend/components/rates-rfq/RfqThread.tsx";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import {
   useActOnRatesRfqMutation,
@@ -18,6 +19,9 @@ import type { DealerQuote, RatesRfq, RfqActionRequest } from "@veta/frontend/typ
 
 type Act = (req: Omit<RfqActionRequest, "rfqId">) => void;
 
+/** Client RFQs that name the VETA desk carry a chat with the desk. */
+const hasDeskThread = (rfq: RatesRfq): boolean =>
+  rfq.requesterRole === "external-client" && rfq.quotes.some((q) => q.dealerId === "VETA");
 const isLive = (rfq: RatesRfq): boolean => rfq.state === "QUOTING";
 const canTrade = (rfq: RatesRfq, side: TradeSide): boolean => !rfq.side || rfq.side === side;
 const quoted = (q: DealerQuote): boolean => q.status === "QUOTED";
@@ -270,6 +274,7 @@ function RfqDetail({ rfq }: { rfq: RatesRfq }) {
       )}
       <FillSummary rfq={rfq} />
       <EventLog rfq={rfq} />
+      {hasDeskThread(rfq) && <RfqThread rfqId={rfq.rfqId} />}
     </div>
   );
 }

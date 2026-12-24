@@ -1,6 +1,6 @@
 {
-  "totalComponents": 257,
-  "totalEdges": 234,
+  "totalComponents": 269,
+  "totalEdges": 235,
   "nodes": [
     {
       "name": "App",
@@ -151,6 +151,12 @@
       "path": "components/DemoPersonas.tsx",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "DeskChatPanel",
+      "path": "components/DeskChatPanel.tsx",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "DevToolsPanel",
@@ -735,6 +741,48 @@
       "importedByCount": 12
     },
     {
+      "name": "AxeForm",
+      "path": "components/desk-chat/AxeForm.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ChatCompliance",
+      "path": "components/desk-chat/ChatCompliance.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ChatMessages",
+      "path": "components/desk-chat/ChatMessages.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ChatThread",
+      "path": "components/desk-chat/ChatThread.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ConversationList",
+      "path": "components/desk-chat/ConversationList.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "NewChat",
+      "path": "components/desk-chat/NewChat.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "chatFormat",
+      "path": "components/desk-chat/chatFormat.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "DataDepthDrawer",
       "path": "components/drawers/DataDepthDrawer.tsx",
       "importCount": 2,
@@ -831,6 +879,12 @@
       "importedByCount": 0
     },
     {
+      "name": "ViewTabs",
+      "path": "components/rates-book/ViewTabs.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "ratesFormat",
       "path": "components/rates-book/ratesFormat.ts",
       "importCount": 0,
@@ -851,6 +905,12 @@
     {
       "name": "RfqRequest",
       "path": "components/rates-rfq/RfqRequest.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RfqThread",
+      "path": "components/rates-rfq/RfqThread.tsx",
       "importCount": 0,
       "importedByCount": 0
     },
@@ -1209,6 +1269,12 @@
       "importedByCount": 1
     },
     {
+      "name": "chatApi",
+      "path": "store/chatApi.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "feedSlice",
       "path": "store/feedSlice.ts",
       "importCount": 0,
@@ -1247,7 +1313,7 @@
     {
       "name": "index",
       "path": "store/index.ts",
-      "importCount": 40,
+      "importCount": 41,
       "importedByCount": 8
     },
     {
@@ -1433,6 +1499,12 @@
     {
       "name": "analytics",
       "path": "types/analytics.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "deskChat",
+      "path": "types/deskChat.ts",
       "importCount": 0,
       "importedByCount": 0
     },

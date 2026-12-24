@@ -17,7 +17,8 @@
     "src/rfq/rfq-service.ts",
     "src/news/news-aggregator.ts",
     "src/discord-bot/discord-bot.ts",
-    "src/algo/algo-host.ts"
+    "src/algo/algo-host.ts",
+    "src/user-service/user-service.ts"
   ],
   "ignoreDependencies": [
     "@veta/auth",

@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`257` components analysed.
+`269` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -63,6 +63,14 @@ graph TD
 | DecisionLog | `components/DecisionLog.tsx` | 1 (ContextMenu) | 1 (PopOutHost) |
 | DemoDayPanel | `components/DemoDayPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | DemoPersonas | `components/DemoPersonas.tsx` | 0 (n/a) | 1 (LoginPage) |
+| AxeForm | `components/desk-chat/AxeForm.tsx` | 0 (n/a) | 0 (n/a) |
+| ChatCompliance | `components/desk-chat/ChatCompliance.tsx` | 0 (n/a) | 0 (n/a) |
+| chatFormat | `components/desk-chat/chatFormat.ts` | 0 (n/a) | 0 (n/a) |
+| ChatMessages | `components/desk-chat/ChatMessages.tsx` | 0 (n/a) | 0 (n/a) |
+| ChatThread | `components/desk-chat/ChatThread.tsx` | 0 (n/a) | 0 (n/a) |
+| ConversationList | `components/desk-chat/ConversationList.tsx` | 0 (n/a) | 0 (n/a) |
+| NewChat | `components/desk-chat/NewChat.tsx` | 0 (n/a) | 0 (n/a) |
+| DeskChatPanel | `components/DeskChatPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | DevToolsPanel | `components/DevToolsPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | DataDepthDrawer | `components/drawers/DataDepthDrawer.tsx` | 2 (Drawer, DrawersContext) | 2 (DataDepthPanel, StatusBar) |
 | Drawer | `components/drawers/Drawer.tsx` | 1 (DrawersContext) | 3 (AlertDrawer, DataDepthDrawer, LogsDrawer) |
@@ -139,10 +147,12 @@ graph TD
 | ratesFormat | `components/rates-book/ratesFormat.ts` | 0 (n/a) | 0 (n/a) |
 | RatesPositions | `components/rates-book/RatesPositions.tsx` | 0 (n/a) | 0 (n/a) |
 | RatesTicket | `components/rates-book/RatesTicket.tsx` | 0 (n/a) | 0 (n/a) |
+| ViewTabs | `components/rates-book/ViewTabs.tsx` | 0 (n/a) | 0 (n/a) |
 | RfqDesk | `components/rates-rfq/RfqDesk.tsx` | 0 (n/a) | 0 (n/a) |
 | rfqFormat | `components/rates-rfq/rfqFormat.ts` | 0 (n/a) | 0 (n/a) |
 | RfqMonitor | `components/rates-rfq/RfqMonitor.tsx` | 0 (n/a) | 0 (n/a) |
 | RfqRequest | `components/rates-rfq/RfqRequest.tsx` | 0 (n/a) | 0 (n/a) |
+| RfqThread | `components/rates-rfq/RfqThread.tsx` | 0 (n/a) | 0 (n/a) |
 | RatesBookPanel | `components/RatesBookPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | RatesRfqPanel | `components/RatesRfqPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | RegulatoryReportsPanel | `components/RegulatoryReportsPanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -233,13 +243,14 @@ graph TD
 | breakersSlice | `store/breakersSlice.ts` | 0 (n/a) | 1 (index) |
 | channel | `store/channel.ts` | 0 (n/a) | 2 (main, index) |
 | channelsSlice | `store/channelsSlice.ts` | 0 (n/a) | 1 (index) |
+| chatApi | `store/chatApi.ts` | 0 (n/a) | 1 (index) |
 | feedSlice | `store/feedSlice.ts` | 0 (n/a) | 1 (index) |
 | fixApi | `store/fixApi.ts` | 0 (n/a) | 1 (index) |
 | gatewayApi | `store/gatewayApi.ts` | 0 (n/a) | 1 (index) |
 | gridApi | `store/gridApi.ts` | 0 (n/a) | 1 (index) |
 | gridPrefsSlice | `store/gridPrefsSlice.ts` | 1 (index) | 1 (index) |
 | hooks | `store/hooks.ts` | 1 (index) | 1 (App) |
-| index | `store/index.ts` | 40 (advisoryApi, advisorySlice, alertsSlice, analyticsApi, authSlice, breakersSlice, +34 more) | 8 (App, main, alertsSlice, gridPrefsSlice, hooks, newsSlice, +2 more) |
+| index | `store/index.ts` | 41 (advisoryApi, advisorySlice, alertsSlice, analyticsApi, authSlice, breakersSlice, +35 more) | 8 (App, main, alertsSlice, gridPrefsSlice, hooks, newsSlice, +2 more) |
 | intelligenceSlice | `store/intelligenceSlice.ts` | 1 (safeKey) | 1 (index) |
 | killSwitchSlice | `store/killSwitchSlice.ts` | 1 (ordersSlice) | 1 (index) |
 | llmSubsystemSlice | `store/llmSubsystemSlice.ts` | 0 (n/a) | 2 (advisoryApi, index) |
@@ -272,6 +283,7 @@ graph TD
 | tokens | `tokens.ts` | 0 (n/a) | 0 (n/a) |
 | types | `types.ts` | 0 (n/a) | 1 (gatewayMiddleware) |
 | analytics | `types/analytics.ts` | 0 (n/a) | 0 (n/a) |
+| deskChat | `types/deskChat.ts` | 0 (n/a) | 0 (n/a) |
 | gridPrefs | `types/gridPrefs.ts` | 0 (n/a) | 1 (gridQuery) |
 | gridQuery | `types/gridQuery.ts` | 1 (gridPrefs) | 0 (n/a) |
 | marketCalendar | `types/marketCalendar.ts` | 0 (n/a) | 0 (n/a) |

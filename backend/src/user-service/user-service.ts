@@ -27,6 +27,7 @@ import {
   type LimitsSnapshot,
 } from "./account-audit.ts";
 import { hashPassword, verifyPassword } from "./credentials.ts";
+import { type DirectoryEntry, directoryFor } from "./directory.ts";
 import {
   buildAuthorizationUrl,
   createJwksClient,
@@ -438,6 +439,28 @@ async function loadLimits(userId: string) {
     client.release();
   }
 }
+
+/** GET /directory: the people the caller may chat with (see directory.ts). */
+async function handleDirectory(req: Request): Promise<Response> {
+  const caller = await getUserFromToken(getCookieToken(req));
+  if (!caller) return json({ error: "unauthenticated" }, 401);
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryObject<DirectoryEntry>(
+      "SELECT id, name, role, firm FROM users.users ORDER BY name"
+    );
+    return json({ users: directoryFor(caller, rows) });
+  } finally {
+    client.release();
+  }
+}
+
+const withDirectory =
+  (next: (req: Request) => Promise<Response>) =>
+  (req: Request): Promise<Response> =>
+    req.method === "GET" && new URL(req.url).pathname === "/directory"
+      ? handleDirectory(req)
+      : next(req);
 
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -1279,4 +1302,4 @@ async function handle(req: Request): Promise<Response> {
 }
 
 logger.info(`running on port ${PORT}`);
-serveFetch({ port: PORT }, async (req) => applyCors(await handle(req), req));
+serveFetch({ port: PORT }, async (req) => applyCors(await withDirectory(handle)(req), req));

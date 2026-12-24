@@ -9,6 +9,12 @@ import {
   MARKET_CALENDAR_BODY,
   MARKET_HOURS_BODY,
   MOCK_BOND_PRICE_RESPONSE,
+  MOCK_CHAT_CONVERSATIONS,
+  MOCK_CHAT_DIRECTORY,
+  MOCK_CHAT_DM_MESSAGES,
+  MOCK_CHAT_GROUP_MESSAGES,
+  MOCK_CHAT_THREADS,
+  MOCK_CHAT_VERIFY,
   MOCK_DURATION_LADDER_RESPONSE,
   MOCK_RATE_OPTION_RESPONSE,
   MOCK_RATE_OPTION_STRATEGY_RESPONSE,
@@ -305,6 +311,52 @@ export class GatewayMock {
       )
     );
     await page.route("/api/gateway/rates/rfq/*/*", (route) => route.fulfill(ratesJson(rfqs()[1])));
+
+    // Desk chat: a group with a client, a 1:1, and the record for compliance.
+    await page.route("/api/gateway/chat/directory", (route) =>
+      route.fulfill(ratesJson({ users: MOCK_CHAT_DIRECTORY }))
+    );
+    await page.route("/api/gateway/chat/conversations", (route) =>
+      route.fulfill(
+        route.request().method() === "POST"
+          ? ratesJson(MOCK_CHAT_CONVERSATIONS[1], 201)
+          : ratesJson({ conversations: MOCK_CHAT_CONVERSATIONS })
+      )
+    );
+    await page.route("/api/gateway/chat/conversations/*/messages", (route) => {
+      const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/")[5]);
+      return route.fulfill(
+        route.request().method() === "POST"
+          ? ratesJson(MOCK_CHAT_DM_MESSAGES[0], 201)
+          : ratesJson(
+              MOCK_CHAT_THREADS[id] ?? MOCK_CHAT_THREADS[MOCK_CHAT_CONVERSATIONS[0].conversationId]
+            )
+      );
+    });
+    await page.route("/api/gateway/chat/conversations/*/read", (route) =>
+      route.fulfill(ratesJson({ ok: true }))
+    );
+    await page.route("/api/gateway/chat/conversations/*/messages/*/rfq", (route) =>
+      route.fulfill(ratesJson(rfqs()[1], 201))
+    );
+    await page.route("/api/gateway/chat/rfq/*", (route) =>
+      route.fulfill(ratesJson(MOCK_CHAT_CONVERSATIONS[0]))
+    );
+    await page.route("/api/gateway/chat/compliance/messages*", (route) =>
+      route.fulfill(
+        ratesJson({
+          messages: [...MOCK_CHAT_GROUP_MESSAGES, ...MOCK_CHAT_DM_MESSAGES].sort(
+            (x, y) => y.sentAt - x.sentAt
+          ),
+          titles: Object.fromEntries(
+            MOCK_CHAT_CONVERSATIONS.map((c) => [c.conversationId, c.title])
+          ),
+        })
+      )
+    );
+    await page.route("/api/gateway/chat/compliance/verify", (route) =>
+      route.fulfill(ratesJson(MOCK_CHAT_VERIFY))
+    );
 
     await page.route("/api/gateway/analytics/rate-option-strategy", (route) => {
       if (route.request().method() !== "POST") return route.fallback();

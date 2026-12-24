@@ -1434,3 +1434,178 @@ export const MOCK_RATES_RFQS = [
     cover: 4.4175,
   },
 ];
+
+// ── Desk chat (fictional people and firms) ──
+
+const CHAT_T0 = MOCK_RATES_RFQ_NOW - 40 * 60_000;
+const CHAT_CAROL = { id: "trader-3", name: "Carol Davis", role: "trader" };
+const CHAT_TOM = { id: "sales-2", name: "Tom Reyes", role: "sales" };
+const CHAT_NADIA = {
+  id: "client-7",
+  name: "Nadia Osei",
+  role: "external-client",
+  firm: "Harbourline Pensions",
+};
+const CHAT_SWAPTION = {
+  type: "option",
+  index: "SOFR",
+  option: {
+    instrument: "swaption",
+    side: "payer",
+    expiryYears: 1,
+    tenorYears: 5,
+    strike: 0.04,
+    vol: 0.2,
+    notional: 100_000_000,
+  },
+};
+
+export const MOCK_CHAT_DIRECTORY = [
+  { ...CHAT_TOM, firm: null },
+  { id: "desk-head-1", name: "Priya Anand", role: "desk-head", firm: null },
+  CHAT_NADIA,
+  { id: "client-9", name: "Marco Bellini", role: "external-client", firm: "Lindqvist Asset Mgmt" },
+];
+
+const chatMessage = (
+  conversationId: string,
+  seq: number,
+  from: { id: string; name: string; role: string },
+  minutes: number,
+  body: string,
+  extra: Record<string, unknown> = {}
+) => ({
+  messageId: `${conversationId}-${seq}`,
+  conversationId,
+  seq,
+  senderId: from.id,
+  senderName: from.name,
+  senderRole: from.role,
+  kind: "text",
+  body,
+  sentAt: CHAT_T0 + minutes * 60_000,
+  prevHash: String(seq - 1).padStart(64, "0"),
+  hash: String(seq).padStart(64, "0"),
+  ...extra,
+});
+
+const GROUP = "GRP-harbourline";
+export const MOCK_CHAT_GROUP_MESSAGES = [
+  chatMessage(GROUP, 1, CHAT_NADIA, 0, "Morning both. Looking to hedge the 2032 liability bucket."),
+  chatMessage(GROUP, 2, CHAT_TOM, 2, "Morning Nadia, Carol's on rates options today."),
+  chatMessage(GROUP, 3, CHAT_NADIA, 5, "1y5y payer 100m vs 4.00?", {
+    kind: "quote",
+    quote: {
+      product: CHAT_SWAPTION,
+      description: "USD SOFR 1y×5y payer swaption, 4.00% strike, physical, 100m",
+    },
+  }),
+  chatMessage(
+    GROUP,
+    4,
+    CHAT_CAROL,
+    6,
+    "Carol Davis sent RFQ RR8 for USD SOFR 1y×5y payer swaption to VETA Rates Desk, Northbridge Markets, Calder & Wynn",
+    {
+      kind: "system",
+      rfqId: "RR8",
+    }
+  ),
+  chatMessage(
+    GROUP,
+    5,
+    CHAT_CAROL,
+    9,
+    "Axe: we sell USD SOFR 2y×10y receiver swaption, 3.50% strike",
+    {
+      kind: "axe",
+      axe: {
+        product: {
+          ...CHAT_SWAPTION,
+          option: {
+            ...CHAT_SWAPTION.option,
+            side: "receiver",
+            expiryYears: 2,
+            tenorYears: 10,
+            strike: 0.035,
+          },
+        },
+        side: "sell",
+        description: "USD SOFR 2y×10y receiver swaption, 3.50% strike, physical, 100m",
+        size: "250m",
+        level: "41bp vol",
+        note: "Good till 4pm London",
+      },
+    }
+  ),
+];
+
+const DM = "DM-sales-2--trader-3";
+export const MOCK_CHAT_DM_MESSAGES = [
+  chatMessage(DM, 1, CHAT_TOM, 12, "Harbourline might come back for the 2y10y, keep the axe live."),
+  chatMessage(DM, 2, CHAT_TOM, 13, "Lindqvist asking for SONIA 5y swap levels after lunch."),
+];
+
+const conversation = (
+  conversationId: string,
+  kind: string,
+  title: string,
+  members: unknown[],
+  last: unknown,
+  unread: number
+) => ({
+  conversationId,
+  kind,
+  title,
+  members,
+  createdBy: "trader-3",
+  createdAt: CHAT_T0,
+  state: "OPEN",
+  last,
+  unread,
+  online: { "trader-3": true, "sales-2": true, "client-7": kind !== "direct" },
+});
+
+export const MOCK_CHAT_CONVERSATIONS = [
+  conversation(
+    GROUP,
+    "group",
+    "Harbourline · rates hedging",
+    [CHAT_CAROL, CHAT_TOM, CHAT_NADIA],
+    MOCK_CHAT_GROUP_MESSAGES.at(-1),
+    0
+  ),
+  conversation(
+    DM,
+    "direct",
+    "Carol Davis, Tom Reyes",
+    [CHAT_CAROL, CHAT_TOM],
+    MOCK_CHAT_DM_MESSAGES.at(-1),
+    2
+  ),
+];
+
+export const MOCK_CHAT_THREADS: Record<string, unknown> = {
+  [GROUP]: {
+    conversation: MOCK_CHAT_CONVERSATIONS[0],
+    messages: MOCK_CHAT_GROUP_MESSAGES,
+    receipts: [
+      { id: "sales-2", name: "Tom Reyes", seq: 5 },
+      { id: "client-7", name: "Nadia Osei", seq: 5 },
+    ],
+    online: MOCK_CHAT_CONVERSATIONS[0].online,
+  },
+  [DM]: {
+    conversation: MOCK_CHAT_CONVERSATIONS[1],
+    messages: MOCK_CHAT_DM_MESSAGES,
+    receipts: [],
+    online: MOCK_CHAT_CONVERSATIONS[1].online,
+  },
+};
+
+export const MOCK_CHAT_VERIFY = {
+  conversations: 2,
+  messages: 7,
+  breaks: [],
+  verifiedAt: MOCK_RATES_RFQ_NOW,
+};

@@ -1,6 +1,6 @@
-import "#veta/bootstrap";
 import { rfqPool } from "#veta/db";
 import { createExecIdGenerator } from "#veta/exec-id";
+import "#veta/bootstrap";
 /**
  * Fixed Income RFQ (Request for Quote) Service.
  * See platform/post-trade-rfq for the dealer-driven workflow details.
@@ -9,6 +9,8 @@ import { CORS_HEADERS, corsOptions, json, jsonError, serveFetch } from "#veta/ht
 import { logger } from "#veta/logger";
 import { createConsumer, createProducer } from "#veta/messaging";
 import { settlementDate } from "#veta/settlement";
+import { createChat, withChatRoutes } from "./chat-routes.ts";
+import { createInMemoryChatStore, createPgChatStore } from "./chat-store.ts";
 import type { RatesTrade } from "./rates-book.ts";
 import { createAnalyticsPricer } from "./rates-pricer.ts";
 import { createRfqDesk, withRatesRfqRoutes } from "./rates-rfq-desk.ts";
@@ -575,7 +577,20 @@ setInterval(() => {
   rfqDesk.tick().catch((err) => logger.warn("rates RFQ tick failed", { err }));
 }, 1_000);
 
-/** serveFetch with the rates book (/rates/*) and rates RFQs answered before the bond RFQ routes. */
+let chatSeq = 1;
+/** A prefix, the time in base 36 and a sequence: unique across restarts. */
+function nextChatId(prefix: string): string {
+  return `${prefix}${Date.now().toString(36).toUpperCase()}${String(chatSeq++).padStart(4, "0")}`;
+}
+
+const chat = createChat({
+  store: usePg ? createPgChatStore(rfqPool) : createInMemoryChatStore(),
+  desk: rfqDesk,
+  now: Date.now,
+  nextId: nextChatId,
+});
+
+/** serveFetch with the rates book (/rates/*), rates RFQs and desk chat (/chat/*) answered before the bond RFQ routes. */
 function serveWithRates(
   options: { port: number },
   handler: (req: Request) => Promise<Response>
@@ -592,7 +607,7 @@ function serveWithRates(
           logger.info(`Booked ${trades.map((t) => `${t.tradeId} ${t.description}`).join("; ")}`);
         },
       },
-      withRatesRfqRoutes(rfqDesk, handler)
+      withChatRoutes(chat, withRatesRfqRoutes(rfqDesk, handler))
     )
   );
 }

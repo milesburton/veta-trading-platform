@@ -7,6 +7,7 @@ import { authSlice } from "./authSlice.ts";
 import { breakersSlice } from "./breakersSlice.ts";
 import { createBroadcastChannelMiddleware } from "./channel.ts";
 import { channelsSlice } from "./channelsSlice.ts";
+import { chatApi } from "./chatApi.ts";
 import { feedSlice } from "./feedSlice.ts";
 import { fixApi } from "./fixApi.ts";
 import { gatewayApi } from "./gatewayApi.ts";
@@ -71,6 +72,7 @@ const combinedReducer = combineReducers({
   [replayApi.reducerPath]: replayApi.reducer,
   [ratesBookApi.reducerPath]: ratesBookApi.reducer,
   [ratesRfqApi.reducerPath]: ratesRfqApi.reducer,
+  [chatApi.reducerPath]: chatApi.reducer,
   [rfqApi.reducerPath]: rfqApi.reducer,
   [riskApi.reducerPath]: riskApi.reducer,
   [scenariosApi.reducerPath]: scenariosApi.reducer,
@@ -105,6 +107,7 @@ export const store = configureStore({
       .concat(replayApi.middleware)
       .concat(ratesBookApi.middleware)
       .concat(ratesRfqApi.middleware)
+      .concat(chatApi.middleware)
       .concat(rfqApi.middleware)
       .concat(riskApi.middleware)
       .concat(scenariosApi.middleware)
