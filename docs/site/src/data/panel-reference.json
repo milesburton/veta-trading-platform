@@ -1,7 +1,7 @@
 {
   "totalPanels": 62,
-  "rendered": 60,
-  "skipped": 2,
+  "rendered": 61,
+  "skipped": 1,
   "panels": [
     {
       "panelId": "market-ladder",
@@ -343,9 +343,9 @@
       "panelId": "desk-chat",
       "title": "Desk Chat",
       "description": "Chat with traders, sales and clients; axes, price requests that become RFQs, and a compliance record",
-      "rendered": false,
-      "notes": "not yet captured by walkthrough",
-      "screenshot": null
+      "rendered": true,
+      "notes": null,
+      "screenshot": "screenshots/panels/desk-chat.png"
     },
     {
       "panelId": "vol-surface",

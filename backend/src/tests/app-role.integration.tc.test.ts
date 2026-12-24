@@ -20,6 +20,10 @@ const APP_OBJECTS = `
   WHERE n.nspname NOT LIKE 'pg\\_%'
     AND n.nspname NOT IN ('information_schema', 'public', 'audit', 'regulatory')`;
 
+/** Compliance records the application may add to but never change (see platform/desk-chat). */
+const APPEND_ONLY = ["rfq.chat_messages"];
+const NOT_APPEND_ONLY = `AND n.nspname || '.' || c.relname NOT IN (${APPEND_ONLY.map((t) => `'${t}'`).join(", ")})`;
+
 function loginUrl(adminUrl: string, password: string): string {
   const url = new URL(adminUrl);
   url.username = APP_LOGIN_ROLE;
@@ -91,6 +95,7 @@ test({
         admin,
         `SELECT n.nspname || '.' || c.relname ${APP_OBJECTS}
            AND c.relkind IN ('r', 'p')
+           ${NOT_APPEND_ONLY}
            AND NOT (
              has_table_privilege('${APP_LOGIN_ROLE}', c.oid, 'SELECT')
              AND has_table_privilege('${APP_LOGIN_ROLE}', c.oid, 'INSERT')
@@ -152,6 +157,48 @@ test({
         assert((await rejects(app, sql)) !== "", `expected rejection: ${sql}`);
       }
       assertEquals((await listAudit(admin)).length, 2);
+    });
+  },
+});
+
+test({
+  name: "app-role: the application login can append chat messages but cannot change them",
+  ignore: !SHOULD_RUN,
+  async fn() {
+    await withAppRole(async (admin, app) => {
+      const privileges = await run(
+        admin,
+        APPEND_ONLY.map(
+          (t) => `SELECT '${t}',
+            has_table_privilege('${APP_LOGIN_ROLE}', '${t}', 'SELECT'),
+            has_table_privilege('${APP_LOGIN_ROLE}', '${t}', 'INSERT'),
+            has_table_privilege('${APP_LOGIN_ROLE}', '${t}', 'UPDATE'),
+            has_table_privilege('${APP_LOGIN_ROLE}', '${t}', 'DELETE'),
+            has_table_privilege('${APP_LOGIN_ROLE}', '${t}', 'TRUNCATE')`
+        ).join(" UNION ALL ")
+      );
+      assertEquals(
+        privileges,
+        APPEND_ONLY.map((t) => [t, true, true, false, false, false])
+      );
+
+      await run(
+        app,
+        `INSERT INTO rfq.chat_messages
+           (message_id, conversation_id, seq, sender_id, sender_name, kind, body, sent_at_ms, hash, data)
+         VALUES ('M1', 'DM-a--b', 1, 'a', 'A', 'text', 'morning', 0, 'h', '{}')`
+      );
+      for (const sql of [
+        "UPDATE rfq.chat_messages SET body = 'x'",
+        "DELETE FROM rfq.chat_messages",
+        "TRUNCATE rfq.chat_messages",
+      ]) {
+        assert((await rejects(app, sql)) !== "", `expected rejection: ${sql}`);
+      }
+      // The trigger holds even for the owner, so the record survives a mistaken admin.
+      assert((await rejects(admin, "UPDATE rfq.chat_messages SET body = 'x'")) !== "");
+      assert((await rejects(admin, "DELETE FROM rfq.chat_messages")) !== "");
+      assertEquals(await run(app, "SELECT body FROM rfq.chat_messages"), [["morning"]]);
     });
   },
 });
