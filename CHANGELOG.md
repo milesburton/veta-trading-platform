@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.144.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.143.0...veta-trading-platform-v1.144.0) (2026-12-24)
+
+
+### Features
+
+* **analytics:** normal (Bachelier) vol on the rate option pricer ([#1529](https://github.com/milesburton/veta-trading-platform/issues/1529)) ([1f0e075](https://github.com/milesburton/veta-trading-platform/commit/1f0e0752e3b697ebae397606ea07b1ad04630720)), closes [#1528](https://github.com/milesburton/veta-trading-platform/issues/1528)
+
 ## [1.143.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.142.0...veta-trading-platform-v1.143.0) (2026-12-24)
 
 
