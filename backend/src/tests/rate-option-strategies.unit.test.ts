@@ -180,3 +180,19 @@ test("[rate-option-strategies] validation names the problem", () => {
     "leg 1: expiryYears must be a positive number"
   );
 });
+
+test("[rate-option-strategies] a smile flows to every leg and returns the curve", () => {
+  const smile = { beta: 0.5, rho: -0.3, nu: 0.5 };
+  const flat = priceRateOptionStrategy({ ...SWAPTION, strategy: "risk-reversal" });
+  const skewed = priceRateOptionStrategy({ ...SWAPTION, strategy: "risk-reversal", smile });
+  const [put, call] = skewed.legs;
+  assertGreater(put?.vol ?? 0, call?.vol ?? 0);
+  // Negative rho makes the short receiver dearer than the long payer, so the risk reversal cheapens.
+  assertGreater(flat.price, skewed.price);
+  assertEquals(skewed.smileCurve?.length, 21);
+  assertEquals(flat.smileCurve, undefined);
+  assertEquals(
+    validateRateOptionStrategyRequest({ ...SWAPTION, smile: { rho: 2, nu: 0.3 } }),
+    "leg 1: smile.rho must be between -1 and 1"
+  );
+});

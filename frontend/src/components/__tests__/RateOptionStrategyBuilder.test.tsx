@@ -188,4 +188,24 @@ describe("RateOptionStrategyBuilder", () => {
     await waitFor(() => expect(screen.getByText("Net premium · credit")).toBeInTheDocument());
     expect(screen.getByTestId("strategy-max-profit")).toHaveTextContent("$5,000");
   });
+
+  it("sends the smile with a strategy and shows each leg's vol and the smile", async () => {
+    price.mockReturnValue(
+      resolve({
+        ...STRADDLE,
+        legs: STRADDLE.legs.map((leg, i) => ({ ...leg, vol: i === 0 ? 0.195 : 0.2215 })),
+        smileCurve: [
+          { strike: 0.022, vol: 0.27 },
+          { strike: 0.044, vol: 0.2 },
+        ],
+      })
+    );
+    openStrategies();
+    fireEvent.click(screen.getByTestId("rs-smile-toggle"));
+    fireEvent.click(screen.getByTestId("rate-strategy-price-btn"));
+    await waitFor(() => expect(screen.getByTestId("smile-chart")).toBeInTheDocument());
+    expect(price.mock.calls[0]?.[0].smile).toEqual({ beta: 0.5, rho: -0.25, nu: 0.45 });
+    expect(screen.getByTestId("strategy-legs")).toHaveTextContent("19.50%");
+    expect(screen.getByTestId("strategy-legs")).toHaveTextContent("22.15%");
+  });
 });

@@ -1,6 +1,7 @@
 import { test } from "#veta/test";
 import { assert, assertAlmostEquals, assertEquals, assertGreater } from "#veta/test-assert";
 import { priceRateOption, validateRateOptionRequest } from "../analytics/rate-options.ts";
+import { smileVol } from "../analytics/sabr.ts";
 import type { RateOptionRequest } from "../analytics/types.ts";
 
 const SWAPTION: RateOptionRequest = {
@@ -158,4 +159,57 @@ test("[rate-options] validation explains what is wrong", () => {
     const problem = validateRateOptionRequest(req);
     assert(problem?.includes(message), `${JSON.stringify(req)} -> ${problem}`);
   }
+});
+
+const SKEW = { beta: 0.5, rho: -0.3, nu: 0.5 };
+
+test("[rate-options] a smile with no vol of vol at beta 1 prices like a flat vol", () => {
+  const flat = priceRateOption(SWAPTION);
+  const smile = priceRateOption({ ...SWAPTION, smile: { beta: 1, rho: 0, nu: 0 } });
+  assertAlmostEquals(smile.price, flat.price, 1e-6);
+  assertAlmostEquals(smile.greeks.vega, flat.greeks.vega, Math.abs(flat.greeks.vega) * 1e-4);
+  assertEquals(flat.smile, undefined);
+  assertEquals(flat.strikeVol, SWAPTION.vol);
+});
+
+test("[rate-options] the smile reprices each strike at its own vol", () => {
+  const forward = priceRateOption(SWAPTION).forward;
+  const low = { ...SWAPTION, side: "receiver" as const, strike: 0.03, smile: SKEW };
+  const r = priceRateOption(low);
+  assertAlmostEquals(r.strikeVol, smileVol(forward, 0.03, 1, 0.2, SKEW), 1e-12);
+  assertGreater(r.strikeVol, 0.2);
+  assertGreater(r.price, priceRateOption({ ...low, smile: undefined }).price);
+  const atm = priceRateOption({ ...SWAPTION, strike: forward, smile: SKEW });
+  assertAlmostEquals(atm.strikeVol, 0.2, 1e-10);
+});
+
+test("[rate-options] each caplet gets its own smile vol, and the curve is returned", () => {
+  const r = priceRateOption({ ...CAP, strike: 0.03, smile: SKEW });
+  const vols = (r.caplets ?? []).map((c) => c.vol);
+  assertGreater(Math.max(...vols) - Math.min(...vols), 0.001);
+  assertEquals(r.smile?.beta, 0.5);
+  assertEquals(r.smileCurve?.length, 21);
+  const curve = r.smileCurve ?? [];
+  assertGreater(curve[0]?.vol ?? 0, curve.at(-1)?.vol ?? 0);
+});
+
+test("[rate-options] bond options default to beta 1", () => {
+  assertEquals(priceRateOption({ ...BOND, smile: { rho: 0.2, nu: 0.3 } }).smile?.beta, 1);
+});
+
+test("[rate-options] smile vega is the change for one ATM vol point", () => {
+  const req = { ...SWAPTION, smile: SKEW };
+  const r = priceRateOption(req);
+  const up = priceRateOption({ ...req, vol: 0.21 }).price;
+  assertAlmostEquals(r.greeks.vega, up - r.price, Math.abs(r.greeks.vega) * 0.02);
+});
+
+test("[rate-options] smile parameters are validated", () => {
+  const v = (smile: object) =>
+    validateRateOptionRequest({ ...SWAPTION, smile } as RateOptionRequest);
+  assertEquals(v({ rho: 1, nu: 0.3 }), "smile.rho must be between -1 and 1");
+  assertEquals(v({ rho: 0, nu: -1 }), "smile.nu must be 0 to 5");
+  assertEquals(v({ beta: 2, rho: 0, nu: 0.3 }), "smile.beta must be 0 to 1");
+  assertEquals(v({ rho: 0 }), "smile.nu must be 0 to 5");
+  assertEquals(v(SKEW), null);
 });

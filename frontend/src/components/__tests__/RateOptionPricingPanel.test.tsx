@@ -24,6 +24,7 @@ const SWAPTION: RateOptionResponse = {
   price: 247_214,
   premium: 247.21,
   premiumUnit: "bp",
+  strikeVol: 0.2,
   greeks: { delta: 3097, gamma: 16, vega: 6392, theta: -175, dv01: 3073 },
   computedAt: Date.now(),
 };
@@ -35,8 +36,8 @@ const CAP: RateOptionResponse = {
   expiryYears: 0,
   forward: 0.04204,
   caplets: [
-    { resetYears: 0.25, payYears: 0.5, forward: 0.0335, price: 1200 },
-    { resetYears: 0.5, payYears: 0.75, forward: 0.0349, price: 2400 },
+    { resetYears: 0.25, payYears: 0.5, forward: 0.0335, vol: 0.25, price: 1200 },
+    { resetYears: 0.5, payYears: 0.75, forward: 0.0349, vol: 0.25, price: 2400 },
   ],
 };
 
@@ -137,5 +138,46 @@ describe("RateOptionPricingPanel", () => {
     };
     render(<RateOptionPricingPanel />);
     expect(screen.getByRole("alert")).toHaveTextContent("vol must be a positive number");
+  });
+
+  it("sends a SABR smile when switched on, and shows the vol at strike and the smile", async () => {
+    price.mockReturnValue(
+      resolve({
+        ...SWAPTION,
+        strikeVol: 0.2135,
+        smile: { beta: 0.5, rho: -0.25, nu: 0.45 },
+        smileCurve: [
+          { strike: 0.022, vol: 0.27 },
+          { strike: 0.044, vol: 0.2 },
+          { strike: 0.066, vol: 0.19 },
+        ],
+      })
+    );
+    render(<RateOptionPricingPanel />);
+    expect(screen.queryByTestId("ro-smile-rho")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("ro-smile-toggle"));
+    expect(screen.getByText("ATM vol %")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("ro-smile-nu"), { target: { value: "0.6" } });
+    fireEvent.click(screen.getByTestId("rate-option-price-btn"));
+    await waitFor(() => expect(screen.getByTestId("smile-chart")).toBeInTheDocument());
+    expect(price).toHaveBeenCalledWith(
+      expect.objectContaining({ vol: 0.2, smile: { beta: 0.5, rho: -0.25, nu: 0.6 } })
+    );
+    expect(screen.getByTestId("rate-option-strike-vol")).toHaveTextContent("21.35%");
+    expect(screen.getByTestId("rate-option-strike-vol")).toHaveTextContent("ATM 20.00%");
+  });
+
+  it("uses bond defaults for the smile on bond options", () => {
+    render(<RateOptionPricingPanel />);
+    fireEvent.click(screen.getByTestId("ro-smile-toggle"));
+    fireEvent.click(screen.getByTestId("instrument-bond-option"));
+    expect(screen.getByTestId("ro-smile-beta")).toHaveValue(1);
+    expect(screen.getByTestId("ro-smile-rho")).toHaveValue(0.25);
+  });
+
+  it("sends no smile while it is off", () => {
+    render(<RateOptionPricingPanel />);
+    fireEvent.click(screen.getByTestId("rate-option-price-btn"));
+    expect(price.mock.calls[0]?.[0]).not.toHaveProperty("smile");
   });
 });

@@ -1,4 +1,12 @@
 import { type Signal, useSignal } from "@preact/signals-react";
+import {
+  resetSmile,
+  SmileChart,
+  SmileControls,
+  type SmileState,
+  smileRequest,
+  useSmileState,
+} from "@veta/frontend/components/RateOptionSmileControls.tsx";
 import { RateOptionStrategyBuilder } from "@veta/frontend/components/RateOptionStrategyBuilder.tsx";
 import { useGetRateOptionMutation } from "@veta/frontend/store/analyticsApi.ts";
 import type {
@@ -123,6 +131,7 @@ interface Form {
   vol: Signal<string>;
   notionalM: Signal<string>;
   coupon: Signal<string>;
+  smile: SmileState;
 }
 
 /** The API request for the form: rates as decimals, notional in units, extras only where used. */
@@ -137,6 +146,7 @@ function requestFor(form: Form): RateOptionRequest {
     vol: Number(form.vol.value) / 100,
     notional: Number(form.notionalM.value) * 1_000_000,
     ...(view.coupon ? { couponRate: Number(form.coupon.value) / 100 } : {}),
+    ...smileRequest(form.smile),
   };
 }
 
@@ -211,6 +221,12 @@ function Summary({ r, view }: { r: RateOptionResponse; view: InstrumentView }) {
           <div className="font-mono text-default">{r.annuity.toFixed(4)}</div>
         </div>
       </div>
+      {r.smile && (
+        <div className="mt-2 flex justify-between text-[10px]" data-testid="rate-option-strike-vol">
+          <span className="text-muted">Vol at strike (ATM {(r.vol * 100).toFixed(2)}%)</span>
+          <span className="font-mono text-violet-300">{(r.strikeVol * 100).toFixed(2)}%</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -262,6 +278,7 @@ function Caplets({ rows, label }: { rows: CapletRow[]; label: string }) {
             <tr>
               <th className="px-2 py-1 text-left font-normal">Reset</th>
               <th className="px-2 py-1 text-right font-normal">Fwd</th>
+              <th className="px-2 py-1 text-right font-normal">Vol</th>
               <th className="px-2 py-1 text-right font-normal">PV</th>
             </tr>
           </thead>
@@ -270,6 +287,7 @@ function Caplets({ rows, label }: { rows: CapletRow[]; label: string }) {
               <tr key={c.resetYears} className="border-t border-divider/40">
                 <td className="px-2 py-0.5">{c.resetYears.toFixed(2)}y</td>
                 <td className="px-2 py-0.5 text-right">{(c.forward * 100).toFixed(3)}%</td>
+                <td className="px-2 py-0.5 text-right">{(c.vol * 100).toFixed(2)}%</td>
                 <td className="px-2 py-0.5 text-right">{money(c.price)}</td>
               </tr>
             ))}
@@ -287,9 +305,13 @@ function Result({ r }: { r: RateOptionResponse }) {
     <div className="space-y-3" data-testid="rate-option-result">
       <Summary r={r} view={view} />
       <Greeks greeks={r.greeks} move={view.move} />
+      {r.smileCurve && (
+        <SmileChart points={r.smileCurve} strikes={[r.strike]} formatStrike={view.formatForward} />
+      )}
       {caplets.length > 0 && <Caplets rows={caplets} label={view.capletsLabel} />}
       <div className="text-[9px] text-divider text-right">
         Computed {formatUtcTime(r.computedAt)} · Black-76 lognormal vol
+        {r.smile ? ", SABR smile" : ""}
       </div>
     </div>
   );
@@ -303,6 +325,7 @@ function InstrumentPicker({ form, onPick }: { form: Form; onPick: () => void }) 
     form.tenor.value = view.defaults.tenor;
     form.strike.value = view.defaults.strike;
     form.vol.value = view.defaults.vol;
+    resetSmile(form.smile, i === "bond-option" ? "bond" : "rates");
     onPick();
   }
   return (
@@ -362,7 +385,12 @@ function Inputs({ form, view }: { form: Form; view: InstrumentView }) {
         step={view.strikeStep}
         testId="ro-strike"
       />
-      <Field label="Vol %" value={form.vol} step="0.5" testId="ro-vol" />
+      <Field
+        label={form.smile.on.value ? "ATM vol %" : "Vol %"}
+        value={form.vol}
+        step="0.5"
+        testId="ro-vol"
+      />
       <Field label="Notional (m)" value={form.notionalM} step="1" testId="ro-notional" />
       {view.coupon && <Field label="Coupon %" value={form.coupon} step="0.25" testId="ro-coupon" />}
     </div>
@@ -461,6 +489,7 @@ function SingleOption() {
     vol: useSignal(VIEWS.swaption.defaults.vol),
     notionalM: useSignal("10"),
     coupon: useSignal("4.50"),
+    smile: useSmileState(),
   };
   const result = useSignal<RateOptionResponse | null>(null);
   const [price, { isLoading, error }] = useGetRateOptionMutation();
@@ -482,7 +511,7 @@ function SingleOption() {
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-2" noValidate>
         <InstrumentPicker
           form={form}
           onPick={() => {
@@ -491,6 +520,7 @@ function SingleOption() {
         />
         <SidePicker side={form.side} sides={view.sides} />
         <Inputs form={form} view={view} />
+        <SmileControls state={form.smile} testId="ro" />
         <Actions loading={isLoading} result={result.value} onAtm={strikeAtForward} />
         {error && (
           <p className="text-red-400 text-[10px]" role="alert">

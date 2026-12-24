@@ -214,7 +214,7 @@ export const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
   "spread-analysis":
     "Credit spread analysis, G-spread, Z-spread, and OAS for corporate bonds relative to the Nelson-Siegel government curve",
   "rate-option-pricing":
-    "Interest rate option pricer, Black-76 swaptions, caps, floors and bond options off the Nelson-Siegel curve, single options or multi-leg strategies (straddles, strangles, spreads, collars, risk reversals, butterflies, condors, ratio spreads, custom legs), with Greeks, curve DV01 and expiry P&L",
+    "Interest rate option pricer, Black-76 swaptions, caps, floors and bond options off the Nelson-Siegel curve, single options or multi-leg strategies (straddles, strangles, spreads, collars, risk reversals, butterflies, condors, ratio spreads, custom legs), with an optional SABR vol smile, Greeks, curve DV01 and expiry P&L",
   "duration-ladder":
     "Portfolio DV01 attribution ladder, key-rate duration contribution by tenor bucket for a multi-bond fixed income portfolio",
   "vol-surface":
