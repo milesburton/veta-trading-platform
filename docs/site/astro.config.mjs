@@ -92,6 +92,7 @@ export default defineConfig({
             { label: "Dark Pool", slug: "platform/dark-pool" },
             { label: "MiFID II", slug: "platform/mifid-ii" },
             { label: "RFQ", slug: "platform/post-trade-rfq" },
+            { label: "Rates book", slug: "platform/rates-book" },
             { label: "Central Counterparty (CCP)", slug: "platform/post-trade-ccp" },
             { label: "Risk controls", slug: "platform/risk" },
             { label: "Risk architecture", slug: "platform/risk-architecture" },

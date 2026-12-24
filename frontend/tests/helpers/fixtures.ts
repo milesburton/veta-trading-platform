@@ -1,9 +1,5 @@
 import { test as base, expect } from "@playwright/test";
-import {
-  DEFAULT_ASSETS,
-  DEFAULT_LIMITS,
-  PRICES,
-} from "./constants.ts";
+import { DEFAULT_ASSETS, DEFAULT_LIMITS, PRICES } from "./constants.ts";
 import type { GatewayMock } from "./GatewayMock.ts";
 import { AppPage } from "./pages/AppPage.ts";
 import type { MarketLadderPage } from "./pages/MarketLadderPage.ts";

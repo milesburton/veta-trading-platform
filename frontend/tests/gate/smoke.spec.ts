@@ -71,7 +71,7 @@ test.describe("deploy-gate smoke", () => {
     });
 
     expect(sawMarketUpdate, "expected at least one marketUpdate frame on the WS within 20s").toBe(
-      true,
+      true
     );
   });
 });

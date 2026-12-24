@@ -1,7 +1,7 @@
 {
-  "totalPanels": 59,
+  "totalPanels": 60,
   "rendered": 58,
-  "skipped": 1,
+  "skipped": 2,
   "panels": [
     {
       "panelId": "market-ladder",
@@ -322,6 +322,14 @@
       "rendered": true,
       "notes": null,
       "screenshot": "screenshots/panels/rate-option-pricing.png"
+    },
+    {
+      "panelId": "rates-book",
+      "title": "Rates Book (swaps & options)",
+      "description": "Price and book swaps, swaptions, caps, floors and bond options; blotter and positions with DV01, vega and P&L",
+      "rendered": false,
+      "notes": "not yet captured by walkthrough",
+      "screenshot": null
     },
     {
       "panelId": "vol-surface",

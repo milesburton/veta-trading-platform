@@ -143,6 +143,50 @@ The rates defaults are typical shapes, not market data. Set ρ and ν to match t
 
 ![Risk reversal priced with a SABR smile](/veta-trading-platform/screenshots/05c-rate-option-smile.png)
 
+## Rates Book
+
+The **Rates Book** panel (a tab beside Rate Options in FI Analysis) is where rates trades are priced, booked and risk-managed. It has three views.
+
+### Ticket
+
+Pick a product, an index and the terms, then **Price** to see the mark or **Book trade** to book it.
+
+| Product | Terms |
+|---|---|
+| Swap | OIS on the index; pay or receive fixed; spot or forward start; tenor; fixed rate |
+| Swaption | Payer or receiver; expiry; swap tenor; strike; Black vol; physical settlement |
+| Cap / Floor | Tenor; strike; Black vol (quarterly caplets) |
+| Bond option | Call or put on a forward bond; expiry; bond life; price strike; price vol; coupon |
+| Strategy | Straddle, strangle, spreads, risk reversal, collar, butterfly or condor on swaptions or caps/floors |
+
+| Index | Currency | Day count | Fixed leg | Spot lag |
+|---|---|---|---|---|
+| SOFR | USD | ACT/360 | Annual | T+2 |
+| SONIA | GBP | ACT/365F | Annual | T+0 |
+| €STR | EUR | ACT/360 | Annual | T+2 |
+
+Options and strategies are bought or sold; swaps take their direction from pay/receive fixed. The price shows our-side PV, the premium (bp of notional, per 100 for bond options, or the par rate for swaps), delta per bp, curve DV01, vega per vol point and theta per day.
+
+Tick **Delta hedge** to book a par swap alongside an option. It is sized to cancel the option's DV01: a forward-starting swap from expiry for swaptions and bond options, a spot swap for caps and floors. The hedge goes to the RATES-HEDGE book and is linked to its option.
+
+Trades book to RATES-SWAPS (swaps) or RATES-VOL (options) unless you choose a book. Leave the counterparty blank for Street.
+
+![Rates Book ticket with a priced payer swaption and its delta hedge](/veta-trading-platform/screenshots/05e-rates-book-ticket.png)
+
+### Blotter
+
+Every trade with its booking time, counterparty, book, premium and booked PV. Hedges show which option they hedge. **Cancel** takes a live trade out of positions; the record stays.
+
+![Rates Book blotter](/veta-trading-platform/screenshots/05f-rates-book-blotter.png)
+
+### Positions
+
+Live trades re-marked on today's curve for the time since booking, with PV, P&L against the booked PV, delta, DV01, vega and theta. Totals are shown by book and overall. The view refreshes every 30 seconds.
+
+![Rates Book positions by book](/veta-trading-platform/screenshots/05g-rates-book-positions.png)
+
+Who can use it: desk roles can see the book; traders, sales and admins can book and cancel. External clients cannot see it. See [Rates book](/veta-trading-platform/platform/rates-book/) for how it works and its limits.
+
 ## Vol Surface
 
 The **Vol Surface** panel displays an implied volatility heatmap:

@@ -1942,6 +1942,15 @@ export function makeFiAnalysisModel(): IJsonModel {
                 },
                 {
                   type: "tab",
+                  id: "rates-book",
+                  name: PANEL_TITLES["rates-book"],
+                  component: "rates-book",
+                  config: {
+                    panelType: "rates-book",
+                  } satisfies TabChannelConfig,
+                },
+                {
+                  type: "tab",
                   id: "vol-surface",
                   name: PANEL_TITLES["vol-surface"],
                   component: "vol-surface",
