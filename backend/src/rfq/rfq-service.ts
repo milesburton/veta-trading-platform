@@ -9,6 +9,9 @@ import { CORS_HEADERS, corsOptions, json, jsonError, serveFetch } from "#veta/ht
 import { logger } from "#veta/logger";
 import { createConsumer, createProducer } from "#veta/messaging";
 import { settlementDate } from "#veta/settlement";
+import type { RatesTrade } from "./rates-book.ts";
+import { createAnalyticsPricer } from "./rates-pricer.ts";
+import { withRatesRoutes } from "./rates-routes.ts";
 import {
   computeDealerYieldAndPrice,
   isUstBond,
@@ -58,6 +61,7 @@ function nextSsRfqId(): string {
 
 const PORT = Number(process.env.RFQ_SERVICE_PORT) || 5_029;
 const VERSION = process.env.COMMIT_SHA || "dev";
+const ANALYTICS_URL = `http://${process.env.ANALYTICS_HOST ?? "localhost"}:${process.env.ANALYTICS_PORT ?? "5014"}`;
 
 /** How long (ms) to collect dealer quotes before auto-executing the best. */
 const QUOTE_WINDOW_MS = Number(process.env.RFQ_QUOTE_WINDOW_MS) || 3_000;
@@ -210,6 +214,15 @@ const rfqStore: RfqStoreOps<RfqRecord> = usePg
 const sellSideRfqStore: RfqStoreOps<SellSideRfq> = usePg
   ? createPgRfqStore<SellSideRfq>(rfqPool, "rfq.sell_side_rfqs")
   : createInMemoryRfqStore<SellSideRfq>();
+const ratesTradeStore: RfqStoreOps<RatesTrade> = usePg
+  ? createPgRfqStore<RatesTrade>(rfqPool, "rfq.rates_trades", "trade_id")
+  : createInMemoryRfqStore<RatesTrade>();
+
+let ratesSeq = 1;
+/** RT + booking time in base 36 + a sequence, so ids stay unique across restarts. */
+function nextRatesTradeId(): string {
+  return `RT${Date.now().toString(36).toUpperCase()}${String(ratesSeq++).padStart(3, "0")}`;
+}
 
 let rfqSeq = 1;
 const nextExecId = createExecIdGenerator("FI");
@@ -535,7 +548,29 @@ async function publishSsRfqUpdate(rfq: SellSideRfq): Promise<void> {
   await producer?.send("rfq.sellside.update", { ...rfq, ts: Date.now() }).catch(() => {});
 }
 
-serveFetch({ port: PORT }, async (req) => {
+/** serveFetch with the rates book (/rates/*) answered before the RFQ routes. */
+function serveWithRates(
+  options: { port: number },
+  handler: (req: Request) => Promise<Response>
+): void {
+  serveFetch(
+    options,
+    withRatesRoutes(
+      {
+        store: ratesTradeStore,
+        pricer: createAnalyticsPricer(ANALYTICS_URL),
+        nextId: nextRatesTradeId,
+        now: Date.now,
+        onBooked: async (trades) => {
+          logger.info(`Booked ${trades.map((t) => `${t.tradeId} ${t.description}`).join("; ")}`);
+        },
+      },
+      handler
+    )
+  );
+}
+
+serveWithRates({ port: PORT }, async (req) => {
   const url = new URL(req.url);
   const path = url.pathname;
 

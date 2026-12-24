@@ -1,6 +1,7 @@
 import { CORS_HEADERS } from "#veta/http";
 import { type GatewayContext, isResponse } from "../context.ts";
 import { proxyGet, proxyPost, proxyPut } from "../proxy.ts";
+import { withRatesRoutes } from "./rates.ts";
 
 interface ForwardOptions {
   method?: string;
@@ -401,3 +402,6 @@ export async function handleProxiedRoutes(
 
   return null;
 }
+
+/** The proxied routes with the rates book (/rates/*) tried first. */
+export const handleProxiedOrRatesRoutes = withRatesRoutes(handleProxiedRoutes);

@@ -53,7 +53,7 @@ import { handleBugReportRoute } from "./routes/bug-report.ts";
 import { handleComplianceRoute } from "./routes/compliance.ts";
 import { handleLoadgenAnnounceRoute } from "./routes/loadgen-announce.ts";
 import { handleLogsRoute, recordLogLine } from "./routes/logs.ts";
-import { handleProxiedRoutes } from "./routes/proxied.ts";
+import { handleProxiedOrRatesRoutes } from "./routes/proxied.ts";
 import { handleScenariosRoute } from "./routes/scenarios.ts";
 import { handleTelemetryRoute } from "./routes/telemetry.ts";
 import { handleTicketAttachmentsRoute } from "./routes/ticket-attachments.ts";
@@ -1083,7 +1083,7 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
     const wsResponse = await handleWebSocketRoute(req, path, ctx, { validateToken });
     if (wsResponse) return wsResponse;
 
-    const proxiedResponse = await handleProxiedRoutes(req, path, ctx);
+    const proxiedResponse = await handleProxiedOrRatesRoutes(req, path, ctx);
     if (proxiedResponse) return proxiedResponse;
 
     const alertsResponse = await handleAlertsRoute(req, path, ctx);
