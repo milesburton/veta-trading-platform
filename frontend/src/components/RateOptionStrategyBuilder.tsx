@@ -1,4 +1,12 @@
 import { type Signal, useSignal } from "@preact/signals-react";
+import {
+  resetSmile,
+  SmileChart,
+  SmileControls,
+  type SmileState,
+  smileRequest,
+  useSmileState,
+} from "@veta/frontend/components/RateOptionSmileControls.tsx";
 import { useGetRateOptionStrategyMutation } from "@veta/frontend/store/analyticsApi.ts";
 import type {
   PayoffPoint,
@@ -161,6 +169,7 @@ interface Form {
   notionalM: Signal<string>;
   coupon: Signal<string>;
   legs: Signal<LegDraft[]>;
+  smile: SmileState;
 }
 
 function requestFor(form: Form): RateOptionStrategyRequest {
@@ -176,6 +185,7 @@ function requestFor(form: Form): RateOptionStrategyRequest {
     vol: Number(form.vol.value) / 100,
     notional: Number(form.notionalM.value) * 1_000_000,
     ...(view.coupon ? { couponRate: Number(form.coupon.value) / 100 } : {}),
+    ...smileRequest(form.smile),
     ...(custom
       ? {
           legs: form.legs.value.map((leg) => ({
@@ -237,6 +247,7 @@ function FamilyPicker({ form, onPick }: { form: Form; onPick: () => void }) {
     form.width.value = defaults.width;
     form.vol.value = defaults.vol;
     form.legs.value = [];
+    resetSmile(form.smile, family === "bond" ? "bond" : "rates");
     if (form.strategy.value === "custom") form.strategy.value = "straddle";
     onPick();
   }
@@ -304,7 +315,12 @@ function Inputs({ form, view }: { form: Form; view: FamilyView }) {
       {!custom && (
         <Field label={view.widthLabel} value={form.width} step={view.widthStep} testId="rs-width" />
       )}
-      <Field label="Vol %" value={form.vol} step="0.5" testId="rs-vol" />
+      <Field
+        label={form.smile.on.value ? "ATM vol %" : "Vol %"}
+        value={form.vol}
+        step="0.5"
+        testId="rs-vol"
+      />
       <Field label="Notional (m)" value={form.notionalM} step="1" testId="rs-notional" />
       {view.coupon && <Field label="Coupon %" value={form.coupon} step="0.25" testId="rs-coupon" />}
     </div>
@@ -435,6 +451,7 @@ function LegTable({ r }: { r: RateOptionStrategyResponse }) {
           <tr>
             <th className="px-2 py-1 text-left font-normal">Position</th>
             <th className="px-2 py-1 text-left font-normal">Option</th>
+            <th className="px-2 py-1 text-right font-normal">Vol</th>
             <th className="px-2 py-1 text-right font-normal">Premium</th>
             <th className="px-2 py-1 text-right font-normal">PV</th>
           </tr>
@@ -453,6 +470,7 @@ function LegTable({ r }: { r: RateOptionStrategyResponse }) {
               <td className="px-2 py-0.5">
                 {view.kinds[leg.kind]} {view.showStrike(leg.strike)}
               </td>
+              <td className="px-2 py-0.5 text-right">{(leg.vol * 100).toFixed(2)}%</td>
               <td className="px-2 py-0.5 text-right">{leg.premium.toFixed(2)}</td>
               <td className="px-2 py-0.5 text-right">{money(leg.pv)}</td>
             </tr>
@@ -611,10 +629,17 @@ function StrategyResult({ r }: { r: RateOptionStrategyResponse }) {
       <LegTable r={r} />
       <NetGreeks greeks={r.greeks} move={FAMILIES[r.family].move} />
       <PayoffChart r={r} />
+      {r.smileCurve && (
+        <SmileChart
+          points={r.smileCurve}
+          strikes={r.legs.map((leg) => leg.strike)}
+          formatStrike={FAMILIES[r.family].showStrike}
+        />
+      )}
       <Profile r={r} />
       <div className="text-[9px] text-divider text-right">
-        Computed {formatUtcTime(r.computedAt)} · Black-76, one vol per leg, forwards moved in
-        parallel
+        Computed {formatUtcTime(r.computedAt)} · Black-76
+        {r.smileCurve ? " with a SABR smile" : ", one flat vol"}, forwards moved in parallel
       </div>
     </div>
   );
@@ -654,8 +679,8 @@ function Actions({
   );
 }
 
-export function RateOptionStrategyBuilder() {
-  const form: Form = {
+function useStrategyForm(): Form {
+  return {
     family: useSignal<RateOptionFamily>("swaption"),
     strategy: useSignal<RateOptionStrategyId>("straddle"),
     expiry: useSignal("1"),
@@ -666,7 +691,21 @@ export function RateOptionStrategyBuilder() {
     notionalM: useSignal("10"),
     coupon: useSignal("4.50"),
     legs: useSignal<LegDraft[]>([]),
+    smile: useSmileState(),
   };
+}
+
+function ErrorLine({ error }: { error: unknown }) {
+  if (!error) return null;
+  return (
+    <p className="text-red-400 text-[10px]" role="alert">
+      Error: {errorMessage(error)}
+    </p>
+  );
+}
+
+export function RateOptionStrategyBuilder() {
+  const form = useStrategyForm();
   const result = useSignal<RateOptionStrategyResponse | null>(null);
   const [price, { isLoading, error }] = useGetRateOptionStrategyMutation();
   const view = FAMILIES[form.family.value];
@@ -698,13 +737,10 @@ export function RateOptionStrategyBuilder() {
         />
         <StrategyPicker form={form} />
         <Inputs form={form} view={view} />
+        <SmileControls state={form.smile} testId="rs" />
         {form.strategy.value === "custom" && <LegEditor form={form} view={view} />}
         <Actions loading={isLoading} result={result.value} onCustomise={customise} />
-        {error && (
-          <p className="text-red-400 text-[10px]" role="alert">
-            Error: {errorMessage(error)}
-          </p>
-        )}
+        <ErrorLine error={error} />
       </form>
 
       {result.value ? (

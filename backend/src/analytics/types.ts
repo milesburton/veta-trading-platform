@@ -219,6 +219,18 @@ export interface GreeksSurfaceResponse {
 
 export type RateOptionInstrument = "swaption" | "cap" | "floor" | "bond-option";
 
+/** SABR smile; the request's vol becomes the at-the-money vol. */
+export interface RateOptionSmile {
+  beta?: number; // 0 to 1; defaults to 0.5 for rates, 1 for bond options
+  rho: number; // -1 to 1: skew
+  nu: number; // vol of vol, 0 to 5: curvature
+}
+
+export interface SmilePoint {
+  strike: number;
+  vol: number;
+}
+
 /** Swaptions are payer or receiver; bond options are call or put; caps and floors ignore it. */
 export type RateOptionSide = "payer" | "receiver" | "call" | "put";
 
@@ -231,6 +243,7 @@ export interface RateOptionRequest {
   vol: number; // Black (lognormal) volatility, e.g. 0.2
   notional?: number; // default 10,000,000
   couponRate?: number; // bond option only, default 0.045
+  smile?: RateOptionSmile; // leave out for a flat vol
   curve?: Partial<NelsonSiegelParams>;
 }
 
@@ -246,6 +259,7 @@ export interface CapletRow {
   resetYears: number;
   payYears: number;
   forward: number;
+  vol: number; // Black vol used for this caplet
   price: number;
 }
 
@@ -262,6 +276,9 @@ export interface RateOptionResponse {
   price: number; // PV in currency
   premium: number; // price in bp of notional (rates) or per 100 (bond option)
   premiumUnit: "bp" | "per100";
+  strikeVol: number; // vol at the strike (PV-weighted across caplets); equals vol when flat
+  smile?: Required<RateOptionSmile>;
+  smileCurve?: SmilePoint[];
   greeks: RateOptionGreeks;
   caplets?: CapletRow[];
   computedAt: number;
@@ -303,6 +320,7 @@ export interface RateOptionStrategyRequest {
   notional?: number;
   couponRate?: number;
   legs?: StrategyLegInput[]; // custom only
+  smile?: RateOptionSmile;
   curve?: Partial<NelsonSiegelParams>;
 }
 
@@ -312,7 +330,7 @@ export interface StrategyLegResult {
   side: RateOptionSide;
   strike: number;
   quantity: number;
-  vol: number;
+  vol: number; // vol at this leg's strike
   premium: number; // one unit, in the strategy's premium unit
   price: number; // one unit, PV
   pv: number; // quantity × price
@@ -336,6 +354,7 @@ export interface RateOptionStrategyResponse {
   premiumUnit: "bp" | "per100";
   greeks: RateOptionGreeks;
   payoff: PayoffPoint[];
+  smileCurve?: SmilePoint[];
   breakevens: number[];
   maxProfit: number | null; // null when unbounded within the model
   maxLoss: number | null; // positive number, null when unbounded

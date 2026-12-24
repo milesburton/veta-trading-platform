@@ -96,9 +96,35 @@ The result shows:
 - The P&L at expiry against the forward, with the strikes and today's forward marked.
 - The maximum profit, the maximum loss, and the breakevens. A maximum is "Unlimited" when the profile is still moving at the edge of the chart.
 
-Every leg uses the same Black vol unless a custom leg sets its own, so there is no smile. The expiry profile moves every forward by the same amount and keeps today's discounting. For caps and floors it treats every caplet as fixing at the moved forward. The endpoint is `POST /analytics/rate-option-strategy`.
+With the smile off, every leg uses the same Black vol unless a custom leg sets its own; with it on, each leg reads its vol off the smile (see below), and a custom leg's own vol becomes that leg's ATM vol. The expiry profile moves every forward by the same amount and keeps today's discounting. For caps and floors it treats every caplet as fixing at the moved forward. The endpoint is `POST /analytics/rate-option-strategy`.
 
 ![Rate option strategy builder](/veta-trading-platform/screenshots/05b-rate-option-strategies.png)
+
+### Volatility smile (SABR)
+
+Tick **SABR smile** in either mode to stop using one flat vol. The vol field becomes the at-the-money vol, and every strike gets its own Black vol from the SABR model (Hagan's lognormal approximation). The smile has three inputs:
+
+| Input | Effect | Default (rates / bond options) |
+| --- | --- | --- |
+| β beta | 0 behaves like a normal model, 1 is lognormal; lower beta adds skew | 0.5 / 1 |
+| ρ rho | Correlation of the forward and its vol: the skew. Negative raises low-strike vols | −0.25 / +0.25 |
+| ν nu | Vol of vol: the curvature, lifting both wings | 0.45 / 0.3 |
+
+Alpha is solved for each option's own forward and expiry, so the ATM vol holds at every expiry. Each caplet therefore has its own vol, shown in the caplet table. The result shows:
+
+- the vol at the strike (PV-weighted across caplets);
+- each leg's vol, in strategy mode;
+- the smile curve, with the priced strikes marked.
+
+How the Greeks treat the smile:
+
+- **Vega** is the change for +1 point of ATM vol, with the smile's shape held.
+- **Delta and gamma** hold each strike's vol fixed (sticky strike).
+- **DV01** reprices with the forwards moved, so the vols move along the smile.
+
+The rates defaults are typical shapes, not market data. Set ρ and ν to match the desk's own marks.
+
+![Risk reversal priced with a SABR smile](/veta-trading-platform/screenshots/05c-rate-option-smile.png)
 
 ## Vol Surface
 

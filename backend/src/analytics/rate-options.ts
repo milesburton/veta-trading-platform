@@ -8,12 +8,15 @@
  */
 
 import { normCdf, normPdf } from "./black-scholes.ts";
+import { type SabrParams, smileVol } from "./sabr.ts";
 import type {
   CapletRow,
   RateOptionGreeks,
   RateOptionRequest,
   RateOptionResponse,
   RateOptionSide,
+  RateOptionSmile,
+  SmilePoint,
   YieldCurvePoint,
 } from "./types.ts";
 import { computeYieldCurve, rateAt } from "./yield-curve.ts";
@@ -86,8 +89,14 @@ interface Priced {
   caplets?: CapletRow[];
 }
 
-function swaptionLegs(req: Required<PricingInputs>, curve: Curve): Priced {
-  const { expiryYears: T, tenorYears, strike, vol, notional, side } = req;
+/** The Black vol for one option: flat, or read off the SABR smile fitted to the ATM vol. */
+function volAt(req: Inputs, forward: number, strike: number, expiry: number): number {
+  if (!req.smile || expiry <= 0) return req.vol;
+  return smileVol(forward, strike, expiry, req.vol, req.smile);
+}
+
+function swaptionLegs(req: Inputs, curve: Curve): Priced {
+  const { expiryYears: T, tenorYears, strike, notional, side } = req;
   const pays = schedule(T, tenorYears, SWAP_FIXED_STEP);
   const annuity = pays.reduce((sum, t) => sum + SWAP_FIXED_STEP * discount(curve, t), 0);
   const forward = (discount(curve, T) - discount(curve, T + tenorYears)) / annuity;
@@ -95,12 +104,21 @@ function swaptionLegs(req: Required<PricingInputs>, curve: Curve): Priced {
   return {
     forward,
     annuity,
-    legs: [{ forward, strike, vol, expiry: T, omega, scale: notional * annuity }],
+    legs: [
+      {
+        forward,
+        strike,
+        vol: volAt(req, forward, strike, T),
+        expiry: T,
+        omega,
+        scale: notional * annuity,
+      },
+    ],
   };
 }
 
-function capLegs(req: Required<PricingInputs>, curve: Curve, omega: 1 | -1): Priced {
-  const { tenorYears, strike, vol, notional } = req;
+function capLegs(req: Inputs, curve: Curve, omega: 1 | -1): Priced {
+  const { tenorYears, strike, notional } = req;
   const resets = schedule(0, tenorYears, CAPLET_STEP).slice(0, -1);
   const rows = resets.map((reset) => {
     const pay = reset + CAPLET_STEP;
@@ -109,12 +127,19 @@ function capLegs(req: Required<PricingInputs>, curve: Curve, omega: 1 | -1): Pri
     const leg: BlackLeg = {
       forward,
       strike,
-      vol,
+      vol: volAt(req, forward, strike, reset),
       expiry: reset,
       omega,
       scale: notional * CAPLET_STEP * dfPay,
     };
-    return { leg, row: { resetYears: reset, payYears: pay, forward, price: black(leg).price } };
+    const row = {
+      resetYears: reset,
+      payYears: pay,
+      forward,
+      vol: leg.vol,
+      price: black(leg).price,
+    };
+    return { leg, row };
   });
   const annuity = rows.reduce((sum, r) => sum + r.leg.scale / notional, 0);
   const firstReset = resets[0] ?? 0;
@@ -127,8 +152,8 @@ function capLegs(req: Required<PricingInputs>, curve: Curve, omega: 1 | -1): Pri
   };
 }
 
-function bondOptionLegs(req: Required<PricingInputs>, curve: Curve): Priced {
-  const { expiryYears: T, tenorYears, strike, vol, notional, couponRate, side } = req;
+function bondOptionLegs(req: Inputs, curve: Curve): Priced {
+  const { expiryYears: T, tenorYears, strike, notional, couponRate, side } = req;
   const pays = schedule(T, tenorYears, BOND_COUPON_STEP);
   const coupon = couponRate * 100 * BOND_COUPON_STEP;
   const pv = pays.reduce(
@@ -141,13 +166,25 @@ function bondOptionLegs(req: Required<PricingInputs>, curve: Curve): Priced {
   return {
     forward,
     annuity: dfExpiry,
-    legs: [{ forward, strike, vol, expiry: T, omega, scale: (notional / 100) * dfExpiry }],
+    legs: [
+      {
+        forward,
+        strike,
+        vol: volAt(req, forward, strike, T),
+        expiry: T,
+        omega,
+        scale: (notional / 100) * dfExpiry,
+      },
+    ],
   };
 }
 
-type PricingInputs = Omit<RateOptionRequest, "curve" | "side"> & { side: RateOptionSide };
+type Inputs = Required<Omit<RateOptionRequest, "curve" | "side" | "smile">> & {
+  side: RateOptionSide;
+  smile: SabrParams | null;
+};
 
-function priceOn(req: Required<PricingInputs>, curve: Curve): Priced {
+function priceOn(req: Inputs, curve: Curve): Priced {
   if (req.instrument === "swaption") return swaptionLegs(req, curve);
   if (req.instrument === "cap") return capLegs(req, curve, 1);
   if (req.instrument === "floor") return capLegs(req, curve, -1);
@@ -184,6 +221,21 @@ const MIN_TENOR: Record<Instrument, number> = {
   "bond-option": SWAP_FIXED_STEP,
 };
 
+const within = (n: unknown, lo: number, hi: number): boolean =>
+  typeof n === "number" && Number.isFinite(n) && n >= lo && n <= hi;
+
+const SMILE_CHECKS: ((s: Partial<RateOptionSmile>) => string | null)[] = [
+  (s) => (s.beta === undefined || within(s.beta, 0, 1) ? null : "smile.beta must be 0 to 1"),
+  (s) => (within(s.rho, -0.999, 0.999) ? null : "smile.rho must be between -1 and 1"),
+  (s) => (within(s.nu, 0, 5) ? null : "smile.nu must be 0 to 5"),
+];
+
+/** Problems with an optional SABR smile; none when it is left out. */
+function smileProblem(smile: Partial<RateOptionSmile> | undefined): string | null {
+  if (smile === undefined) return null;
+  return SMILE_CHECKS.reduce<string | null>((p, check) => p ?? check(smile ?? {}), null);
+}
+
 /** Checks run in order and stop at the first problem, so later ones can rely on a valid instrument. */
 const CHECKS: Check[] = [
   (r) =>
@@ -218,6 +270,7 @@ const CHECKS: Check[] = [
     r.couponRate === undefined || (Number.isFinite(r.couponRate) && r.couponRate >= 0)
       ? null
       : "couponRate must be zero or more",
+  (r) => smileProblem(r.smile),
 ];
 
 /** A message describing what is wrong with the request, or null if it can be priced. */
@@ -247,7 +300,19 @@ const orDefault = <T>(value: T | undefined, fallback: T): T => value ?? fallback
 const expiryFor = (req: RateOptionRequest): number =>
   STARTS_TODAY.has(req.instrument) ? 0 : orDefault(req.expiryYears, 0);
 
-function inputsFor(req: RateOptionRequest): Required<PricingInputs> {
+const DEFAULT_BETA: Record<Instrument, number> = {
+  swaption: 0.5,
+  cap: 0.5,
+  floor: 0.5,
+  "bond-option": 1,
+};
+
+const smileFor = (req: RateOptionRequest): SabrParams | null =>
+  req.smile
+    ? { ...req.smile, beta: orDefault(req.smile.beta, DEFAULT_BETA[req.instrument]) }
+    : null;
+
+function inputsFor(req: RateOptionRequest): Inputs {
   return {
     instrument: req.instrument,
     side: orDefault(req.side, DEFAULT_SIDE[req.instrument]),
@@ -257,17 +322,49 @@ function inputsFor(req: RateOptionRequest): Required<PricingInputs> {
     vol: req.vol,
     notional: orDefault(req.notional, DEFAULT_NOTIONAL),
     couponRate: orDefault(req.couponRate, DEFAULT_COUPON),
+    smile: smileFor(req),
   };
 }
 
-function greeksFor(legs: BlackLeg[], move: number, dv01: number): RateOptionGreeks {
+function greeksFor(legs: BlackLeg[], move: number, dv01: number, vega: number): RateOptionGreeks {
   return {
     delta: total(legs, (v) => v.delta) * move,
     gamma: total(legs, (v) => v.gamma) * move * move,
-    vega: total(legs, (v) => v.vega) * 0.01,
+    vega,
     theta: total(legs, (v) => v.theta) / 365,
     dv01,
   };
+}
+
+const VOL_POINT = 0.01;
+const SMILE_POINTS = 21;
+/** How far either side of the forward the smile curve reaches, as a fraction of it. */
+const SMILE_REACH: Record<Instrument, number> = {
+  swaption: 0.5,
+  cap: 0.5,
+  floor: 0.5,
+  "bond-option": 0.1,
+};
+
+/** The vol at the strike: the one leg's, or the PV-weighted mean across caplets. */
+function strikeVol(legs: BlackLeg[]): number {
+  const priced = legs.map((leg) => ({ vol: leg.vol, pv: Math.abs(black(leg).price) }));
+  const weight = priced.reduce((sum, p) => sum + p.pv, 0);
+  if (weight === 0) return legs[0]?.vol ?? 0;
+  return priced.reduce((sum, p) => sum + p.vol * p.pv, 0) / weight;
+}
+
+/**
+ * Vol against strike at the option's forward and expiry. Caps and floors use the cap forward
+ * and the middle caplet's reset.
+ */
+function smileCurve(inputs: Inputs, base: Priced): SmilePoint[] {
+  const expiry = base.legs[Math.floor(base.legs.length / 2)]?.expiry ?? inputs.expiryYears;
+  const reach = SMILE_REACH[inputs.instrument];
+  return Array.from({ length: SMILE_POINTS }, (_, i) => {
+    const strike = base.forward * (1 - reach + (2 * reach * i) / (SMILE_POINTS - 1));
+    return { strike, vol: volAt(inputs, base.forward, strike, expiry) };
+  });
 }
 
 /** Price a validated request (see validateRateOptionRequest). */
@@ -278,6 +375,11 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
   const base = priceOn(inputs, curve);
   const price = total(base.legs, (v) => v.price);
   const up = total(priceOn(inputs, bumped(curve, ONE_BP)).legs, (v) => v.price);
+  const priceAtVol = (vol: number) =>
+    total(priceOn({ ...inputs, vol }, curve).legs, (v) => v.price);
+  const vega = inputs.smile
+    ? priceAtVol(inputs.vol + VOL_POINT / 2) - priceAtVol(inputs.vol - VOL_POINT / 2)
+    : total(base.legs, (v) => v.vega) * VOL_POINT;
   return {
     instrument: inputs.instrument,
     side: inputs.side,
@@ -291,7 +393,9 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
     price,
     premium: (price / inputs.notional) * quoting.perNotional,
     premiumUnit: quoting.unit,
-    greeks: greeksFor(base.legs, quoting.move, up - price),
+    strikeVol: strikeVol(base.legs),
+    ...(inputs.smile ? { smile: inputs.smile, smileCurve: smileCurve(inputs, base) } : {}),
+    greeks: greeksFor(base.legs, quoting.move, up - price, vega),
     caplets: base.caplets,
     computedAt: Date.now(),
   };
