@@ -126,6 +126,7 @@
     "POST /analytics/bond-price": "all",
     "POST /analytics/duration-ladder": "all",
     "POST /analytics/rate-option": "all",
+    "POST /analytics/rate-option-strategy": "all",
     "POST /analytics/quote": "all",
     "POST /analytics/recommend": "all",
     "POST /analytics/scenario": "all",

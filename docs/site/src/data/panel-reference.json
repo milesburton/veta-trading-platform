@@ -318,7 +318,7 @@
     {
       "panelId": "rate-option-pricing",
       "title": "Rate Options (Black-76)",
-      "description": "Black-76 swaptions, caps, floors and bond options with Greeks and curve DV01",
+      "description": "Black-76 swaptions, caps, floors and bond options, single or as strategies, with Greeks and expiry P&L",
       "rendered": true,
       "notes": null,
       "screenshot": "screenshots/panels/rate-option-pricing.png"

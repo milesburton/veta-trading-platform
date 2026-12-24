@@ -10,6 +10,8 @@ import type {
   PriceFanResponse,
   RateOptionRequest,
   RateOptionResponse,
+  RateOptionStrategyRequest,
+  RateOptionStrategyResponse,
   RecommendationRequest,
   RecommendationResponse,
   ScenarioRequest,
@@ -103,6 +105,13 @@ export const analyticsApi = createApi({
         body,
       }),
     }),
+    getRateOptionStrategy: builder.mutation<RateOptionStrategyResponse, RateOptionStrategyRequest>({
+      query: (body) => ({
+        url: "/analytics/rate-option-strategy",
+        method: "POST",
+        body,
+      }),
+    }),
     getVolSurface: builder.query<VolSurfaceResponse, string>({
       query: (symbol) => `/analytics/vol-surface/${encodeURIComponent(symbol)}`,
     }),
@@ -121,5 +130,6 @@ export const {
   useGetSpreadAnalysisMutation,
   useGetDurationLadderMutation,
   useGetRateOptionMutation,
+  useGetRateOptionStrategyMutation,
   useGetVolSurfaceQuery,
 } = analyticsApi;

@@ -99,9 +99,22 @@ describe("analyticsApi", () => {
         vol: 0.2,
       })
     );
+    await store.dispatch(
+      analyticsApi.endpoints.getRateOptionStrategy.initiate({
+        family: "swaption",
+        strategy: "straddle",
+        expiryYears: 1,
+        tenorYears: 5,
+        strike: 0.04,
+        vol: 0.2,
+      })
+    );
     await store.dispatch(analyticsApi.endpoints.getVolSurface.initiate("AAPL"));
 
     expect(calls.some((c) => c.url.includes("/analytics/quote") && c.method === "POST")).toBe(true);
+    expect(
+      calls.some((c) => c.url.includes("/analytics/rate-option-strategy") && c.method === "POST")
+    ).toBe(true);
     expect(calls.some((c) => c.url.includes("/analytics/scenario") && c.method === "POST")).toBe(
       true
     );

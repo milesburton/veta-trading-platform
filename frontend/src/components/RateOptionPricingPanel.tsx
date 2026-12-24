@@ -1,4 +1,5 @@
 import { type Signal, useSignal } from "@preact/signals-react";
+import { RateOptionStrategyBuilder } from "@veta/frontend/components/RateOptionStrategyBuilder.tsx";
 import { useGetRateOptionMutation } from "@veta/frontend/store/analyticsApi.ts";
 import type {
   CapletRow,
@@ -402,7 +403,55 @@ function Actions({
   );
 }
 
+type Mode = "single" | "strategy";
+const MODES: { id: Mode; label: string }[] = [
+  { id: "single", label: "Single option" },
+  { id: "strategy", label: "Strategy" },
+];
+
+function ModePicker({ mode }: { mode: Signal<Mode> }) {
+  return (
+    <div className="grid grid-cols-2 gap-1" role="group" aria-label="Pricing mode">
+      {MODES.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          data-testid={`rate-option-mode-${id}`}
+          aria-pressed={mode.value === id}
+          onClick={() => {
+            mode.value = id;
+          }}
+          className={`rounded py-1 text-[11px] font-semibold transition-colors ${
+            mode.value === id ? "bg-blue-900 text-blue-100" : OFF_BUTTON
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function RateOptionPricingPanel() {
+  const mode = useSignal<Mode>("single");
+  return (
+    <div
+      className="flex h-full flex-col gap-3 overflow-y-auto p-3 text-xs text-primary"
+      data-testid="rate-option-panel"
+    >
+      <div className="flex items-center justify-between">
+        <span className="font-semibold text-secondary">Rate Options · Black-76</span>
+        <span className="rounded bg-blue-900/40 px-2 py-0.5 text-[10px] text-blue-300">
+          vs Nelson-Siegel
+        </span>
+      </div>
+      <ModePicker mode={mode} />
+      {mode.value === "single" ? <SingleOption /> : <RateOptionStrategyBuilder />}
+    </div>
+  );
+}
+
+function SingleOption() {
   const form: Form = {
     instrument: useSignal<RateOptionInstrument>("swaption"),
     side: useSignal<RateOptionSide>("payer"),
@@ -432,17 +481,7 @@ export function RateOptionPricingPanel() {
   }
 
   return (
-    <div
-      className="flex h-full flex-col gap-3 overflow-y-auto p-3 text-xs text-primary"
-      data-testid="rate-option-panel"
-    >
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-secondary">Rate Options · Black-76</span>
-        <span className="rounded bg-blue-900/40 px-2 py-0.5 text-[10px] text-blue-300">
-          vs Nelson-Siegel
-        </span>
-      </div>
-
+    <div className="flex flex-1 flex-col gap-3">
       <form onSubmit={handleSubmit} className="flex flex-col gap-2">
         <InstrumentPicker
           form={form}

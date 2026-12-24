@@ -266,3 +266,78 @@ export interface RateOptionResponse {
   caplets?: CapletRow[];
   computedAt: number;
 }
+
+/** Rate option strategies: several options of one family priced together. */
+export type RateOptionFamily = "swaption" | "capfloor" | "bond";
+
+export type RateOptionStrategyId =
+  | "straddle"
+  | "strangle"
+  | "bull-spread"
+  | "bear-spread"
+  | "risk-reversal"
+  | "collar"
+  | "butterfly"
+  | "condor"
+  | "ratio-spread"
+  | "custom";
+
+/** A call on the forward (payer, cap, bond call) or a put (receiver, floor, bond put). */
+export type StrategyLegKind = "up" | "down";
+
+export interface StrategyLegInput {
+  kind: StrategyLegKind;
+  strike: number; // same units as RateOptionRequest.strike
+  quantity: number; // positive long, negative short, in multiples of the notional
+  vol?: number; // defaults to the request's vol
+}
+
+export interface RateOptionStrategyRequest {
+  family: RateOptionFamily;
+  strategy: RateOptionStrategyId;
+  expiryYears?: number; // swaptions and bond options
+  tenorYears: number;
+  strike: number; // centre strike for a named strategy; custom legs carry their own
+  width?: number; // strike spacing: rate decimal (default 0.005) or price points (default 2)
+  vol: number;
+  notional?: number;
+  couponRate?: number;
+  legs?: StrategyLegInput[]; // custom only
+  curve?: Partial<NelsonSiegelParams>;
+}
+
+export interface StrategyLegResult {
+  kind: StrategyLegKind;
+  instrument: RateOptionInstrument;
+  side: RateOptionSide;
+  strike: number;
+  quantity: number;
+  vol: number;
+  premium: number; // one unit, in the strategy's premium unit
+  price: number; // one unit, PV
+  pv: number; // quantity × price
+  greeks: RateOptionGreeks; // for the whole leg (quantity included)
+}
+
+export interface PayoffPoint {
+  forward: number; // forward at expiry
+  pnl: number; // value at expiry less today's net premium, PV
+}
+
+export interface RateOptionStrategyResponse {
+  family: RateOptionFamily;
+  strategy: RateOptionStrategyId;
+  label: string;
+  forward: number;
+  notional: number;
+  legs: StrategyLegResult[];
+  price: number; // net PV: positive means you pay (a debit)
+  premium: number;
+  premiumUnit: "bp" | "per100";
+  greeks: RateOptionGreeks;
+  payoff: PayoffPoint[];
+  breakevens: number[];
+  maxProfit: number | null; // null when unbounded within the model
+  maxLoss: number | null; // positive number, null when unbounded
+  computedAt: number;
+}

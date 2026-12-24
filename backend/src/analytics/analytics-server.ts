@@ -14,6 +14,7 @@ import "#veta/bootstrap";
  *   POST /spread-analysis,         Z-spread, G-spread, OAS vs Nelson-Siegel curve
  *   POST /duration-ladder,         Key-rate DV01 ladder for a bond portfolio
  *   POST /rate-option,             Black-76 swaption, cap/floor or bond option + Greeks
+ *   POST /rate-option-strategy,    multi-leg rate option strategy, Greeks and expiry profile
  *   GET  /vol-surface/:symbol,     Implied vol surface (5 expiries × 9 strikes)
  *   GET  /health
  */
@@ -26,6 +27,10 @@ import type { BondPosition } from "./duration-ladder.ts";
 import { computeDurationLadder } from "./duration-ladder.ts";
 import { monteCarlo } from "./monte-carlo.ts";
 import { priceFan } from "./price-fan.ts";
+import {
+  priceRateOptionStrategy,
+  validateRateOptionStrategyRequest,
+} from "./rate-option-strategies.ts";
 import { priceRateOption, validateRateOptionRequest } from "./rate-options.ts";
 import {
   DEFAULT_EXPIRIES_SECS,
@@ -44,6 +49,7 @@ import type {
   OptionQuoteResponse,
   PriceFanResponse,
   RateOptionRequest,
+  RateOptionStrategyRequest,
   RecommendationRequest,
   RecommendationResponse,
   ScenarioCell,
@@ -443,6 +449,18 @@ serveJsonService({
       const problem = validateRateOptionRequest(body ?? {});
       if (problem) return err(problem);
       return json(priceRateOption(body));
+    }
+
+    if (path === "/rate-option-strategy" && req.method === "POST") {
+      let body: RateOptionStrategyRequest;
+      try {
+        body = (await req.json()) as RateOptionStrategyRequest;
+      } catch {
+        return err("Invalid JSON body");
+      }
+      const problem = validateRateOptionStrategyRequest(body ?? {});
+      if (problem) return err(problem);
+      return json(priceRateOptionStrategy(body));
     }
 
     if (path.startsWith("/vol-surface/") && req.method === "GET") {

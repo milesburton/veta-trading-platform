@@ -587,6 +587,21 @@ test("screenshot: fixed income workspace", async ({ page }) => {
     caret: "hide",
     path: path.join(OUT_DIR, "05-fixed-income.png"),
   });
+
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  await page
+    .locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rate Options (Black-76)" })
+    .getByTitle("Maximize tab set")
+    .click();
+  await rateOptions.getByTestId("rate-option-mode-strategy").click();
+  await rateOptions.getByTestId("rate-strategy-price-btn").click();
+  await rateOptions.getByTestId("rate-strategy-result").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await rateOptions.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05b-rate-option-strategies.png"),
+  });
 });
 
 test("screenshot: option pricing (Black-Scholes)", async ({ page }) => {
