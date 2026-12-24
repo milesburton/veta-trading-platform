@@ -75,6 +75,7 @@ const ALL_PANEL_IDS = [
   "duration-ladder",
   "rate-option-pricing",
   "rates-book",
+  "rates-rfq",
   "vol-surface",
   "basket-order",
   "client-rfq",

@@ -15,6 +15,9 @@ const VIEW_ROLES = new Set([
 ]);
 /** Booking and cancelling trades. */
 const BOOK_ROLES = new Set(["trader", "sales", "admin"]);
+/** Rates RFQs: desk roles and external clients may ask; the service shows each only its own. */
+const RFQ_VIEW_ROLES = new Set([...VIEW_ROLES, "external-client"]);
+const RFQ_ASK_ROLES = new Set(["trader", "sales", "admin", "external-client"]);
 
 type Method = "GET" | "POST" | "PUT";
 
@@ -23,6 +26,8 @@ interface RatesRoute {
   path: RegExp;
   roles: ReadonlySet<string>;
   stampTrader?: boolean;
+  /** Sets actorId and actorRole (body or query) from the session, overwriting the client's. */
+  stampActor?: boolean;
 }
 
 const ROUTES: RatesRoute[] = [
@@ -33,6 +38,22 @@ const ROUTES: RatesRoute[] = [
   { method: "GET", path: /^\/rates\/positions$/, roles: VIEW_ROLES },
   { method: "GET", path: /^\/rates\/trades\/([\w-]+)$/, roles: VIEW_ROLES },
   { method: "PUT", path: /^\/rates\/trades\/([\w-]+)\/cancel$/, roles: BOOK_ROLES },
+  { method: "GET", path: /^\/rates\/rfq\/dealers$/, roles: RFQ_VIEW_ROLES },
+  { method: "GET", path: /^\/rates\/rfq$/, roles: RFQ_VIEW_ROLES, stampActor: true },
+  { method: "POST", path: /^\/rates\/rfq$/, roles: RFQ_ASK_ROLES, stampActor: true },
+  { method: "GET", path: /^\/rates\/rfq\/([\w-]+)$/, roles: RFQ_VIEW_ROLES, stampActor: true },
+  {
+    method: "POST",
+    path: /^\/rates\/rfq\/([\w-]+)\/(execute|counter|pass)$/,
+    roles: RFQ_ASK_ROLES,
+    stampActor: true,
+  },
+  {
+    method: "POST",
+    path: /^\/rates\/rfq\/([\w-]+)\/(desk-quote|desk-decline|desk-counter)$/,
+    roles: BOOK_ROLES,
+    stampActor: true,
+  },
 ];
 
 const forbidden = (): Response =>
@@ -41,28 +62,42 @@ const forbidden = (): Response =>
     headers: { "Content-Type": "application/json", ...CORS_HEADERS },
   });
 
-/** The body with traderId set to the caller, so a trade is always booked to who sent it. */
-async function stamped(req: Request, auth: AuthResult): Promise<string> {
+/** Fields the gateway sets from the session, so a client cannot speak for someone else. */
+function stampsFor(route: RatesRoute, auth: AuthResult): Record<string, string> {
+  return {
+    ...(route.stampTrader ? { traderId: auth.user.id } : {}),
+    ...(route.stampActor ? { actorId: auth.user.id, actorRole: auth.user.role } : {}),
+  };
+}
+
+/** The body with the stamped fields set; anything that is not a JSON object passes unchanged. */
+async function stamped(req: Request, stamps: Record<string, string>): Promise<string> {
   const text = await req.text();
   try {
     const body: unknown = JSON.parse(text);
     if (typeof body !== "object" || body === null) return text;
-    return JSON.stringify({ ...body, traderId: auth.user.id });
+    return JSON.stringify({ ...body, ...stamps });
   } catch {
     return text;
   }
 }
 
-async function forward(
-  route: RatesRoute,
-  req: Request,
-  target: string,
-  auth: AuthResult
-): Promise<Response> {
-  if (route.method === "GET") return proxyGet(target, req);
-  const body = route.stampTrader ? await stamped(req, auth) : undefined;
-  return route.method === "POST" ? proxyPost(target, req, body) : proxyPut(target, req, body);
+function stampedSearch(req: Request, stamps: Record<string, string>): string {
+  const qs = new URL(req.url).searchParams;
+  for (const [k, v] of Object.entries(stamps)) qs.set(k, v);
+  return `?${qs.toString()}`;
 }
+
+type Sender = (target: string, req: Request, stamps: Record<string, string>) => Promise<Response>;
+
+const SENDERS: Record<Method, Sender> = {
+  GET: (target, req, stamps) => proxyGet(target, req, stampedSearch(req, stamps)),
+  POST: async (target, req, stamps) => proxyPost(target, req, await stamped(req, stamps)),
+  PUT: async (target, req, stamps) => proxyPut(target, req, await stamped(req, stamps)),
+};
+
+const forward = (route: RatesRoute, req: Request, target: string, auth: AuthResult) =>
+  SENDERS[route.method](target, req, stampsFor(route, auth));
 
 /** Rates book routes, proxied to the rfq service. */
 export async function handleRatesRoute(

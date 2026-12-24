@@ -111,3 +111,30 @@ test("unknown paths fall through and unauthenticated calls stop", async () => {
   );
   assertEquals(res?.status, 401);
 });
+
+test("RFQ calls carry the caller as actor, in the body and in the query", async () => {
+  const calls = stubUpstream();
+  await handleRatesRoute(
+    request("POST", "/rates/rfq", JSON.stringify({ actorId: "x", actorRole: "admin" })),
+    "/rates/rfq",
+    context("external-client")
+  );
+  await handleRatesRoute(
+    request("GET", "/rates/rfq?actorId=x&actorRole=admin"),
+    "/rates/rfq",
+    context("external-client")
+  );
+  const body = JSON.parse(calls[0].body ?? "{}");
+  assertEquals([body.actorId, body.actorRole], ["u-7", "external-client"]);
+  assertEquals(calls[1].url, "http://rfq/rates/rfq?actorId=u-7&actorRole=external-client");
+});
+
+test("clients may ask and trade but not quote as the desk", async () => {
+  stubUpstream();
+  const call = (path: string, role: string) =>
+    handleRatesRoute(request("POST", path, "{}"), path, context(role));
+  assertEquals((await call("/rates/rfq/RR1/execute", "external-client"))?.status, 200);
+  assertEquals((await call("/rates/rfq/RR1/desk-quote", "external-client"))?.status, 403);
+  assertEquals((await call("/rates/rfq/RR1/desk-quote", "trader"))?.status, 200);
+  assertEquals((await call("/rates/rfq", "viewer"))?.status, 403);
+});

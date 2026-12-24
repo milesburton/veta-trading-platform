@@ -55,6 +55,7 @@ export const PANEL_IDS = [
   "duration-ladder",
   "rate-option-pricing",
   "rates-book",
+  "rates-rfq",
   "vol-surface",
   "basket-order",
   "client-rfq",
@@ -125,6 +126,7 @@ export const PANEL_TITLES: Record<PanelId, string> = {
   "duration-ladder": "Duration Ladder (DV01 by tenor)",
   "rate-option-pricing": "Rate Options (Black-76)",
   "rates-book": "Rates Book (swaps & options)",
+  "rates-rfq": "Rates RFQ (multi-dealer)",
   "vol-surface": "Vol Surface (implied vol smile)",
   "basket-order": "Basket Order (multi-leg)",
   "client-rfq": "Client RFQ (request for quote)",
@@ -219,6 +221,8 @@ export const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
     "Interest rate option pricer, Black-76 swaptions, caps, floors and bond options off the Nelson-Siegel curve, single options or multi-leg strategies (straddles, strangles, spreads, collars, risk reversals, butterflies, condors, ratio spreads, custom legs), on Black or normal (Bachelier) vol, with an optional SABR vol smile, Greeks, curve DV01 and expiry P&L",
   "rates-book":
     "Rates trading book, price and book OIS swaps, swaptions, caps, floors, bond options and option strategies on SOFR, SONIA and €STR, with an optional delta hedge, a trade blotter and positions re-marked for time with PV, P&L, delta, DV01, vega and theta by book",
+  "rates-rfq":
+    "Multi-dealer request for quote on rates products: send a swap, swaption, cap, floor, bond option or strategy to a panel of up to five dealers on a premium, Black vol, normal vol or swap rate basis, watch two-way quotes stream in, then hit, lift, counter or pass before it expires; the VETA desk quotes client RFQs from its own blotter, and a fill books the trade and its delta hedge into the rates book",
   "duration-ladder":
     "Portfolio DV01 attribution ladder, key-rate duration contribution by tenor bucket for a multi-bond fixed income portfolio",
   "vol-surface":
@@ -331,6 +335,7 @@ export const PANEL_CHANNEL_CAPS: Record<PanelId, { out: boolean; in: boolean }> 
   "duration-ladder": { out: false, in: false },
   "rate-option-pricing": { out: false, in: false },
   "rates-book": { out: false, in: false },
+  "rates-rfq": { out: false, in: false },
   "vol-surface": { out: false, in: false },
   "basket-order": { out: false, in: false },
   "client-rfq": { out: false, in: false },
@@ -563,6 +568,16 @@ export const PANEL_PERMISSIONS: Record<PanelId, ReadonlySet<AuthRole>> = {
     "compliance",
     "sales",
     "viewer",
+  ]),
+  "rates-rfq": new Set<AuthRole>([
+    "trader",
+    "desk-head",
+    "risk-manager",
+    "admin",
+    "compliance",
+    "sales",
+    "viewer",
+    "external-client",
   ]),
   "duration-ladder": new Set<AuthRole>([
     "trader",

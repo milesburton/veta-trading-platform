@@ -13,8 +13,11 @@ import {
   MOCK_RATE_OPTION_RESPONSE,
   MOCK_RATE_OPTION_STRATEGY_RESPONSE,
   MOCK_RATES_CATALOGUE,
+  MOCK_RATES_DEALERS,
   MOCK_RATES_POSITIONS,
   MOCK_RATES_QUOTE,
+  MOCK_RATES_RFQ_NOW,
+  MOCK_RATES_RFQS,
   MOCK_RATES_TRADES,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
@@ -278,6 +281,30 @@ export class GatewayMock {
     await page.route("/api/gateway/rates/positions", (route) =>
       route.fulfill(ratesJson(MOCK_RATES_POSITIONS))
     );
+    // RFQ times move to the test's clock, so countdowns read as live.
+    const TIME_KEYS = new Set(["at", "createdAt", "expiresAt", "quotedAt", "nextAt", "ts"]);
+    const rebase = (v: unknown, shift: number): unknown => {
+      if (Array.isArray(v)) return v.map((x) => rebase(x, shift));
+      if (typeof v !== "object" || v === null) return v;
+      return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [
+          k,
+          TIME_KEYS.has(k) && typeof x === "number" ? x + shift : rebase(x, shift),
+        ])
+      );
+    };
+    const rfqs = () => rebase(MOCK_RATES_RFQS, mockNow() - MOCK_RATES_RFQ_NOW) as unknown[];
+    await page.route("/api/gateway/rates/rfq/dealers", (route) =>
+      route.fulfill(ratesJson({ dealers: MOCK_RATES_DEALERS }))
+    );
+    await page.route("/api/gateway/rates/rfq", (route) =>
+      route.fulfill(
+        route.request().method() === "POST"
+          ? ratesJson(rfqs()[1], 201)
+          : ratesJson({ rfqs: rfqs() })
+      )
+    );
+    await page.route("/api/gateway/rates/rfq/*/*", (route) => route.fulfill(ratesJson(rfqs()[1])));
 
     await page.route("/api/gateway/analytics/rate-option-strategy", (route) => {
       if (route.request().method() !== "POST") return route.fallback();

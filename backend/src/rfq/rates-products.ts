@@ -99,9 +99,13 @@ export interface Pricer {
     pv01: number;
     theta: number;
   }>;
-  option(
-    req: OptionTerms
-  ): Promise<{ price: number; premium: number; premiumUnit: "bp" | "per100"; greeks: Greeks }>;
+  option(req: OptionTerms): Promise<{
+    price: number;
+    premium: number;
+    premiumUnit: "bp" | "per100";
+    greeks: Greeks;
+    equivalentVol?: number; // the same price in the other vol convention, single options only
+  }>;
   strategy(
     req: StrategyTerms
   ): Promise<{ price: number; premium: number; premiumUnit: "bp" | "per100"; greeks: Greeks }>;
