@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.147.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.146.0...veta-trading-platform-v1.147.0) (2026-12-24)
+
+
+### Features
+
+* **rfq:** desk chat between traders, sales and clients with a compliance record ([#1539](https://github.com/milesburton/veta-trading-platform/issues/1539)) ([71714c9](https://github.com/milesburton/veta-trading-platform/commit/71714c9f65493fd5859f5662ea5683570d1036e4))
+
 ## [1.146.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.145.0...veta-trading-platform-v1.146.0) (2026-12-24)
 
 
