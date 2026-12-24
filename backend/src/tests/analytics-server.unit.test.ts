@@ -204,6 +204,26 @@ test("[analytics] prices rate options and validates the request", async () => {
   assertEquals((await bad.json()).error, "strike must be a positive number");
 });
 
+test("[analytics] prices rate option strategies and validates the request", async () => {
+  const res = await call("POST", "/rate-option-strategy", {
+    family: "swaption",
+    strategy: "straddle",
+    expiryYears: 1,
+    tenorYears: 5,
+    strike: 0.04,
+    vol: 0.2,
+  });
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.legs.length, 2);
+  assert(body.price > 0);
+  assertEquals((await call("POST", "/rate-option-strategy", "{bad")).status, 400);
+  assertEquals((await call("POST", "/rate-option-strategy", null)).status, 400);
+  const bad = await call("POST", "/rate-option-strategy", { family: "swaption", strategy: "x" });
+  assertEquals(bad.status, 400);
+  assert((await bad.json()).error.startsWith("strategy must be one of"));
+});
+
 test("[analytics] builds a yield curve with or without a body", async () => {
   const withParams = await call("POST", "/yield-curve", { params: { beta0: 0.04 } });
   assertEquals(withParams.status, 200);

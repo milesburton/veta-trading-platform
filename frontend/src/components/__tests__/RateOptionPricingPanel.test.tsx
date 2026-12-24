@@ -8,6 +8,7 @@ let mutationState: { isLoading: boolean; error: unknown } = { isLoading: false, 
 
 vi.mock("../../store/analyticsApi.ts", () => ({
   useGetRateOptionMutation: () => [price, mutationState],
+  useGetRateOptionStrategyMutation: () => [vi.fn(), { isLoading: false, error: null }],
 }));
 
 const SWAPTION: RateOptionResponse = {

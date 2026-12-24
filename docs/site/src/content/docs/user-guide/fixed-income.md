@@ -70,6 +70,36 @@ Volatility is Black (lognormal). The premium is shown in basis points of notiona
 
 Caps and floors also list each caplet (or floorlet) with its reset, forward rate and PV. The service endpoint is `POST /analytics/rate-option` through the gateway.
 
+### Strategies
+
+Switch the panel from **Single option** to **Strategy** to price several options of one family together. Pick the family (swaptions, caps and floors, or bond options), a strategy, a centre strike and a width (the strike spacing, in bp for rates or points for bond options):
+
+| Strategy | Legs (K = centre strike, w = width) | Swaptions | Caps / floors | Bond options |
+| --- | --- | --- | --- | --- |
+| Straddle | long call K, long put K | Payer + receiver | Cap + floor | Call + put |
+| Strangle | long put K−w, long call K+w | Receiver + payer | Floor + cap | Put + call |
+| Bull spread | long call K, short call K+w | Payer spread | Cap spread | Bull call spread |
+| Bear spread | long put K, short put K−w | Receiver spread | Floor spread | Bear put spread |
+| Risk reversal | short put K−w, long call K+w | Long payer | Collar (long cap, short floor) | Long call |
+| Collar | long put K−w, short call K+w | Long receiver | Reverse collar | Collar (long put, short call) |
+| Butterfly | +1 K−w, −2 K, +1 K+w (calls) | Payers | Caps | Calls |
+| Condor | +1 K−1.5w, −1 K−0.5w, −1 K+0.5w, +1 K+1.5w (calls) | Payers | Caps | Calls |
+| Ratio spread | long 1 call K, short 2 calls K+w | Payers | Caps | Calls |
+
+"Call" means a call on the forward: a payer swaption, a cap, or a bond call. "Put" is a receiver, a floor, or a bond put. **Edit legs** copies the priced legs into **Custom legs**, where you can change each leg's option, strike and quantity (negative is short), or add up to eight legs.
+
+The result shows:
+
+- The net premium, as a debit or a credit, in bp of notional or per 100.
+- Each leg's position, premium and PV.
+- The net Greeks.
+- The P&L at expiry against the forward, with the strikes and today's forward marked.
+- The maximum profit, the maximum loss, and the breakevens. A maximum is "Unlimited" when the profile is still moving at the edge of the chart.
+
+Every leg uses the same Black vol unless a custom leg sets its own, so there is no smile. The expiry profile moves every forward by the same amount and keeps today's discounting. For caps and floors it treats every caplet as fixing at the moved forward. The endpoint is `POST /analytics/rate-option-strategy`.
+
+![Rate option strategy builder](/veta-trading-platform/screenshots/05b-rate-option-strategies.png)
+
 ## Vol Surface
 
 The **Vol Surface** panel displays an implied volatility heatmap:

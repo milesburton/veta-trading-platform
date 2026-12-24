@@ -296,3 +296,17 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
     computedAt: Date.now(),
   };
 }
+
+/**
+ * Value at expiry of a validated request if its forward (every caplet forward, for caps and
+ * floors) has moved by each of `moves`, with discounting held at today's curve.
+ */
+export function expiryValues(req: RateOptionRequest, moves: number[]): number[] {
+  const { legs } = priceOn(inputsFor(req), computeYieldCurve(req.curve));
+  return moves.map((move) =>
+    legs.reduce(
+      (sum, leg) => sum + leg.scale * Math.max(0, leg.omega * (leg.forward + move - leg.strike)),
+      0
+    )
+  );
+}

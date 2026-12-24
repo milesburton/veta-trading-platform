@@ -97,6 +97,12 @@ const ROUTES: Route[] = [
     upstream: fixed("/rate-option"),
   },
   {
+    method: "POST",
+    path: "/analytics/rate-option-strategy",
+    service: "analytics",
+    upstream: fixed("/rate-option-strategy"),
+  },
+  {
     method: "GET",
     path: /^\/analytics\/vol-surface\/(.+)$/,
     service: "analytics",

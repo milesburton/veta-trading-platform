@@ -11,6 +11,7 @@ import {
   MOCK_BOND_PRICE_RESPONSE,
   MOCK_DURATION_LADDER_RESPONSE,
   MOCK_RATE_OPTION_RESPONSE,
+  MOCK_RATE_OPTION_STRATEGY_RESPONSE,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
 } from "./constants.ts";
@@ -249,6 +250,15 @@ export class GatewayMock {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(MOCK_RATE_OPTION_RESPONSE),
+      });
+    });
+
+    await page.route("/api/gateway/analytics/rate-option-strategy", (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(MOCK_RATE_OPTION_STRATEGY_RESPONSE),
       });
     });
 
