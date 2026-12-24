@@ -318,7 +318,7 @@
     {
       "panelId": "rate-option-pricing",
       "title": "Rate Options (Black-76)",
-      "description": "Black-76 swaptions, caps, floors and bond options, single or as strategies, with a SABR smile, Greeks and expiry P&L",
+      "description": "Black-76 swaptions, caps, floors and bond options, single or as strategies, on Black or normal vol, with a SABR smile, Greeks and expiry P&L",
       "rendered": true,
       "notes": null,
       "screenshot": "screenshots/panels/rate-option-pricing.png"

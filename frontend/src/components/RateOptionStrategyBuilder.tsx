@@ -1,11 +1,17 @@
 import { type Signal, useSignal } from "@preact/signals-react";
 import {
+  defaultVol,
   resetSmile,
   SmileChart,
   SmileControls,
+  type SmileKind,
   type SmileState,
   smileRequest,
   useSmileState,
+  VEGA_LABEL,
+  VOL_UNITS,
+  VolTypePicker,
+  volLabel,
 } from "@veta/frontend/components/RateOptionSmileControls.tsx";
 import { useGetRateOptionStrategyMutation } from "@veta/frontend/store/analyticsApi.ts";
 import type {
@@ -15,6 +21,7 @@ import type {
   RateOptionStrategyId,
   RateOptionStrategyRequest,
   RateOptionStrategyResponse,
+  RateOptionVolType,
   StrategyLegKind,
   StrategyLegResult,
 } from "@veta/frontend/types/analytics.ts";
@@ -170,7 +177,13 @@ interface Form {
   coupon: Signal<string>;
   legs: Signal<LegDraft[]>;
   smile: SmileState;
+  volType: Signal<RateOptionVolType>;
 }
+
+const kindOf = (family: RateOptionFamily): SmileKind => (family === "bond" ? "bond" : "rates");
+
+const volUnit = (volType: RateOptionVolType, family: RateOptionFamily) =>
+  VOL_UNITS[volType][kindOf(family)];
 
 function requestFor(form: Form): RateOptionStrategyRequest {
   const view = FAMILIES[form.family.value];
@@ -182,10 +195,11 @@ function requestFor(form: Form): RateOptionStrategyRequest {
     tenorYears: Number(form.tenor.value),
     strike: view.toStrike(Number(form.strike.value)),
     ...(custom ? {} : { width: view.toWidth(Number(form.width.value)) }),
-    vol: Number(form.vol.value) / 100,
+    vol: volUnit(form.volType.value, form.family.value).toApi(Number(form.vol.value)),
     notional: Number(form.notionalM.value) * 1_000_000,
     ...(view.coupon ? { couponRate: Number(form.coupon.value) / 100 } : {}),
     ...smileRequest(form.smile),
+    ...(form.volType.value === "normal" ? { volType: "normal" as const } : {}),
     ...(custom
       ? {
           legs: form.legs.value.map((leg) => ({
@@ -245,9 +259,9 @@ function FamilyPicker({ form, onPick }: { form: Form; onPick: () => void }) {
     form.tenor.value = defaults.tenor;
     form.strike.value = defaults.strike;
     form.width.value = defaults.width;
-    form.vol.value = defaults.vol;
+    form.vol.value = defaultVol(form.volType.value, kindOf(family), defaults.vol);
     form.legs.value = [];
-    resetSmile(form.smile, family === "bond" ? "bond" : "rates");
+    resetSmile(form.smile, kindOf(family));
     if (form.strategy.value === "custom") form.strategy.value = "straddle";
     onPick();
   }
@@ -297,6 +311,7 @@ function StrategyPicker({ form }: { form: Form }) {
 }
 
 function Inputs({ form, view }: { form: Form; view: FamilyView }) {
+  const unit = volUnit(form.volType.value, form.family.value);
   const custom = form.strategy.value === "custom";
   return (
     <div className="grid grid-cols-3 gap-2">
@@ -316,9 +331,9 @@ function Inputs({ form, view }: { form: Form; view: FamilyView }) {
         <Field label={view.widthLabel} value={form.width} step={view.widthStep} testId="rs-width" />
       )}
       <Field
-        label={form.smile.on.value ? "ATM vol %" : "Vol %"}
+        label={volLabel(unit.label, form.smile.on.value)}
         value={form.vol}
-        step="0.5"
+        step={unit.step}
         testId="rs-vol"
       />
       <Field label="Notional (m)" value={form.notionalM} step="1" testId="rs-notional" />
@@ -444,6 +459,7 @@ function NetSummary({ r }: { r: RateOptionStrategyResponse }) {
 
 function LegTable({ r }: { r: RateOptionStrategyResponse }) {
   const view = FAMILIES[r.family];
+  const formatVol = volUnit(r.volType, r.family).format;
   return (
     <div className="rounded bg-panel">
       <table className="w-full text-[10px] tabular-nums" data-testid="strategy-legs">
@@ -470,7 +486,7 @@ function LegTable({ r }: { r: RateOptionStrategyResponse }) {
               <td className="px-2 py-0.5">
                 {view.kinds[leg.kind]} {view.showStrike(leg.strike)}
               </td>
-              <td className="px-2 py-0.5 text-right">{(leg.vol * 100).toFixed(2)}%</td>
+              <td className="px-2 py-0.5 text-right">{formatVol(leg.vol)}</td>
               <td className="px-2 py-0.5 text-right">{leg.premium.toFixed(2)}</td>
               <td className="px-2 py-0.5 text-right">{money(leg.pv)}</td>
             </tr>
@@ -481,15 +497,17 @@ function LegTable({ r }: { r: RateOptionStrategyResponse }) {
   );
 }
 
-const GREEK_ROWS: { key: keyof RateOptionGreeks; label: (move: string) => string }[] = [
-  { key: "delta", label: (move) => `Δ Delta (per ${move} fwd)` },
-  { key: "gamma", label: (move) => `Γ Gamma (per ${move}²)` },
-  { key: "vega", label: () => "ν Vega (per vol pt)" },
+type Units = { move: string; vega: string };
+
+const GREEK_ROWS: { key: keyof RateOptionGreeks; label: (u: Units) => string }[] = [
+  { key: "delta", label: (u) => `Δ Delta (per ${u.move} fwd)` },
+  { key: "gamma", label: (u) => `Γ Gamma (per ${u.move}²)` },
+  { key: "vega", label: (u) => `ν Vega (${u.vega})` },
   { key: "theta", label: () => "Θ Theta (per day)" },
   { key: "dv01", label: () => "DV01 (curve +1bp)" },
 ];
 
-function NetGreeks({ greeks, move }: { greeks: RateOptionGreeks; move: string }) {
+function NetGreeks({ greeks, units }: { greeks: RateOptionGreeks; units: Units }) {
   return (
     <div>
       <div className="text-[10px] text-muted uppercase tracking-wide mb-1">Net Greeks (PV)</div>
@@ -499,7 +517,7 @@ function NetGreeks({ greeks, move }: { greeks: RateOptionGreeks; move: string })
             key={key}
             className="flex justify-between items-center py-1 border-b border-panel last:border-0"
           >
-            <span className="text-muted text-[11px]">{label(move)}</span>
+            <span className="text-muted text-[11px]">{label(units)}</span>
             <span
               className={`text-[11px] tabular-nums font-mono ${
                 greeks[key] < 0 ? "text-red-400" : "text-secondary"
@@ -627,18 +645,23 @@ function StrategyResult({ r }: { r: RateOptionStrategyResponse }) {
       <div className="text-[11px] font-semibold text-secondary">{r.label}</div>
       <NetSummary r={r} />
       <LegTable r={r} />
-      <NetGreeks greeks={r.greeks} move={FAMILIES[r.family].move} />
+      <NetGreeks
+        greeks={r.greeks}
+        units={{ move: FAMILIES[r.family].move, vega: VEGA_LABEL[r.vegaUnit] }}
+      />
       <PayoffChart r={r} />
       {r.smileCurve && (
         <SmileChart
           points={r.smileCurve}
           strikes={r.legs.map((leg) => leg.strike)}
           formatStrike={FAMILIES[r.family].showStrike}
+          formatVol={volUnit(r.volType, r.family).format}
         />
       )}
       <Profile r={r} />
       <div className="text-[9px] text-divider text-right">
-        Computed {formatUtcTime(r.computedAt)} · Black-76
+        Computed {formatUtcTime(r.computedAt)} ·{" "}
+        {r.volType === "normal" ? "Bachelier normal vol" : "Black-76"}
         {r.smileCurve ? " with a SABR smile" : ", one flat vol"}, forwards moved in parallel
       </div>
     </div>
@@ -692,6 +715,7 @@ function useStrategyForm(): Form {
     coupon: useSignal("4.50"),
     legs: useSignal<LegDraft[]>([]),
     smile: useSmileState(),
+    volType: useSignal<RateOptionVolType>("lognormal"),
   };
 }
 
@@ -737,6 +761,16 @@ export function RateOptionStrategyBuilder() {
         />
         <StrategyPicker form={form} />
         <Inputs form={form} view={view} />
+        <VolTypePicker
+          volType={form.volType.value}
+          testId="rs"
+          onPick={(volType) => {
+            form.volType.value = volType;
+            const family = form.family.value;
+            form.vol.value = defaultVol(volType, kindOf(family), FAMILIES[family].defaults.vol);
+            result.value = null;
+          }}
+        />
         <SmileControls state={form.smile} testId="rs" />
         {form.strategy.value === "custom" && <LegEditor form={form} view={view} />}
         <Actions loading={isLoading} result={result.value} onCustomise={customise} />

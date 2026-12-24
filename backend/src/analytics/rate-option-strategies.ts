@@ -127,6 +127,7 @@ function legRequest(req: RateOptionStrategyRequest, leg: StrategyLegInput): Rate
     notional: req.notional,
     couponRate: req.couponRate,
     smile: req.smile,
+    volType: req.volType,
     curve: req.curve,
   };
 }
@@ -296,6 +297,8 @@ export function priceRateOptionStrategy(
     price,
     premium: legs.reduce((sum, leg) => sum + leg.quantity * leg.premium, 0),
     premiumUnit: reference.premiumUnit,
+    volType: reference.volType,
+    vegaUnit: reference.vegaUnit,
     greeks: summed(legs.map((leg) => leg.greeks)),
     payoff,
     ...(reference.smileCurve ? { smileCurve: reference.smileCurve } : {}),

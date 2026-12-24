@@ -213,3 +213,57 @@ test("[rate-options] smile parameters are validated", () => {
   assertEquals(v({ rho: 0 }), "smile.nu must be 0 to 5");
   assertEquals(v(SKEW), null);
 });
+
+const NORMAL = { ...SWAPTION, volType: "normal" as const, vol: 0.0085 };
+
+test("[rate-options] normal vol: payer minus receiver still equals the forward swap (parity)", () => {
+  const payer = priceRateOption(NORMAL);
+  const receiver = priceRateOption({ ...NORMAL, side: "receiver" });
+  const swap = payer.notional * payer.annuity * (payer.forward - NORMAL.strike);
+  assertAlmostEquals(payer.price - receiver.price, swap, 1e-6);
+  assertEquals(payer.volType, "normal");
+  assertEquals(payer.vegaUnit, "bp");
+});
+
+test("[rate-options] normal vol: ATM premium is annuity × notional × σ √T / √(2π)", () => {
+  const forward = priceRateOption(NORMAL).forward;
+  const r = priceRateOption({ ...NORMAL, strike: forward });
+  assertAlmostEquals(r.price, (r.notional * r.annuity * 0.0085) / Math.sqrt(2 * Math.PI), 1e-6);
+});
+
+test("[rate-options] equivalent vols round-trip between Black and normal", () => {
+  const black = priceRateOption(SWAPTION);
+  assert(black.equivalentVol !== undefined);
+  assertGreater(black.equivalentVol, 0.006);
+  assertGreater(0.012, black.equivalentVol);
+  const normal = priceRateOption({ ...SWAPTION, volType: "normal", vol: black.equivalentVol });
+  assertAlmostEquals(normal.price, black.price, black.price * 1e-6);
+  assertAlmostEquals(normal.equivalentVol ?? 0, SWAPTION.vol, 1e-6);
+});
+
+test("[rate-options] normal vega is per 1bp of vol, bond options per 0.1 point", () => {
+  const r = priceRateOption(NORMAL);
+  const up = priceRateOption({ ...NORMAL, vol: 0.0086 }).price;
+  assertAlmostEquals(r.greeks.vega, up - r.price, Math.abs(r.greeks.vega) * 0.01);
+  assertEquals(priceRateOption({ ...BOND, volType: "normal", vol: 6 }).vegaUnit, "tenth-point");
+  assertEquals(priceRateOption(SWAPTION).vegaUnit, "vol-point");
+});
+
+test("[rate-options] caps under normal vol price each caplet, with a normal smile too", () => {
+  const flat = priceRateOption({ ...CAP, volType: "normal", vol: 0.009 });
+  assertGreater(flat.price, 0);
+  assertEquals(flat.equivalentVol, undefined);
+  const smile = priceRateOption({
+    ...CAP,
+    strike: 0.03,
+    volType: "normal",
+    vol: 0.009,
+    smile: { beta: 0, rho: 0.2, nu: 0.4 },
+  });
+  const vols = (smile.caplets ?? []).map((c) => c.vol);
+  assertGreater(Math.max(...vols) - Math.min(...vols), 1e-5);
+  assertEquals(
+    validateRateOptionRequest({ ...CAP, volType: "bachelier" } as unknown as RateOptionRequest),
+    "volType must be lognormal or normal"
+  );
+});

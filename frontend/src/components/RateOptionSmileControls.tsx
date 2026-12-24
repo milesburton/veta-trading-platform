@@ -1,5 +1,10 @@
 import { type Signal, useSignal } from "@preact/signals-react";
-import type { RateOptionSmile, SmilePoint } from "@veta/frontend/types/analytics.ts";
+import type {
+  RateOptionResponse,
+  RateOptionSmile,
+  RateOptionVolType,
+  SmilePoint,
+} from "@veta/frontend/types/analytics.ts";
 
 /** SABR inputs as typed. Off means a flat vol. */
 export interface SmileState {
@@ -115,17 +120,19 @@ export function SmileChart({
   points,
   strikes,
   formatStrike,
+  formatVol,
 }: {
   points: SmilePoint[];
   strikes: number[];
   formatStrike: (strike: number) => string;
+  formatVol: (vol: number) => string;
 }) {
   const { sx, sy, v0, v1, k0, k1 } = scale(points);
   const line = points.map((p) => `${sx(p.strike).toFixed(1)},${sy(p.vol).toFixed(1)}`).join(" ");
   return (
     <div>
       <div className="text-[10px] text-muted uppercase tracking-wide mb-1">
-        Vol smile (SABR) · {(v0 * 100).toFixed(1)}% to {(v1 * 100).toFixed(1)}%
+        Vol smile (SABR) · {formatVol(v0)} to {formatVol(v1)}
       </div>
       <div className="rounded bg-panel p-2">
         <svg
@@ -161,6 +168,93 @@ export function SmileChart({
           <span>{formatStrike(k1)}</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+interface VolUnit {
+  label: string;
+  step: string;
+  toApi: (typed: number) => number;
+  format: (vol: number) => string;
+}
+
+const PERCENT: VolUnit = {
+  label: "Vol %",
+  step: "0.5",
+  toApi: (typed) => typed / 100,
+  format: (vol) => `${(vol * 100).toFixed(2)}%`,
+};
+
+/** How each vol convention is typed and shown: Black in %, normal in bp (rates) or points (bonds). */
+export const VOL_UNITS: Record<RateOptionVolType, Record<SmileKind, VolUnit>> = {
+  lognormal: { rates: PERCENT, bond: PERCENT },
+  normal: {
+    rates: {
+      label: "Normal vol (bp)",
+      step: "1",
+      toApi: (typed) => typed / 10_000,
+      format: (vol) => `${(vol * 10_000).toFixed(1)}bp`,
+    },
+    bond: {
+      label: "Normal vol (points)",
+      step: "0.1",
+      toApi: (typed) => typed,
+      format: (vol) => `${vol.toFixed(2)} pts`,
+    },
+  },
+};
+
+/** The vol field's label: "Vol %", or "ATM vol %" once a smile makes it the at-the-money vol. */
+export const volLabel = (label: string, atm: boolean): string =>
+  atm ? `ATM ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label;
+
+/** Typical normal vols: about 85bp for a 1y5y swaption, 6 points on a 10-year bond. */
+const NORMAL_DEFAULT: Record<SmileKind, string> = { rates: "85", bond: "6" };
+
+/** The vol to start from when the convention or instrument changes. */
+export function defaultVol(volType: RateOptionVolType, kind: SmileKind, black: string): string {
+  return volType === "normal" ? NORMAL_DEFAULT[kind] : black;
+}
+
+export const VEGA_LABEL: Record<RateOptionResponse["vegaUnit"], string> = {
+  "vol-point": "per vol pt",
+  bp: "per 1bp vol",
+  "tenth-point": "per 0.1pt vol",
+};
+
+const VOL_TYPES: { id: RateOptionVolType; label: string }[] = [
+  { id: "lognormal", label: "Black (lognormal)" },
+  { id: "normal", label: "Normal (Bachelier)" },
+];
+
+export function VolTypePicker({
+  volType,
+  onPick,
+  testId,
+}: {
+  volType: RateOptionVolType;
+  onPick: (volType: RateOptionVolType) => void;
+  testId: string;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1" role="group" aria-label="Vol convention">
+      {VOL_TYPES.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          data-testid={`${testId}-voltype-${id}`}
+          aria-pressed={volType === id}
+          onClick={() => onPick(id)}
+          className={`rounded py-1 text-[11px] font-semibold transition-colors ${
+            volType === id
+              ? "bg-violet-900 text-violet-100"
+              : "bg-panel text-muted hover:text-default"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
