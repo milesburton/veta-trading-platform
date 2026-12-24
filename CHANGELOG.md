@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.145.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.144.0...veta-trading-platform-v1.145.0) (2026-12-24)
+
+
+### Features
+
+* **rfq:** rates product catalogue and booking (phase 1 of [#1530](https://github.com/milesburton/veta-trading-platform/issues/1530)) ([#1533](https://github.com/milesburton/veta-trading-platform/issues/1533)) ([4c21bcc](https://github.com/milesburton/veta-trading-platform/commit/4c21bcc714ab2364e9321d5545c6a5f19c911ceb))
+
 ## [1.144.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.143.0...veta-trading-platform-v1.144.0) (2026-12-24)
 
 
