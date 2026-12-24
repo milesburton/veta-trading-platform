@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.146.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.145.0...veta-trading-platform-v1.146.0) (2026-12-24)
+
+
+### Features
+
+* **rfq:** multi-dealer rates RFQ (rates epic phase 2) ([#1536](https://github.com/milesburton/veta-trading-platform/issues/1536)) ([26fbe59](https://github.com/milesburton/veta-trading-platform/commit/26fbe59149b211f2253d398d960d5a3de912fe4e))
+
 ## [1.145.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.144.0...veta-trading-platform-v1.145.0) (2026-12-24)
 
 
