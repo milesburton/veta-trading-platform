@@ -56,7 +56,7 @@ const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
   "spread-analysis": "G-spread, Z-spread and OAS for corporate bonds vs the government curve",
   "duration-ladder": "Portfolio DV01 key-rate attribution by tenor bucket, stacked bar chart",
   "rate-option-pricing":
-    "Black-76 swaptions, caps, floors and bond options, single or as strategies, with a SABR smile, Greeks and expiry P&L",
+    "Black-76 swaptions, caps, floors and bond options, single or as strategies, on Black or normal vol, with a SABR smile, Greeks and expiry P&L",
   "vol-surface": "Implied vol heatmap (5 expiries × 9 strikes), click to prefill Option Pricing",
   "basket-order":
     "Multi-leg basket order builder, set target notional, assign weights, and submit all legs at once",

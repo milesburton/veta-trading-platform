@@ -100,6 +100,23 @@ With the smile off, every leg uses the same Black vol unless a custom leg sets i
 
 ![Rate option strategy builder](/veta-trading-platform/screenshots/05b-rate-option-strategies.png)
 
+### Normal (Bachelier) vol
+
+Rate options trade on normal vol, quoted in basis points. Pick **Normal (Bachelier)** in either mode to price on it instead of a Black (lognormal) vol.
+
+| Instrument | Black vol input | Normal vol input | Vega quoted per |
+| --- | --- | --- | --- |
+| Swaptions, caps, floors | % of the forward (e.g. 20) | bp of rate (e.g. 85) | 1 vol point (Black) or 1bp of normal vol |
+| Bond options | % of the forward price (e.g. 6) | price points (e.g. 6) | 1 vol point (Black) or 0.1 of a point |
+
+The Bachelier model works from the absolute spread between forward and strike, so it stays sensible as rates near zero. Payer−receiver and cap−floor parity hold exactly, as they do under Black.
+
+For a single swaption or bond option, the result also shows the **equivalent vol** in the other convention: the vol that gives the same price. Caps and floors are strips of options at different forwards, so they show no equivalent.
+
+With a smile on, the normal model uses Hagan's normal SABR formula. Alpha is fitted so the ATM normal vol matches the input. Set β to 0 for a pure normal SABR.
+
+![Swaption priced on a normal vol](/veta-trading-platform/screenshots/05d-rate-option-normal-vol.png)
+
 ### Volatility smile (SABR)
 
 Tick **SABR smile** in either mode to stop using one flat vol. The vol field becomes the at-the-money vol, and every strike gets its own Black vol from the SABR model (Hagan's lognormal approximation). The smile has three inputs:

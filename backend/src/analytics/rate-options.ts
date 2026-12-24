@@ -8,7 +8,7 @@
  */
 
 import { normCdf, normPdf } from "./black-scholes.ts";
-import { type SabrParams, smileVol } from "./sabr.ts";
+import { type SabrParams, smileNormalVol, smileVol } from "./sabr.ts";
 import type {
   CapletRow,
   RateOptionGreeks,
@@ -16,6 +16,7 @@ import type {
   RateOptionResponse,
   RateOptionSide,
   RateOptionSmile,
+  RateOptionVolType,
   SmilePoint,
   YieldCurvePoint,
 } from "./types.ts";
@@ -40,11 +41,15 @@ const bumped = (curve: Curve, by: number): Curve =>
 const schedule = (start: number, length: number, step: number): number[] =>
   Array.from({ length: Math.round(length / step) }, (_, i) => start + (i + 1) * step);
 
-/** One Black-76 option on forward F, scaled by `scale` (annuity × notional, in PV terms). */
+/**
+ * One option on forward F, scaled by `scale` (annuity × notional, in PV terms): Black-76 on a
+ * lognormal vol, or Bachelier on a normal vol (absolute, in the forward's own units).
+ */
 interface BlackLeg {
   forward: number;
   strike: number;
   vol: number;
+  normal: boolean;
   expiry: number;
   omega: 1 | -1; // +1 call on the forward, -1 put
   scale: number;
@@ -58,17 +63,36 @@ interface LegValue {
   theta: number; // per year
 }
 
-function black({ forward: F, strike: K, vol, expiry: T, omega, scale }: BlackLeg): LegValue {
-  if (T <= 0 || vol <= 0) {
-    const intrinsic = Math.max(0, omega * (F - K));
-    return {
-      price: scale * intrinsic,
-      delta: intrinsic > 0 ? scale * omega : 0,
-      gamma: 0,
-      vega: 0,
-      theta: 0,
-    };
-  }
+function intrinsicValue({ forward: F, strike: K, omega, scale }: BlackLeg): LegValue {
+  const intrinsic = Math.max(0, omega * (F - K));
+  return {
+    price: scale * intrinsic,
+    delta: intrinsic > 0 ? scale * omega : 0,
+    gamma: 0,
+    vega: 0,
+    theta: 0,
+  };
+}
+
+function bachelier({ forward: F, strike: K, vol, expiry: T, omega, scale }: BlackLeg): LegValue {
+  const sd = vol * Math.sqrt(T);
+  const d = (F - K) / sd;
+  const pdf = normPdf(d);
+  return {
+    price: scale * (omega * (F - K) * normCdf(omega * d) + sd * pdf),
+    delta: scale * omega * normCdf(omega * d),
+    gamma: (scale * pdf) / sd,
+    vega: scale * Math.sqrt(T) * pdf,
+    theta: (-scale * vol * pdf) / (2 * Math.sqrt(T)),
+  };
+}
+
+function black(leg: BlackLeg): LegValue {
+  if (leg.expiry <= 0 || leg.vol <= 0) return intrinsicValue(leg);
+  return leg.normal ? bachelier(leg) : lognormal(leg);
+}
+
+function lognormal({ forward: F, strike: K, vol, expiry: T, omega, scale }: BlackLeg): LegValue {
   const sd = vol * Math.sqrt(T);
   const d1 = (Math.log(F / K) + 0.5 * sd * sd) / sd;
   const d2 = d1 - sd;
@@ -92,7 +116,8 @@ interface Priced {
 /** The Black vol for one option: flat, or read off the SABR smile fitted to the ATM vol. */
 function volAt(req: Inputs, forward: number, strike: number, expiry: number): number {
   if (!req.smile || expiry <= 0) return req.vol;
-  return smileVol(forward, strike, expiry, req.vol, req.smile);
+  const fit = req.volType === "normal" ? smileNormalVol : smileVol;
+  return fit(forward, strike, expiry, req.vol, req.smile);
 }
 
 function swaptionLegs(req: Inputs, curve: Curve): Priced {
@@ -109,6 +134,7 @@ function swaptionLegs(req: Inputs, curve: Curve): Priced {
         forward,
         strike,
         vol: volAt(req, forward, strike, T),
+        normal: req.volType === "normal",
         expiry: T,
         omega,
         scale: notional * annuity,
@@ -128,6 +154,7 @@ function capLegs(req: Inputs, curve: Curve, omega: 1 | -1): Priced {
       forward,
       strike,
       vol: volAt(req, forward, strike, reset),
+      normal: req.volType === "normal",
       expiry: reset,
       omega,
       scale: notional * CAPLET_STEP * dfPay,
@@ -171,6 +198,7 @@ function bondOptionLegs(req: Inputs, curve: Curve): Priced {
         forward,
         strike,
         vol: volAt(req, forward, strike, T),
+        normal: req.volType === "normal",
         expiry: T,
         omega,
         scale: (notional / 100) * dfExpiry,
@@ -220,6 +248,8 @@ const MIN_TENOR: Record<Instrument, number> = {
   floor: 2 * CAPLET_STEP,
   "bond-option": SWAP_FIXED_STEP,
 };
+
+const VOL_TYPES: RateOptionVolType[] = ["lognormal", "normal"];
 
 const within = (n: unknown, lo: number, hi: number): boolean =>
   typeof n === "number" && Number.isFinite(n) && n >= lo && n <= hi;
@@ -271,6 +301,10 @@ const CHECKS: Check[] = [
       ? null
       : "couponRate must be zero or more",
   (r) => smileProblem(r.smile),
+  (r) =>
+    r.volType === undefined || VOL_TYPES.includes(r.volType)
+      ? null
+      : "volType must be lognormal or normal",
 ];
 
 /** A message describing what is wrong with the request, or null if it can be priced. */
@@ -323,6 +357,7 @@ function inputsFor(req: RateOptionRequest): Inputs {
     notional: orDefault(req.notional, DEFAULT_NOTIONAL),
     couponRate: orDefault(req.couponRate, DEFAULT_COUPON),
     smile: smileFor(req),
+    volType: orDefault(req.volType, "lognormal"),
   };
 }
 
@@ -336,7 +371,47 @@ function greeksFor(legs: BlackLeg[], move: number, dv01: number, vega: number): 
   };
 }
 
-const VOL_POINT = 0.01;
+/** The vol move vega is quoted for: 1 vol point, 1bp of normal vol, or 0.1 of a price point. */
+function vegaStep(inputs: Inputs): { step: number; unit: RateOptionResponse["vegaUnit"] } {
+  if (inputs.volType === "lognormal") return { step: 0.01, unit: "vol-point" };
+  if (inputs.instrument === "bond-option") return { step: 0.1, unit: "tenth-point" };
+  return { step: ONE_BP, unit: "bp" };
+}
+
+/** Search range for an implied vol in each convention, rates and bond prices alike. */
+const IMPLIED_RANGE = { lognormal: [1e-6, 5], normalRate: [1e-9, 0.2], normalPrice: [1e-6, 100] };
+
+function impliedRange(normal: boolean, bond: boolean): number[] {
+  if (!normal) return IMPLIED_RANGE.lognormal;
+  return bond ? IMPLIED_RANGE.normalPrice : IMPLIED_RANGE.normalRate;
+}
+
+/** The vol in `leg`'s convention at which it is worth `target`, by bisection over [lo, hi]. */
+function impliedVol(leg: BlackLeg, target: number, [lo, hi]: [number, number]): number {
+  const [a, b] = Array.from({ length: 100 }).reduce<[number, number]>(
+    ([low, high]) => {
+      const mid = (low + high) / 2;
+      return black({ ...leg, vol: mid }).price < target ? [mid, high] : [low, mid];
+    },
+    [lo, hi]
+  );
+  return (a + b) / 2;
+}
+
+const hasTimeValue = (leg: BlackLeg): boolean =>
+  leg.expiry > 0 && black(leg).price > intrinsicValue(leg).price + 1e-9 * leg.scale;
+
+/**
+ * The vol in the other convention that gives the same price. Only for single options (not cap
+ * strips) with some time value.
+ */
+function equivalentVol(inputs: Inputs, legs: BlackLeg[]): number | undefined {
+  const leg = legs.length === 1 ? legs[0] : undefined;
+  if (!leg || !hasTimeValue(leg)) return undefined;
+  const other = { ...leg, normal: !leg.normal };
+  const range = impliedRange(other.normal, inputs.instrument === "bond-option");
+  return impliedVol(other, black(leg).price, range as [number, number]);
+}
 const SMILE_POINTS = 21;
 /** How far either side of the forward the smile curve reaches, as a fraction of it. */
 const SMILE_REACH: Record<Instrument, number> = {
@@ -377,9 +452,11 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
   const up = total(priceOn(inputs, bumped(curve, ONE_BP)).legs, (v) => v.price);
   const priceAtVol = (vol: number) =>
     total(priceOn({ ...inputs, vol }, curve).legs, (v) => v.price);
+  const { step, unit } = vegaStep(inputs);
   const vega = inputs.smile
-    ? priceAtVol(inputs.vol + VOL_POINT / 2) - priceAtVol(inputs.vol - VOL_POINT / 2)
-    : total(base.legs, (v) => v.vega) * VOL_POINT;
+    ? priceAtVol(inputs.vol + step / 2) - priceAtVol(inputs.vol - step / 2)
+    : total(base.legs, (v) => v.vega) * step;
+  const equivalent = equivalentVol(inputs, base.legs);
   return {
     instrument: inputs.instrument,
     side: inputs.side,
@@ -393,7 +470,10 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
     price,
     premium: (price / inputs.notional) * quoting.perNotional,
     premiumUnit: quoting.unit,
+    volType: inputs.volType,
+    vegaUnit: unit,
     strikeVol: strikeVol(base.legs),
+    ...(equivalent === undefined ? {} : { equivalentVol: equivalent }),
     ...(inputs.smile ? { smile: inputs.smile, smileCurve: smileCurve(inputs, base) } : {}),
     greeks: greeksFor(base.legs, quoting.move, up - price, vega),
     caplets: base.caplets,

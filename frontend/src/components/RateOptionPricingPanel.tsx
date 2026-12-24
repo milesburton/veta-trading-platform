@@ -1,11 +1,17 @@
 import { type Signal, useSignal } from "@preact/signals-react";
 import {
+  defaultVol,
   resetSmile,
   SmileChart,
   SmileControls,
+  type SmileKind,
   type SmileState,
   smileRequest,
   useSmileState,
+  VEGA_LABEL,
+  VOL_UNITS,
+  VolTypePicker,
+  volLabel,
 } from "@veta/frontend/components/RateOptionSmileControls.tsx";
 import { RateOptionStrategyBuilder } from "@veta/frontend/components/RateOptionStrategyBuilder.tsx";
 import { useGetRateOptionMutation } from "@veta/frontend/store/analyticsApi.ts";
@@ -16,6 +22,7 @@ import type {
   RateOptionRequest,
   RateOptionResponse,
   RateOptionSide,
+  RateOptionVolType,
 } from "@veta/frontend/types/analytics.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 
@@ -132,7 +139,14 @@ interface Form {
   notionalM: Signal<string>;
   coupon: Signal<string>;
   smile: SmileState;
+  volType: Signal<RateOptionVolType>;
 }
+
+const kindOf = (instrument: RateOptionInstrument): SmileKind =>
+  instrument === "bond-option" ? "bond" : "rates";
+
+const volUnit = (volType: RateOptionVolType, instrument: RateOptionInstrument) =>
+  VOL_UNITS[volType][kindOf(instrument)];
 
 /** The API request for the form: rates as decimals, notional in units, extras only where used. */
 function requestFor(form: Form): RateOptionRequest {
@@ -143,10 +157,11 @@ function requestFor(form: Form): RateOptionRequest {
     ...(view.expiry ? { expiryYears: Number(form.expiry.value) } : {}),
     tenorYears: Number(form.tenor.value),
     strike: view.toStrike(Number(form.strike.value)),
-    vol: Number(form.vol.value) / 100,
+    vol: volUnit(form.volType.value, form.instrument.value).toApi(Number(form.vol.value)),
     notional: Number(form.notionalM.value) * 1_000_000,
     ...(view.coupon ? { couponRate: Number(form.coupon.value) / 100 } : {}),
     ...smileRequest(form.smile),
+    ...(form.volType.value === "normal" ? { volType: "normal" as const } : {}),
   };
 }
 
@@ -221,17 +236,51 @@ function Summary({ r, view }: { r: RateOptionResponse; view: InstrumentView }) {
           <div className="font-mono text-default">{r.annuity.toFixed(4)}</div>
         </div>
       </div>
-      {r.smile && (
-        <div className="mt-2 flex justify-between text-[10px]" data-testid="rate-option-strike-vol">
-          <span className="text-muted">Vol at strike (ATM {(r.vol * 100).toFixed(2)}%)</span>
-          <span className="font-mono text-violet-300">{(r.strikeVol * 100).toFixed(2)}%</span>
-        </div>
-      )}
+      <VolLines r={r} />
     </div>
   );
 }
 
-function Greeks({ greeks, move }: { greeks: RateOptionGreeks; move: string }) {
+const OTHER: Record<RateOptionVolType, RateOptionVolType> = {
+  lognormal: "normal",
+  normal: "lognormal",
+};
+const OTHER_LABEL: Record<RateOptionVolType, string> = {
+  lognormal: "Equivalent normal vol",
+  normal: "Equivalent Black vol",
+};
+
+/** The vol at the strike (with a smile) and the same price in the other convention. */
+function VolLines({ r }: { r: RateOptionResponse }) {
+  const format = volUnit(r.volType, r.instrument).format;
+  const otherFormat = volUnit(OTHER[r.volType], r.instrument).format;
+  return (
+    <>
+      {r.smile && (
+        <div className="mt-2 flex justify-between text-[10px]" data-testid="rate-option-strike-vol">
+          <span className="text-muted">Vol at strike (ATM {format(r.vol)})</span>
+          <span className="font-mono text-violet-300">{format(r.strikeVol)}</span>
+        </div>
+      )}
+      {r.equivalentVol !== undefined && (
+        <div className="mt-1 flex justify-between text-[10px]" data-testid="rate-option-equiv-vol">
+          <span className="text-muted">{OTHER_LABEL[r.volType]}</span>
+          <span className="font-mono text-default">{otherFormat(r.equivalentVol)}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Greeks({
+  greeks,
+  move,
+  vegaUnit,
+}: {
+  greeks: RateOptionGreeks;
+  move: string;
+  vegaUnit: RateOptionResponse["vegaUnit"];
+}) {
   return (
     <div>
       <div className="text-[10px] text-muted uppercase tracking-wide mb-1">Greeks (PV)</div>
@@ -247,9 +296,9 @@ function Greeks({ greeks, move }: { greeks: RateOptionGreeks; move: string }) {
           title="Change in delta for a further move in the forward"
         />
         <GreekRow
-          label="ν Vega (per vol pt)"
+          label={`ν Vega (${VEGA_LABEL[vegaUnit]})`}
           value={greeks.vega}
-          title="PV change for +1 point of Black volatility"
+          title="PV change for a rise in volatility (the ATM vol, when a smile is on)"
         />
         <GreekRow
           label="Θ Theta (per day)"
@@ -266,7 +315,15 @@ function Greeks({ greeks, move }: { greeks: RateOptionGreeks; move: string }) {
   );
 }
 
-function Caplets({ rows, label }: { rows: CapletRow[]; label: string }) {
+function Caplets({
+  rows,
+  label,
+  formatVol,
+}: {
+  rows: CapletRow[];
+  label: string;
+  formatVol: (vol: number) => string;
+}) {
   return (
     <div>
       <div className="text-[10px] text-muted uppercase tracking-wide mb-1">
@@ -287,7 +344,7 @@ function Caplets({ rows, label }: { rows: CapletRow[]; label: string }) {
               <tr key={c.resetYears} className="border-t border-divider/40">
                 <td className="px-2 py-0.5">{c.resetYears.toFixed(2)}y</td>
                 <td className="px-2 py-0.5 text-right">{(c.forward * 100).toFixed(3)}%</td>
-                <td className="px-2 py-0.5 text-right">{(c.vol * 100).toFixed(2)}%</td>
+                <td className="px-2 py-0.5 text-right">{formatVol(c.vol)}</td>
                 <td className="px-2 py-0.5 text-right">{money(c.price)}</td>
               </tr>
             ))}
@@ -300,17 +357,26 @@ function Caplets({ rows, label }: { rows: CapletRow[]; label: string }) {
 
 function Result({ r }: { r: RateOptionResponse }) {
   const view = VIEWS[r.instrument];
+  const unit = volUnit(r.volType, r.instrument);
   const caplets = r.caplets ?? [];
   return (
     <div className="space-y-3" data-testid="rate-option-result">
       <Summary r={r} view={view} />
-      <Greeks greeks={r.greeks} move={view.move} />
+      <Greeks greeks={r.greeks} move={view.move} vegaUnit={r.vegaUnit} />
       {r.smileCurve && (
-        <SmileChart points={r.smileCurve} strikes={[r.strike]} formatStrike={view.formatForward} />
+        <SmileChart
+          points={r.smileCurve}
+          strikes={[r.strike]}
+          formatStrike={view.formatForward}
+          formatVol={unit.format}
+        />
       )}
-      {caplets.length > 0 && <Caplets rows={caplets} label={view.capletsLabel} />}
+      {caplets.length > 0 && (
+        <Caplets rows={caplets} label={view.capletsLabel} formatVol={unit.format} />
+      )}
       <div className="text-[9px] text-divider text-right">
-        Computed {formatUtcTime(r.computedAt)} · Black-76 lognormal vol
+        Computed {formatUtcTime(r.computedAt)} ·{" "}
+        {r.volType === "normal" ? "Bachelier normal vol" : "Black-76 lognormal vol"}
         {r.smile ? ", SABR smile" : ""}
       </div>
     </div>
@@ -324,8 +390,8 @@ function InstrumentPicker({ form, onPick }: { form: Form; onPick: () => void }) 
     form.side.value = view.sides[0] as RateOptionSide;
     form.tenor.value = view.defaults.tenor;
     form.strike.value = view.defaults.strike;
-    form.vol.value = view.defaults.vol;
-    resetSmile(form.smile, i === "bond-option" ? "bond" : "rates");
+    form.vol.value = defaultVol(form.volType.value, kindOf(i), view.defaults.vol);
+    resetSmile(form.smile, kindOf(i));
     onPick();
   }
   return (
@@ -373,6 +439,7 @@ function SidePicker({ side, sides }: { side: Signal<RateOptionSide>; sides: Rate
 }
 
 function Inputs({ form, view }: { form: Form; view: InstrumentView }) {
+  const unit = volUnit(form.volType.value, form.instrument.value);
   return (
     <div className="grid grid-cols-3 gap-2">
       {view.expiry && (
@@ -386,9 +453,9 @@ function Inputs({ form, view }: { form: Form; view: InstrumentView }) {
         testId="ro-strike"
       />
       <Field
-        label={form.smile.on.value ? "ATM vol %" : "Vol %"}
+        label={volLabel(unit.label, form.smile.on.value)}
         value={form.vol}
-        step="0.5"
+        step={unit.step}
         testId="ro-vol"
       />
       <Field label="Notional (m)" value={form.notionalM} step="1" testId="ro-notional" />
@@ -468,7 +535,7 @@ export function RateOptionPricingPanel() {
       data-testid="rate-option-panel"
     >
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-secondary">Rate Options · Black-76</span>
+        <span className="font-semibold text-secondary">Rate Options · Black-76 / Bachelier</span>
         <span className="rounded bg-blue-900/40 px-2 py-0.5 text-[10px] text-blue-300">
           vs Nelson-Siegel
         </span>
@@ -490,6 +557,7 @@ function SingleOption() {
     notionalM: useSignal("10"),
     coupon: useSignal("4.50"),
     smile: useSmileState(),
+    volType: useSignal<RateOptionVolType>("lognormal"),
   };
   const result = useSignal<RateOptionResponse | null>(null);
   const [price, { isLoading, error }] = useGetRateOptionMutation();
@@ -520,6 +588,16 @@ function SingleOption() {
         />
         <SidePicker side={form.side} sides={view.sides} />
         <Inputs form={form} view={view} />
+        <VolTypePicker
+          volType={form.volType.value}
+          testId="ro"
+          onPick={(volType) => {
+            form.volType.value = volType;
+            const kind = kindOf(form.instrument.value);
+            form.vol.value = defaultVol(volType, kind, view.defaults.vol);
+            result.value = null;
+          }}
+        />
         <SmileControls state={form.smile} testId="ro" />
         <Actions loading={isLoading} result={result.value} onAtm={strikeAtForward} />
         {error && (

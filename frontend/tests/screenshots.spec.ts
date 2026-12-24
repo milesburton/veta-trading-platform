@@ -1,7 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "@playwright/test";
-import { MOCK_RATE_OPTION_SMILE_STRATEGY_RESPONSE } from "./helpers/constants.ts";
+import {
+  MOCK_RATE_OPTION_NORMAL_RESPONSE,
+  MOCK_RATE_OPTION_SMILE_STRATEGY_RESPONSE,
+} from "./helpers/constants.ts";
 import {
   type AssetDef,
   DEFAULT_ADMIN,
@@ -620,6 +623,24 @@ test("screenshot: fixed income workspace", async ({ page }) => {
     animations: "disabled",
     caret: "hide",
     path: path.join(OUT_DIR, "05c-rate-option-smile.png"),
+  });
+
+  await page.route("/api/gateway/analytics/rate-option", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(MOCK_RATE_OPTION_NORMAL_RESPONSE),
+    })
+  );
+  await rateOptions.getByTestId("rate-option-mode-single").click();
+  await rateOptions.getByTestId("ro-voltype-normal").click();
+  await rateOptions.getByTestId("rate-option-price-btn").click();
+  await rateOptions.getByTestId("rate-option-equiv-vol").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await rateOptions.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05d-rate-option-normal-vol.png"),
   });
 });
 

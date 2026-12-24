@@ -24,6 +24,8 @@ const SWAPTION: RateOptionResponse = {
   price: 247_214,
   premium: 247.21,
   premiumUnit: "bp",
+  volType: "lognormal",
+  vegaUnit: "vol-point",
   strikeVol: 0.2,
   greeks: { delta: 3097, gamma: 16, vega: 6392, theta: -175, dv01: 3073 },
   computedAt: Date.now(),
@@ -179,5 +181,42 @@ describe("RateOptionPricingPanel", () => {
     render(<RateOptionPricingPanel />);
     fireEvent.click(screen.getByTestId("rate-option-price-btn"));
     expect(price.mock.calls[0]?.[0]).not.toHaveProperty("smile");
+  });
+
+  it("prices on a normal vol in bp and shows the equivalent Black vol", async () => {
+    price.mockReturnValue(
+      resolve({
+        ...SWAPTION,
+        vol: 0.0085,
+        strikeVol: 0.0085,
+        volType: "normal",
+        vegaUnit: "bp",
+        equivalentVol: 0.1932,
+      })
+    );
+    render(<RateOptionPricingPanel />);
+    fireEvent.click(screen.getByTestId("ro-voltype-normal"));
+    expect(screen.getByText("Normal vol (bp)")).toBeInTheDocument();
+    expect(screen.getByTestId("ro-vol")).toHaveValue(85);
+    fireEvent.click(screen.getByTestId("rate-option-price-btn"));
+    await waitFor(() => expect(screen.getByTestId("rate-option-equiv-vol")).toBeInTheDocument());
+    expect(price).toHaveBeenCalledWith(expect.objectContaining({ vol: 0.0085, volType: "normal" }));
+    expect(screen.getByTestId("rate-option-equiv-vol")).toHaveTextContent("Equivalent Black vol");
+    expect(screen.getByTestId("rate-option-equiv-vol")).toHaveTextContent("19.32%");
+    expect(screen.getByText("ν Vega (per 1bp vol)")).toBeInTheDocument();
+  });
+
+  it("quotes bond options' normal vol in points and goes back to Black", () => {
+    render(<RateOptionPricingPanel />);
+    fireEvent.click(screen.getByTestId("ro-voltype-normal"));
+    fireEvent.click(screen.getByTestId("instrument-bond-option"));
+    expect(screen.getByText("Normal vol (points)")).toBeInTheDocument();
+    expect(screen.getByTestId("ro-vol")).toHaveValue(6);
+    fireEvent.click(screen.getByTestId("rate-option-price-btn"));
+    expect(price).toHaveBeenLastCalledWith(expect.objectContaining({ vol: 6, volType: "normal" }));
+    fireEvent.click(screen.getByTestId("ro-voltype-lognormal"));
+    fireEvent.click(screen.getByTestId("rate-option-price-btn"));
+    expect(price.mock.calls.at(-1)?.[0]).not.toHaveProperty("volType");
+    expect(price.mock.calls.at(-1)?.[0].vol).toBe(0.06);
   });
 });

@@ -281,6 +281,9 @@ export interface VolSurfaceResponse {
 
 export type RateOptionInstrument = "swaption" | "cap" | "floor" | "bond-option";
 
+/** Black (lognormal, e.g. 0.2) or Bachelier (normal, absolute: 0.0085 = 85bp, or price points). */
+export type RateOptionVolType = "lognormal" | "normal";
+
 /** SABR smile; the request's vol becomes the at-the-money vol. */
 export interface RateOptionSmile {
   beta?: number; // 0 to 1; defaults to 0.5 for rates, 1 for bond options
@@ -306,6 +309,7 @@ export interface RateOptionRequest {
   notional?: number; // default 10,000,000
   couponRate?: number; // bond option only, default 0.045
   smile?: RateOptionSmile; // leave out for a flat vol
+  volType?: RateOptionVolType; // default lognormal
   curve?: Partial<NelsonSiegelParams>;
 }
 
@@ -338,6 +342,9 @@ export interface RateOptionResponse {
   price: number; // PV in currency
   premium: number; // price in bp of notional (rates) or per 100 (bond option)
   premiumUnit: "bp" | "per100";
+  volType: RateOptionVolType;
+  vegaUnit: "vol-point" | "bp" | "tenth-point"; // vega per 1 vol pt, 1bp normal, or 0.1 price pt
+  equivalentVol?: number; // same price in the other convention (single options only)
   strikeVol: number; // vol at the strike (PV-weighted across caplets); equals vol when flat
   smile?: Required<RateOptionSmile>;
   smileCurve?: SmilePoint[];
@@ -383,6 +390,7 @@ export interface RateOptionStrategyRequest {
   couponRate?: number;
   legs?: StrategyLegInput[]; // custom only
   smile?: RateOptionSmile;
+  volType?: RateOptionVolType;
   curve?: Partial<NelsonSiegelParams>;
 }
 
@@ -414,6 +422,8 @@ export interface RateOptionStrategyResponse {
   price: number; // net PV: positive means you pay (a debit)
   premium: number;
   premiumUnit: "bp" | "per100";
+  volType: RateOptionVolType;
+  vegaUnit: RateOptionResponse["vegaUnit"];
   greeks: RateOptionGreeks;
   payoff: PayoffPoint[];
   smileCurve?: SmilePoint[];

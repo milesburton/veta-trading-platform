@@ -196,3 +196,11 @@ test("[rate-option-strategies] a smile flows to every leg and returns the curve"
     "leg 1: smile.rho must be between -1 and 1"
   );
 });
+
+test("[rate-option-strategies] normal vol flows to every leg", () => {
+  const r = priceRateOptionStrategy({ ...SWAPTION, volType: "normal", vol: 0.0085 });
+  assertEquals(r.volType, "normal");
+  assertEquals(r.vegaUnit, "bp");
+  assert(r.legs.every((leg) => leg.vol === 0.0085));
+  assertGreater(r.price, 0);
+});

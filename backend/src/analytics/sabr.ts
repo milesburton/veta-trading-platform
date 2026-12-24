@@ -1,6 +1,6 @@
 /**
- * SABR (Hagan et al. 2002) lognormal volatility approximation, with alpha solved so the
- * at-the-money vol matches a given ATM vol. Forward and strike must be positive.
+ * SABR (Hagan et al. 2002) lognormal and normal volatility approximations, with alpha solved so
+ * the at-the-money vol matches a given ATM vol. Forward and strike must be positive.
  */
 
 export interface SabrParams {
@@ -40,11 +40,47 @@ export function sabrVol(f: number, k: number, t: number, alpha: number, p: SabrP
   return (alpha / denominator) * zOverX(z, p.rho) * timeTerm(fk, alpha, p, t);
 }
 
-/** Alpha such that sabrVol(F, F) equals atmVol, by Newton's method from the beta-only guess. */
-export function calibrateAlpha(f: number, t: number, atmVol: number, p: SabrParams): number {
-  const base = f ** (1 - p.beta);
-  const atm = (alpha: number) => (alpha / base) * timeTerm(f * f, alpha, p, t) - atmVol;
-  let alpha = atmVol * base;
+/** (1-β)(F-K) / (F^(1-β) - K^(1-β)): F^β at the money, (F-K)/ln(F/K) at β = 1. */
+function normalScale(f: number, k: number, beta: number): number {
+  // Near the money the difference quotient loses precision; its limit is accurate to O((F-K)²).
+  if (Math.abs(f - k) < 1e-6 * f) return ((f + k) / 2) ** beta;
+  if (Math.abs(1 - beta) < 1e-9) return (f - k) / Math.log(f / k);
+  return ((1 - beta) * (f - k)) / (f ** (1 - beta) - k ** (1 - beta));
+}
+
+/** Normal (Bachelier) vol at strike K, Hagan's normal SABR approximation. */
+export function sabrNormalVol(
+  f: number,
+  k: number,
+  t: number,
+  alpha: number,
+  p: SabrParams
+): number {
+  const { beta, rho, nu } = p;
+  const mid = Math.sqrt(f * k);
+  const zeta = ((nu / alpha) * (f - k)) / mid ** beta;
+  const correction =
+    1 +
+    ((-beta * (2 - beta) * alpha * alpha) / (24 * mid ** (2 - 2 * beta)) +
+      (rho * alpha * nu * beta) / (4 * mid ** (1 - beta)) +
+      ((2 - 3 * rho * rho) * nu * nu) / 24) *
+      t;
+  return alpha * normalScale(f, k, beta) * zOverX(zeta, rho) * correction;
+}
+
+type VolFormula = (f: number, k: number, t: number, alpha: number, p: SabrParams) => number;
+
+/** Alpha such that the formula's ATM vol equals atmVol, by Newton's method from a first guess. */
+export function calibrateAlpha(
+  f: number,
+  t: number,
+  atmVol: number,
+  p: SabrParams,
+  formula: VolFormula = sabrVol
+): number {
+  const atm = (alpha: number) => formula(f, f, t, alpha, p) - atmVol;
+  const unit = formula(f, f, 0, 1, p); // ATM vol per unit alpha, ignoring the time term
+  let alpha = atmVol / unit;
   for (let i = 0; i < 20; i++) {
     const h = alpha * 1e-6;
     const step = atm(alpha) / ((atm(alpha + h) - atm(alpha - h)) / (2 * h));
@@ -57,4 +93,15 @@ export function calibrateAlpha(f: number, t: number, atmVol: number, p: SabrPara
 /** Vol at K from the ATM vol: alpha is fitted to this forward and expiry first. */
 export function smileVol(f: number, k: number, t: number, atmVol: number, p: SabrParams): number {
   return sabrVol(f, k, t, calibrateAlpha(f, t, atmVol, p), p);
+}
+
+/** Normal vol at K from the ATM normal vol, fitted the same way. */
+export function smileNormalVol(
+  f: number,
+  k: number,
+  t: number,
+  atmVol: number,
+  p: SabrParams
+): number {
+  return sabrNormalVol(f, k, t, calibrateAlpha(f, t, atmVol, p, sabrNormalVol), p);
 }

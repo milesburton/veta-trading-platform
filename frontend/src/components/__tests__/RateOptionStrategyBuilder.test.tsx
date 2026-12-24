@@ -48,6 +48,8 @@ const STRADDLE: RateOptionStrategyResponse = {
   price: 312_614,
   premium: 312.61,
   premiumUnit: "bp",
+  volType: "lognormal",
+  vegaUnit: "vol-point",
   greeks: GREEKS,
   payoff: [
     { forward: 0.02, pnl: 600_000 },
@@ -207,5 +209,24 @@ describe("RateOptionStrategyBuilder", () => {
     expect(price.mock.calls[0]?.[0].smile).toEqual({ beta: 0.5, rho: -0.25, nu: 0.45 });
     expect(screen.getByTestId("strategy-legs")).toHaveTextContent("19.50%");
     expect(screen.getByTestId("strategy-legs")).toHaveTextContent("22.15%");
+  });
+
+  it("sends a normal vol with a strategy and shows leg vols in bp", async () => {
+    price.mockReturnValue(
+      resolve({
+        ...STRADDLE,
+        volType: "normal",
+        vegaUnit: "bp",
+        legs: STRADDLE.legs.map((leg) => ({ ...leg, vol: 0.0085 })),
+      })
+    );
+    openStrategies();
+    fireEvent.click(screen.getByTestId("rs-voltype-normal"));
+    fireEvent.click(screen.getByTestId("rate-strategy-price-btn"));
+    await waitFor(() => expect(screen.getByTestId("strategy-legs")).toHaveTextContent("85.0bp"));
+    expect(price.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ vol: 0.0085, volType: "normal" })
+    );
+    expect(screen.getByText("ν Vega (per 1bp vol)")).toBeInTheDocument();
   });
 });
