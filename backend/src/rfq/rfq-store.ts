@@ -8,13 +8,13 @@ export interface RfqStoreOps<T> {
   size(): Promise<number>;
 }
 
-export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
+export function createPgRfqStore<T>(pool: Pool, table: string, key = "rfq_id"): RfqStoreOps<T> {
   return {
     async get(id) {
       const client = await pool.connect();
       try {
         const result = await client.queryObject<{ data: T }>(
-          `SELECT data FROM ${table} WHERE rfq_id = $1`,
+          `SELECT data FROM ${table} WHERE ${key} = $1`,
           [id]
         );
         return result.rows[0]?.data;
@@ -28,9 +28,9 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
       try {
         const state = (record as Record<string, unknown>).state as string;
         await client.queryObject(
-          `INSERT INTO ${table} (rfq_id, state, data, updated_at)
+          `INSERT INTO ${table} (${key}, state, data, updated_at)
            VALUES ($1, $2, $3, now())
-           ON CONFLICT (rfq_id) DO UPDATE
+           ON CONFLICT (${key}) DO UPDATE
              SET state = EXCLUDED.state,
                  data  = EXCLUDED.data,
                  updated_at = now()`,
@@ -44,7 +44,7 @@ export function createPgRfqStore<T>(pool: Pool, table: string): RfqStoreOps<T> {
     async delete(id) {
       const client = await pool.connect();
       try {
-        await client.queryObject(`DELETE FROM ${table} WHERE rfq_id = $1`, [id]);
+        await client.queryObject(`DELETE FROM ${table} WHERE ${key} = $1`, [id]);
       } finally {
         client.release();
       }

@@ -8,6 +8,7 @@ import { handleLlmAdvisoryRoute } from "../gateway/routes/llm-advisory.ts";
 import { handleLoadgenAnnounceRoute } from "../gateway/routes/loadgen-announce.ts";
 import { handleLogsRoute } from "../gateway/routes/logs.ts";
 import { handleProxiedRoutes } from "../gateway/routes/proxied.ts";
+import { handleRatesRoute } from "../gateway/routes/rates.ts";
 import { handleScenariosRoute } from "../gateway/routes/scenarios.ts";
 import { handleTelemetryRoute } from "../gateway/routes/telemetry.ts";
 import { handleTicketAttachmentsRoute } from "../gateway/routes/ticket-attachments.ts";
@@ -27,6 +28,7 @@ export const HANDLERS: Record<string, RouteHandler> = {
   "loadgen-announce.ts": handleLoadgenAnnounceRoute,
   "logs.ts": handleLogsRoute,
   "proxied.ts": handleProxiedRoutes,
+  "rates.ts": handleRatesRoute,
   "compliance.ts": handleComplianceRoute,
   "scenarios.ts": handleScenariosRoute,
   "telemetry.ts": handleTelemetryRoute,

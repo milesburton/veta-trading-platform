@@ -15,6 +15,7 @@ import "#veta/bootstrap";
  *   POST /duration-ladder,         Key-rate DV01 ladder for a bond portfolio
  *   POST /rate-option,             Black-76 swaption, cap/floor or bond option + Greeks
  *   POST /rate-option-strategy,    multi-leg rate option strategy, Greeks and expiry profile
+ *   POST /swap,                    OIS swap par rate, PV, DV01 and theta
  *   GET  /vol-surface/:symbol,     Implied vol surface (5 expiries × 9 strikes)
  *   GET  /health
  */
@@ -40,6 +41,7 @@ import {
 } from "./recommendation-engine.ts";
 import type { SpreadAnalysisRequest } from "./spread-analysis.ts";
 import { computeSpreadAnalysis } from "./spread-analysis.ts";
+import { priceSwap, type SwapRequest, validateSwapRequest } from "./swaps.ts";
 import type {
   BondPriceRequest,
   BondPriceResponse,
@@ -461,6 +463,18 @@ serveJsonService({
       const problem = validateRateOptionStrategyRequest(body ?? {});
       if (problem) return err(problem);
       return json(priceRateOptionStrategy(body));
+    }
+
+    if (path === "/swap" && req.method === "POST") {
+      let body: SwapRequest;
+      try {
+        body = (await req.json()) as SwapRequest;
+      } catch {
+        return err("Invalid JSON body");
+      }
+      const problem = validateSwapRequest(body ?? {});
+      if (problem) return err(problem);
+      return json(priceSwap(body));
     }
 
     if (path.startsWith("/vol-surface/") && req.method === "GET") {

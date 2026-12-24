@@ -644,6 +644,47 @@ test("screenshot: fixed income workspace", async ({ page }) => {
   });
 });
 
+test("screenshot: rates book", async ({ page }) => {
+  const app = new AppPage(page);
+  await app.gotoAsFiTrader(MARKET_ASSETS, "ws-fi-analysis");
+  await app.waitForOverlayGone();
+  await page.setViewportSize({ width: 1000, height: 1300 });
+  // Rates Book is the last tab of the Rate Options tabset, behind its overflow menu.
+  const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rate Options" });
+  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.locator(".flexlayout__tab_button_overflow").click();
+  await page
+    .locator(".flexlayout__popup_menu_item", { hasText: "Rates Book (swaps & options)" })
+    .click();
+  const panel = page.getByTestId("rates-book-panel");
+  await panel.getByTestId("rates-hedge").check();
+  await panel.getByTestId("rates-preview-btn").click();
+  await panel.getByTestId("rates-quote").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05e-rates-book-ticket.png"),
+  });
+
+  await panel.getByTestId("rates-view-blotter").click();
+  await panel.getByTestId("rates-blotter").waitFor({ timeout: 5_000 });
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05f-rates-book-blotter.png"),
+  });
+
+  await panel.getByTestId("rates-view-positions").click();
+  await panel.getByTestId("rates-positions").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05g-rates-book-positions.png"),
+  });
+});
+
 test("screenshot: option pricing (Black-Scholes)", async ({ page }) => {
   const app = new AppPage(page);
   await app.goto({ assets: MARKET_ASSETS, url: "/?ws=ws-options" });

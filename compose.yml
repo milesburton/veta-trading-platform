@@ -1066,6 +1066,8 @@ services:
     environment:
       RFQ_SERVICE_PORT: "5029"
       RFQ_QUOTE_WINDOW_MS: "3000"
+      ANALYTICS_HOST: analytics
+      ANALYTICS_PORT: "5014"
       REDPANDA_BROKERS: redpanda:9092
       RFQ_DATABASE_URL: postgres://${POSTGRES_USER:-veta}:${POSTGRES_PASSWORD:-veta}@postgres:5432/${POSTGRES_DB:-veta}
     healthcheck:

@@ -1976,6 +1976,15 @@ export function makeFiAnalysisModel(): IJsonModel {
                     panelType: "scenario-matrix",
                   } satisfies TabChannelConfig,
                 },
+                {
+                  type: "tab",
+                  id: "rates-book",
+                  name: PANEL_TITLES["rates-book"],
+                  component: "rates-book",
+                  config: {
+                    panelType: "rates-book",
+                  } satisfies TabChannelConfig,
+                },
               ],
             },
           ],

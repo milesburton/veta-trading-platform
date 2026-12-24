@@ -12,6 +12,10 @@ import {
   MOCK_DURATION_LADDER_RESPONSE,
   MOCK_RATE_OPTION_RESPONSE,
   MOCK_RATE_OPTION_STRATEGY_RESPONSE,
+  MOCK_RATES_CATALOGUE,
+  MOCK_RATES_POSITIONS,
+  MOCK_RATES_QUOTE,
+  MOCK_RATES_TRADES,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
 } from "./constants.ts";
@@ -252,6 +256,28 @@ export class GatewayMock {
         body: JSON.stringify(MOCK_RATE_OPTION_RESPONSE),
       });
     });
+
+    const ratesJson = (body: unknown, status = 200) => ({
+      status,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+    await page.route("/api/gateway/rates/catalogue", (route) =>
+      route.fulfill(ratesJson(MOCK_RATES_CATALOGUE))
+    );
+    await page.route("/api/gateway/rates/price", (route) =>
+      route.fulfill(ratesJson(MOCK_RATES_QUOTE))
+    );
+    await page.route("/api/gateway/rates/trades", (route) =>
+      route.fulfill(
+        route.request().method() === "POST"
+          ? ratesJson({ trades: MOCK_RATES_TRADES.slice(0, 2) }, 201)
+          : ratesJson({ trades: MOCK_RATES_TRADES, total: MOCK_RATES_TRADES.length })
+      )
+    );
+    await page.route("/api/gateway/rates/positions", (route) =>
+      route.fulfill(ratesJson(MOCK_RATES_POSITIONS))
+    );
 
     await page.route("/api/gateway/analytics/rate-option-strategy", (route) => {
       if (route.request().method() !== "POST") return route.fallback();

@@ -1,6 +1,6 @@
 {
-  "totalComponents": 242,
-  "totalEdges": 232,
+  "totalComponents": 249,
+  "totalEdges": 233,
   "nodes": [
     {
       "name": "App",
@@ -507,6 +507,12 @@
       "importedByCount": 0
     },
     {
+      "name": "RatesBookPanel",
+      "path": "components/RatesBookPanel.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "RegulatoryReportsPanel",
       "path": "components/RegulatoryReportsPanel.tsx",
       "importCount": 0,
@@ -793,6 +799,30 @@
       "path": "components/panelDragState.ts",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "RatesBlotter",
+      "path": "components/rates-book/RatesBlotter.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RatesPositions",
+      "path": "components/rates-book/RatesPositions.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RatesTicket",
+      "path": "components/rates-book/RatesTicket.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ratesFormat",
+      "path": "components/rates-book/ratesFormat.ts",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "shared",
@@ -1181,7 +1211,7 @@
     {
       "name": "index",
       "path": "store/index.ts",
-      "importCount": 38,
+      "importCount": 39,
       "importedByCount": 8
     },
     {
@@ -1277,6 +1307,12 @@
     {
       "name": "productsApi",
       "path": "store/productsApi.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
+      "name": "ratesBookApi",
+      "path": "store/ratesBookApi.ts",
       "importCount": 0,
       "importedByCount": 1
     },
@@ -1385,6 +1421,12 @@
     {
       "name": "marketHours",
       "path": "types/marketHours.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "ratesBook",
+      "path": "types/ratesBook.ts",
       "importCount": 0,
       "importedByCount": 0
     },

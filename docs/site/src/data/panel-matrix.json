@@ -102,6 +102,14 @@
       ]
     },
     {
+      "id": "rates-book",
+      "title": "Rates Book (swaps & options)",
+      "allowed": [
+        "fi_voice",
+        "oversight"
+      ]
+    },
+    {
       "id": "scenario-matrix",
       "title": "Scenario Matrix (spot/vol shocks)",
       "allowed": [

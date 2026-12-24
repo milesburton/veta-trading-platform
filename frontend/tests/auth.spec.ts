@@ -1,34 +1,34 @@
 import { test as base, expect } from "@playwright/test";
-import { adminTest, traderTest } from "./helpers/fixtures.ts";
 import {
   DEFAULT_ADMIN,
   DEFAULT_LIMITS,
   DEFAULT_TRADER,
   DEFAULT_READY_BODY,
 } from "./helpers/constants.ts";
+import { adminTest, traderTest } from "./helpers/fixtures.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 
 function setupUnauthPage(page: import("@playwright/test").Page) {
   return (async () => {
     await page.route("/api/**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "null" }),
+      route.fulfill({ status: 200, contentType: "application/json", body: "null" })
     );
     await page.route("**/health", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ status: "ok", version: "mock" }),
-      }),
+      })
     );
     await page.route("/api/gateway/ready", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(DEFAULT_READY_BODY),
-      }),
+      })
     );
     await page.route("**/api/user-service/sessions/me", (route) =>
-      route.fulfill({ status: 401, body: "" }),
+      route.fulfill({ status: 401, body: "" })
     );
   })();
 }
@@ -55,7 +55,7 @@ function mockAlicePersona(page: import("@playwright/test").Page, passcode: strin
           },
         ],
       }),
-    }),
+    })
   );
 }
 
@@ -71,14 +71,14 @@ base.describe("Unauthenticated", () => {
 
   base("shows login page on network error", async ({ page }) => {
     await page.route("/api/**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "null" }),
+      route.fulfill({ status: 200, contentType: "application/json", body: "null" })
     );
     await page.route("/api/gateway/ready", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(DEFAULT_READY_BODY),
-      }),
+      })
     );
     await page.route("**/api/user-service/sessions/me", (route) => route.abort("failed"));
     await page.goto("/");
@@ -100,21 +100,21 @@ base.describe("Unauthenticated", () => {
 
   base("valid credentials reach the dashboard", async ({ page }) => {
     await page.route("/api/**", (route) =>
-      route.fulfill({ status: 200, contentType: "application/json", body: "null" }),
+      route.fulfill({ status: 200, contentType: "application/json", body: "null" })
     );
     await page.route("**/health", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ status: "ok", version: "mock" }),
-      }),
+      })
     );
     await page.route("/api/gateway/ready", (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify(DEFAULT_READY_BODY),
-      }),
+      })
     );
     let sessionExists = false;
     await page.route("**/api/user-service/sessions/me", (route) => {
@@ -142,7 +142,7 @@ base.describe("Unauthenticated", () => {
           expires_in: 60,
           scope: "openid profile",
         }),
-      }),
+      })
     );
     await page.route("**/api/user-service/oauth/token", (route) => {
       sessionExists = true;
@@ -178,7 +178,7 @@ base.describe("Unauthenticated", () => {
         status: 401,
         contentType: "application/json",
         body: JSON.stringify({ error: "invalid_credentials" }),
-      }),
+      })
     );
     await mockAlicePersona(page, "wrong");
     await page.goto("/");

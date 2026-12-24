@@ -112,7 +112,9 @@ vi.mock("../gateway/system-status.ts", () => ({
   makeMarketSimWsProxy: () => new Response("proxied-ws"),
 }));
 vi.mock("../gateway/routes/websocket.ts", () => ({ handleWebSocketRoute: routeMock("ws") }));
-vi.mock("../gateway/routes/proxied.ts", () => ({ handleProxiedRoutes: routeMock("proxied") }));
+vi.mock("../gateway/routes/proxied.ts", () => ({
+  handleProxiedOrRatesRoutes: routeMock("proxied"),
+}));
 vi.mock("../gateway/routes/alerts.ts", () => ({ handleAlertsRoute: routeMock("alerts") }));
 vi.mock("../gateway/routes/analytics.ts", () => ({
   handleAnalyticsRoute: routeMock("analytics"),

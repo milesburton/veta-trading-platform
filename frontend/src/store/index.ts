@@ -28,6 +28,7 @@ import { observabilitySlice } from "./observabilitySlice.ts";
 import { ordersSlice } from "./ordersSlice.ts";
 import { parseTicketApi } from "./parseTicketApi.ts";
 import { productsApi } from "./productsApi.ts";
+import { ratesBookApi } from "./ratesBookApi.ts";
 import { replayApi } from "./replayApi.ts";
 import { rfqApi } from "./rfqApi.ts";
 import { riskApi } from "./riskApi.ts";
@@ -67,6 +68,7 @@ const combinedReducer = combineReducers({
   [parseTicketApi.reducerPath]: parseTicketApi.reducer,
   [productsApi.reducerPath]: productsApi.reducer,
   [replayApi.reducerPath]: replayApi.reducer,
+  [ratesBookApi.reducerPath]: ratesBookApi.reducer,
   [rfqApi.reducerPath]: rfqApi.reducer,
   [riskApi.reducerPath]: riskApi.reducer,
   [scenariosApi.reducerPath]: scenariosApi.reducer,
@@ -99,6 +101,7 @@ export const store = configureStore({
       .concat(parseTicketApi.middleware)
       .concat(productsApi.middleware)
       .concat(replayApi.middleware)
+      .concat(ratesBookApi.middleware)
       .concat(rfqApi.middleware)
       .concat(riskApi.middleware)
       .concat(scenariosApi.middleware)

@@ -1,7 +1,7 @@
 import type { ElementHandle, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import type { AssetDef, AuthUser } from "../GatewayMock.ts";
 import type { TradingLimits } from "../authFixtures.ts";
+import type { AssetDef, AuthUser } from "../GatewayMock.ts";
 import {
   ALGO_TRADER,
   ALGO_TRADER_LIMITS,

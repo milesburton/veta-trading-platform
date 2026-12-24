@@ -38,7 +38,7 @@ async function livePrice(context: BrowserContext, symbol: string): Promise<numbe
 
 async function submitOrder(
   context: BrowserContext,
-  order: { asset: string; side: "BUY" | "SELL"; quantity: number; limitPrice: number },
+  order: { asset: string; side: "BUY" | "SELL"; quantity: number; limitPrice: number }
 ): Promise<SubmitResult> {
   const page = await context.newPage();
   await page.goto("/");
@@ -66,7 +66,7 @@ async function submitOrder(
                 strategy: "LIMIT",
                 algoParams: { strategy: "LIMIT" },
               },
-            }),
+            })
           );
         let sent = false;
         ws.onmessage = (ev) => {
@@ -86,7 +86,7 @@ async function submitOrder(
           reject(new Error("websocket error"));
         };
       }),
-    { order, clientOrderId },
+    { order, clientOrderId }
   );
   await page.close();
   return { ...result, clientOrderId };
@@ -96,7 +96,7 @@ async function pollJson<T>(
   context: BrowserContext,
   path: string,
   predicate: (body: T) => boolean,
-  timeoutMs = 30_000,
+  timeoutMs = 30_000
 ): Promise<T | null> {
   const deadline = Date.now() + timeoutMs;
   let last = "no response";
@@ -147,7 +147,8 @@ test.describe("deploy-gate order flow", () => {
     const orders = await pollJson<JournalOrder[]>(
       trader,
       "/orders?limit=500",
-      (body) => Array.isArray(body) && body.some((o) => JSON.stringify(o).includes(submitted.clientOrderId)),
+      (body) =>
+        Array.isArray(body) && body.some((o) => JSON.stringify(o).includes(submitted.clientOrderId))
     );
     expect(orders, "order should appear in the journal within 30s").not.toBeNull();
     const journalled = orders?.find((o) => JSON.stringify(o).includes(submitted.clientOrderId));
@@ -162,7 +163,7 @@ test.describe("deploy-gate order flow", () => {
       "/audit/events?limit=500",
       (body) =>
         Array.isArray(body) &&
-        body.some((e) => e.action === "risk_engine_change" && e.actorId === "admin"),
+        body.some((e) => e.action === "risk_engine_change" && e.actorId === "admin")
     );
     expect(audit, "risk_engine_change by admin should be audited within 30s").not.toBeNull();
 
@@ -171,7 +172,6 @@ test.describe("deploy-gate order flow", () => {
     expect(await verify.json()).toMatchObject({ ok: true });
     await compliance.close();
   });
-
 
   test("a trader cannot read the audit trail", async ({ browser }) => {
     const trader = await signInAs(browser, "alice");

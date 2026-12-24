@@ -78,6 +78,7 @@ const ROUTES: [method: string, path: string, upstream: string][] = [
   ["POST", "/analytics/duration-ladder", "http://analytics/duration-ladder"],
   ["POST", "/analytics/rate-option", "http://analytics/rate-option"],
   ["POST", "/analytics/rate-option-strategy", "http://analytics/rate-option-strategy"],
+  ["POST", "/analytics/swap", "http://analytics/swap"],
   ["GET", "/analytics/vol-surface/AAPL", "http://analytics/vol-surface/AAPL"],
   ["GET", "/intelligence/features", "http://feature/features"],
   ["GET", "/intelligence/features/AAPL", "http://feature/features/AAPL"],
