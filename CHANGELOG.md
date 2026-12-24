@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.142.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.4...veta-trading-platform-v1.142.0) (2026-12-24)
+
+
+### Features
+
+* **analytics:** multi-leg rate option strategies on the FI rate options pricer ([#1517](https://github.com/milesburton/veta-trading-platform/issues/1517)) ([3bbeaa8](https://github.com/milesburton/veta-trading-platform/commit/3bbeaa8cfe9acebfe89d61fb99a5d77c4eb24c50)), closes [#1516](https://github.com/milesburton/veta-trading-platform/issues/1516)
+
 ## [1.141.4](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.3...veta-trading-platform-v1.141.4) (2026-12-23)
 
 
