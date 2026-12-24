@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test } from "@playwright/test";
+import { type Page, test } from "@playwright/test";
 import {
   MOCK_RATE_OPTION_NORMAL_RESPONSE,
   MOCK_RATE_OPTION_SMILE_STRATEGY_RESPONSE,
@@ -721,6 +721,75 @@ test("screenshot: rates RFQ", async ({ page }) => {
     animations: "disabled",
     caret: "hide",
     path: path.join(OUT_DIR, "05j-rates-rfq-desk.png"),
+  });
+});
+
+/** Opens Desk Chat, the last tab of the FI Trading order tabset, behind its overflow menu. */
+async function openDeskChat(page: Page) {
+  const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Orders (active" });
+  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.locator(".flexlayout__tab_button_overflow").click();
+  await page.locator(".flexlayout__popup_menu_item", { hasText: "Desk Chat" }).click();
+  return page.getByTestId("desk-chat-panel");
+}
+
+test("screenshot: desk chat", async ({ page }) => {
+  const app = new AppPage(page);
+  await app.gotoAsFiTrader(MARKET_ASSETS, "ws-fi-trading");
+  await app.waitForOverlayGone();
+  await page.setViewportSize({ width: 1000, height: 1100 });
+  const panel = await openDeskChat(page);
+  await panel.getByTestId("chat-axe").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05k-desk-chat.png"),
+  });
+
+  await panel.getByTestId("chat-axe-toggle").click();
+  await panel.getByTestId("chat-axe-size").fill("250m");
+  await panel.getByTestId("chat-axe-level").fill("41bp vol");
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05l-desk-chat-axe.png"),
+  });
+
+  await panel.getByTestId("chat-view-new").click();
+  await panel.getByTestId("chat-person-client-7").check();
+  await panel.getByTestId("chat-person-sales-2").check();
+  await panel.getByTestId("chat-title").fill("Harbourline · rates hedging");
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05m-desk-chat-new.png"),
+  });
+});
+
+test("screenshot: desk chat compliance", async ({ page }) => {
+  const app = new AppPage(page);
+  await app.gotoAsAdmin();
+  await app.waitForOverlayGone();
+  await page.setViewportSize({ width: 1000, height: 1100 });
+  // Admin workspaces do not carry Desk Chat; add it from the picker and maximise it.
+  await page.getByTestId("component-picker").locator("button").first().click();
+  await page.getByTestId("add-panel-desk-chat").click();
+  const panel = page.getByTestId("desk-chat-panel");
+  await panel.waitFor({ timeout: 5_000 });
+  await page
+    .locator(".flexlayout__tabset_tabbar_outer", { hasText: "Desk Chat" })
+    .getByTitle("Maximize tab set")
+    .click();
+  await panel.getByTestId("chat-view-compliance").click();
+  await panel.getByTestId("chat-verify").click();
+  await panel.getByTestId("chat-verify-result").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05n-desk-chat-compliance.png"),
   });
 });
 

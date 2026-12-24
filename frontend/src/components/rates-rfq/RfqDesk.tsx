@@ -9,6 +9,7 @@ import {
   STATUS_CLASS,
   STATUS_LABELS,
 } from "@veta/frontend/components/rates-rfq/rfqFormat.ts";
+import { RfqThread } from "@veta/frontend/components/rates-rfq/RfqThread.tsx";
 import {
   useActOnRatesRfqMutation,
   useListRatesRfqsQuery,
@@ -127,6 +128,24 @@ function Outcome({ rfq, q }: { rfq: RatesRfq; q: DealerQuote }) {
   );
 }
 
+/** The client chat on an RFQ, opened on request so browsing the blotter joins nothing. */
+function DeskThread({ rfqId }: { rfqId: string }) {
+  const open = useSignal(false);
+  if (open.value) return <RfqThread rfqId={rfqId} />;
+  return (
+    <button
+      type="button"
+      className={`${BUTTON} self-start`}
+      data-testid={`desk-chat-${rfqId}`}
+      onClick={() => {
+        open.value = true;
+      }}
+    >
+      Chat with client
+    </button>
+  );
+}
+
 function DeskRfq({ rfq, q }: { rfq: RatesRfq; q: DealerQuote }) {
   const [actOn, state] = useActOnRatesRfqMutation();
   const act: Act = (req) => {
@@ -155,6 +174,7 @@ function DeskRfq({ rfq, q }: { rfq: RatesRfq; q: DealerQuote }) {
           {errorText(state.error)}
         </p>
       )}
+      <DeskThread rfqId={rfq.rfqId} />
     </li>
   );
 }

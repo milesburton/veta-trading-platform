@@ -286,6 +286,10 @@ export interface RfqDesk {
   handle(req: Request, url: URL): Promise<Response | null>;
   tick(): Promise<void>;
   load(): Promise<void>;
+  /** An RFQ as `viewer` may see it, or null. */
+  view(rfqId: string, viewer: Viewer): Promise<RatesRfq | null>;
+  /** Sends an RFQ from a request body (actorId and actorRole included); a string is the problem. */
+  submit(body: Record<string, unknown>): Promise<RatesRfq | string>;
 }
 
 export function createRfqDesk(ctx: RatesRfqContext): RfqDesk {
@@ -319,14 +323,19 @@ export function createRfqDesk(ctx: RatesRfqContext): RfqDesk {
     return json(view);
   }
 
+  async function submit(b: Body): Promise<RatesRfq | string> {
+    const problem = requestProblem(b);
+    if (problem) return problem;
+    const rfq = createRfq(await newRfqFrom(b), ctx.now(), ctx.rng);
+    await save(rfq);
+    return rfq;
+  }
+
   async function create(req: Request): Promise<Response> {
     const b = await readBody(req);
     if (!b) return jsonError("Invalid JSON body", 400);
-    const problem = requestProblem(b);
-    if (problem) return jsonError(problem, 400);
-    const rfq = createRfq(await newRfqFrom(b), ctx.now(), ctx.rng);
-    await save(rfq);
-    return json(rfq, 201);
+    const rfq = await submit(b);
+    return typeof rfq === "string" ? jsonError(rfq, 400) : json(rfq, 201);
   }
 
   /** A checked request body as a new RFQ, priced off the reference. */
@@ -427,6 +436,11 @@ export function createRfqDesk(ctx: RatesRfqContext): RfqDesk {
   }
 
   return {
+    view: async (rfqId, viewer) => {
+      const rfq = await find(rfqId);
+      return rfq ? viewFor(rfq, viewer) : null;
+    },
+    submit,
     handle: (req, url) =>
       route(req, url).catch((err: unknown) => {
         if (err instanceof PricingError) {

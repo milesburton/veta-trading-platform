@@ -2091,6 +2091,15 @@ export function makeFiTradingModel(): IJsonModel {
                     panelType: "rates-rfq",
                   } satisfies TabChannelConfig,
                 },
+                {
+                  type: "tab",
+                  id: "desk-chat",
+                  name: PANEL_TITLES["desk-chat"],
+                  component: "desk-chat",
+                  config: {
+                    panelType: "desk-chat",
+                  } satisfies TabChannelConfig,
+                },
               ],
             },
           ],

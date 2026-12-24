@@ -62,6 +62,21 @@
     "GET /ccp/settlements": "all",
     "GET /ccp/settlements/x": "all",
     "GET /ccp/stats": "all",
+    "GET /chat/compliance/export": [
+      "admin",
+      "compliance"
+    ],
+    "GET /chat/compliance/messages": [
+      "admin",
+      "compliance"
+    ],
+    "GET /chat/compliance/verify": [
+      "admin",
+      "compliance"
+    ],
+    "GET /chat/conversations": "all",
+    "GET /chat/conversations/x/messages": "all",
+    "GET /chat/directory": "all",
     "GET /compliance/algo-controls": [
       "admin",
       "compliance"
@@ -184,6 +199,11 @@
       "trader"
     ],
     "POST /bug-report": "all",
+    "POST /chat/conversations": "all",
+    "POST /chat/conversations/x/messages": "all",
+    "POST /chat/conversations/x/messages/x/rfq": "all",
+    "POST /chat/conversations/x/read": "all",
+    "POST /chat/rfq/x": "all",
     "POST /demo-day": [
       "admin",
       "oncall"

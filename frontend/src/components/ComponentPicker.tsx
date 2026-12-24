@@ -61,6 +61,8 @@ const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
     "Price and book swaps, swaptions, caps, floors and bond options; blotter and positions with DV01, vega and P&L",
   "rates-rfq":
     "Ask up to five dealers for two-way quotes on a rates product, then hit, lift, counter or pass; the desk answers client RFQs",
+  "desk-chat":
+    "Chat with traders, sales and clients; axes, price requests that become RFQs, and a compliance record",
   "vol-surface": "Implied vol heatmap (5 expiries × 9 strikes), click to prefill Option Pricing",
   "basket-order":
     "Multi-leg basket order builder, set target notional, assign weights, and submit all legs at once",

@@ -231,6 +231,39 @@ Traders, sales and admins see client RFQs that include the VETA desk. The desk s
 
 The dealers are simulated, and fictional. Who can use it: every desk role can see its own RFQs; traders, sales, admins and external clients can send them; external clients see only their own and can include the VETA desk on their panel. See [Rates RFQ](/veta-trading-platform/platform/rates-rfq/) for how it works.
 
+## Desk Chat
+
+The **Desk Chat** panel (the last tab in the Orders group in FI Trading, or **Add Panel**) is where traders, sales and clients talk. Every message is recorded for compliance and cannot be edited or deleted.
+
+### Chats
+
+Conversations are listed newest first. A green dot means someone else in the conversation is online, and the blue badge counts unread messages. Pick one to read and reply; **Seen by** under the last message shows who has read it.
+
+- Type a price as you would say it, for example `1y5y payer 100m vs 4.00?` or `SONIA 5y swap 50m`. If the chat recognises it, a **Request price** card appears; pressing it sends an RFQ for that product to the dealers. A line in the conversation then names the RFQ.
+- Traders, sales and desk heads can press **Axe** to post what the desk wants to do: a product, **We buy** or **We sell**, and an optional size, level and note. Clients see it as a card with **Ask for a price**.
+
+![A group conversation with a client: a price request, the RFQ it sent and an axe](/veta-trading-platform/screenshots/05k-desk-chat.png)
+
+![Posting an axe](/veta-trading-platform/screenshots/05l-desk-chat-axe.png)
+
+### New chat
+
+Tick one person for a 1:1, or several (or give a name) for a group. Clients see only the desk and cannot start a conversation with other clients.
+
+![Starting a group with a client](/veta-trading-platform/screenshots/05m-desk-chat-new.png)
+
+### RFQ chat
+
+A client RFQ that includes the VETA desk has its own chat. The client sees it under the RFQ in **My RFQs**; on the desk, press **Chat with client** on the RFQ.
+
+### Compliance
+
+Compliance and admin users get a third view. It searches every conversation, exports the result as CSV and checks that no message has been altered (**Verify chain**).
+
+![Searching the record and verifying the chain](/veta-trading-platform/screenshots/05n-desk-chat-compliance.png)
+
+Who can use it: every role. See [Desk chat](/veta-trading-platform/platform/desk-chat/) for how the record is kept.
+
 ## Vol Surface
 
 The **Vol Surface** panel displays an implied volatility heatmap:
