@@ -649,13 +649,12 @@ test("screenshot: rates book", async ({ page }) => {
   await app.gotoAsFiTrader(MARKET_ASSETS, "ws-fi-analysis");
   await app.waitForOverlayGone();
   await page.setViewportSize({ width: 1000, height: 1300 });
+  // Rates Book is the last tab of the Rate Options tabset, behind its overflow menu.
+  const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rate Options" });
+  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.locator(".flexlayout__tab_button_overflow").click();
   await page
-    .locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rates Book" })
-    .getByTitle("Maximize tab set")
-    .click();
-  await page
-    .locator(".flexlayout__tab_button_content", { hasText: "Rates Book (swaps & options)" })
-    .first()
+    .locator(".flexlayout__popup_menu_item", { hasText: "Rates Book (swaps & options)" })
     .click();
   const panel = page.getByTestId("rates-book-panel");
   await panel.getByTestId("rates-hedge").check();
