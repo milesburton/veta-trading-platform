@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.143.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.142.0...veta-trading-platform-v1.143.0) (2026-12-24)
+
+
+### Features
+
+* **analytics:** SABR volatility smile on the rate option pricer ([#1526](https://github.com/milesburton/veta-trading-platform/issues/1526)) ([8ec5c8e](https://github.com/milesburton/veta-trading-platform/commit/8ec5c8e379b523596df5b0a5ff5bc252f54e78ac)), closes [#1525](https://github.com/milesburton/veta-trading-platform/issues/1525)
+
 ## [1.142.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.141.4...veta-trading-platform-v1.142.0) (2026-12-24)
 
 
