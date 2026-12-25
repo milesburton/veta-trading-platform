@@ -55,7 +55,7 @@ function feedFor(url: URL): unknown {
       ],
     };
   }
-  if (href.includes("marketwatch")) {
+  if (href.includes("mw_topstories")) {
     return {
       status: "ok",
       items: [

@@ -1,0 +1,53 @@
+// Minimal RSS 2.0 item parser for the news aggregator; see /platform/services/news-aggregator/.
+export interface RssItem {
+  title?: string;
+  link?: string;
+  pubDate?: string;
+  guid?: string;
+  description?: string;
+}
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+function decodeEntity(entity: string, name: string): string {
+  if (name.startsWith("#")) {
+    const hex = name[1] === "x" || name[1] === "X";
+    const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return Number.isInteger(code) && code > 0 && code <= 0x10ffff
+      ? String.fromCodePoint(code)
+      : entity;
+  }
+  return NAMED_ENTITIES[name] ?? entity;
+}
+
+// One pass, so "&amp;lt;" decodes to "&lt;" and is never decoded twice.
+export function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity);
+}
+
+export function extractTag(xml: string, tag: string): string | undefined {
+  const m = xml.match(
+    new RegExp(`<${tag}(?:\\s[^>]*)?>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${tag}>`, "i")
+  );
+  return m ? decodeEntities(m[1]).trim() : undefined;
+}
+
+export function parseRss(xml: string): RssItem[] {
+  const blocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+  return blocks.map((block) => {
+    const fbMatch = block.match(/<feedburner:origLink>([^<]+)<\/feedburner:origLink>/i);
+    return {
+      title: extractTag(block, "title"),
+      link: extractTag(block, "link") ?? fbMatch?.[1],
+      pubDate: extractTag(block, "pubDate") ?? extractTag(block, "dc:date"),
+      guid: extractTag(block, "guid"),
+      description: extractTag(block, "description"),
+    };
+  });
+}

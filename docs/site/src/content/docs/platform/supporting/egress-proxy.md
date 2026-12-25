@@ -46,10 +46,16 @@ runtime edit. A leading dot matches the domain and its subdomains.
 | `.polygon.io`, `.tiingo.com`, `.alphavantage.co` | `market-data` quote providers |
 | `.finnhub.io` | `market-data-adapters` provider, when that service is given egress |
 | `api.github.com` | `gateway` ticketing: issues raised from alerts and user bug reports, and the ticketing health probe |
-| `api.rss2json.com` | `news-aggregator`: every RSS feed is fetched through this converter, so the feed hosts themselves are not contacted |
+| `feeds.finance.yahoo.com`, `feeds.content.dowjones.io`, `www.investing.com` | `news-aggregator`: the default RSS feeds (Yahoo Finance, MarketWatch, Investing.com), fetched directly |
 
-`api.github.com` and `api.rss2json.com` are listed without a leading dot, so
-only those hosts match and the rest of each domain stays refused.
+The feed hosts and `api.github.com` are listed without a leading dot, so only those hosts match
+and the rest of each domain stays refused. A news source added at runtime through
+`POST /sources` only works once its host is on this list. A unit test checks that every default
+feed host is allowed.
+
+Until December 2026 the list still had `api.rss2json.com`, and not the feed hosts, after the
+news aggregator had moved to fetching feeds directly. Every feed request was refused, so no news
+was ingested.
 
 ## Telemetry
 
