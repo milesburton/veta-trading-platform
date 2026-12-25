@@ -1,0 +1,103 @@
+---
+title: News Aggregator
+description: Polls RSS news feeds, tags items with tickers and sentiment, and publishes them to Kafka.
+---
+
+The News Aggregator polls public RSS feeds, matches each headline to the symbols the market
+simulator trades, scores its sentiment, and publishes it to Kafka. The gateway streams the items to
+the News panel, the Feature Engine turns them into news features, and the algos read the
+per-symbol signal.
+
+## Sources
+
+Three sources are configured by default:
+
+| Id | Kind | Feed |
+|---|---|---|
+| Yahoo Finance | Per symbol | `https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US` |
+| MarketWatch | General | `https://feeds.content.dowjones.io/public/rss/mw_topstories` |
+| Investing.com | General | `https://www.investing.com/rss/news.rss` |
+
+A per-symbol source is fetched once for each symbol, with `{symbol}` replaced. A general source is
+fetched once, and each item is matched to tickers found in its title and description: words of two
+to five capital letters that the market simulator knows, at most five per item.
+
+Admins can add, edit, enable, disable and delete sources at runtime. The list is saved to
+`NEWS_SOURCES_FILE`, so changes survive a restart. A feed template must be a public `https` URL:
+no credentials in the URL, and no private, local or IP-address hosts. A new source fetches nothing
+until its host is also on the [egress proxy](../../supporting/egress-proxy/) allowlist
+(`docker/egress-proxy/allowlist.txt`), because the service reaches the internet only through that
+proxy.
+
+## Polling
+
+At startup the service waits up to 60 seconds for market-sim `/health`. Each poll then:
+
+1. Loads the symbol list from market-sim `/assets`.
+2. Fetches every enabled source, with at most `NEWS_POLL_CONCURRENCY` requests in flight.
+3. Skips items it has already seen, by id.
+4. Scores, stores and publishes the rest.
+
+Fetches send the User-Agent `veta-news-aggregator/1.0` and time out after 10 seconds. A response
+can be JSON in the rss2json shape (`status` and `items`) or RSS 2.0 XML. The XML parser is small: it
+reads `<item>` blocks for title, link (or `feedburner:origLink`), `pubDate` (or `dc:date`), guid and
+description, unwraps CDATA, and decodes named and numeric entities in one pass, so `&amp;lt;`
+becomes `&lt;` and is never decoded twice.
+
+## Sentiment
+
+Each headline is scored by counting words from the Loughran-McDonald finance lexicon. A positive count is `positive`, a negative count `negative`, and zero `neutral`. The
+normalised event divides the score by 3 and clamps it to ±1. Its relevance is 0.8 when the item is
+tied to tickers and 0.5 when it is not.
+
+## Topics
+
+| Direction | Topic | Read by |
+|---|---|---|
+| Produces | `news.feed` | Gateway, which streams items to the News panel |
+| Produces | `news.signal` | Algos, as a per-symbol sentiment signal |
+| Produces | `news.events.normalised` | Feature Engine and the algo host |
+
+## Source health
+
+Every source records `lastSuccess`, `lastError`, `lastErrorAt` and `itemCount`. An HTTP error or a
+failed fetch records the error. A fetch counts as a success only when it returns items, so a feed
+that answers with an empty list does not look healthy. `GET /sources` returns this with each
+source. API keys are never returned, only `apiKeyConfigured`.
+
+## HTTP surface
+
+| Path | Purpose |
+|---|---|
+| `GET /health` | Liveness, source list, item and symbol counts |
+| `GET /news?symbol=&limit=` | Latest items for a symbol (400 without `symbol`; `limit` defaults to 20) |
+| `GET /sources` | Sources with their health |
+| `POST /sources` | Add a source (`label` and `rssTemplate` required; 409 if the id exists) |
+| `PUT /sources/:id` | Edit a source |
+| `DELETE /sources/:id` | Remove a source |
+| `POST /sources/:id/enable` | Enable a source (also `disable` and `toggle`) |
+| `POST /sources/:id/test` | Fetch the feed once and report how many items came back |
+
+Through the gateway (`/api/news-aggregator/...`) any signed-in role can read. Adding, editing,
+deleting, enabling, disabling or testing a source (`POST`, `PUT` or `DELETE` under `/sources`) needs
+the admin role.
+
+## Limits
+
+- At most 100 items are kept per symbol, newest first.
+- The seen-id set holds up to 50,000 ids. When it is full, the oldest quarter is dropped.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NEWS_AGGREGATOR_PORT` | `5013` | Listening port |
+| `NEWS_POLL_INTERVAL_MS` | `120000` | Time between polls |
+| `NEWS_POLL_CONCURRENCY` | `8` | Feed requests in flight at once |
+| `NEWS_SOURCES_FILE` | `./news_sources.json` | Where the source list is saved |
+
+## Source
+
+- `backend/src/news/news-aggregator.ts`: polling, storage, Kafka and HTTP
+- `backend/src/news/rss.ts`: RSS parsing and feed URL checks
+- `backend/src/news/news-analysis.ts`: ticker matching and sentiment

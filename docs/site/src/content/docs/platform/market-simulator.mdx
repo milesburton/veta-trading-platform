@@ -85,6 +85,16 @@ These sources do not announce changes to normal trading hours, such as longer US
 
 Tokyo trades 09:00 to 11:30 and 12:30 to 15:30 local time. The Tokyo Stock Exchange moved its close from 15:00 to 15:30 on 5 November 2024.
 
+## Daily session opens
+
+Each symbol keeps a session open price, the price a day's move is measured from. At startup, and on
+a check every 60 seconds, `rollOpenPricesForDay` compares the current US equity trade date
+(`resolveTradeDate(US_EQUITY_CALENDAR)`) with the day the opens were last taken. When the date has
+changed, it takes every symbol's current price as the new open. The check is skipped while a reset
+or prewarm is in progress. Without it, a simulator left running for days would measure moves from
+the day it started, and the risk engine's [market-move breaker](../services/risk-engine/#circuit-breakers)
+would halt symbols that had simply drifted over several sessions.
+
 ## Session timing
 
 <CodeBlock

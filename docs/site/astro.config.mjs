@@ -111,6 +111,7 @@ export default defineConfig({
                 { label: "Risk Engine", slug: "platform/services/risk-engine" },
                 { label: "Signal Engine", slug: "platform/services/signal-engine" },
                 { label: "Market Data Adapters", slug: "platform/services/market-data-adapters" },
+                { label: "News Aggregator", slug: "platform/services/news-aggregator" },
               ],
             },
           ],
