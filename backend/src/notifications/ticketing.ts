@@ -353,6 +353,20 @@ async function createIssue(
 
 const lastNoted = new Map<number, { at: number; skipped: number }>();
 
+// How many repeats were skipped since the last comment, or null while throttled.
+function takeCommentSlot(issue: number, now: number): number | null {
+  const last = lastNoted.get(issue);
+  if (!last) return 0;
+  if (now - last.at >= COMMENT_EVERY_MS) return last.skipped;
+  last.skipped += 1;
+  return null;
+}
+
+const occurrenceHeading = (skipped: number): string =>
+  skipped > 0
+    ? `Another occurrence (${skipped} more since the last comment):`
+    : "Another occurrence:";
+
 async function noteOccurrence(
   repo: string,
   token: string,
@@ -360,20 +374,12 @@ async function noteOccurrence(
   body: string
 ): Promise<void> {
   const now = Date.now();
-  const last = lastNoted.get(issue.number);
-  if (last && now - last.at < COMMENT_EVERY_MS) {
-    last.skipped += 1;
-    return;
-  }
-  const skipped = last?.skipped ?? 0;
-  const heading =
-    skipped > 0
-      ? `Another occurrence (${skipped} more since the last comment):`
-      : "Another occurrence:";
-  if (await commentOnIssue(repo, token, issue.number, `${heading}\n\n${body}`)) {
-    lastNoted.set(issue.number, { at: now, skipped: 0 });
-    logger.info("[ticketing] commented on existing", { issue: issue.number, url: issue.html_url });
-  }
+  const skipped = takeCommentSlot(issue.number, now);
+  if (skipped === null) return;
+  const comment = `${occurrenceHeading(skipped)}\n\n${body}`;
+  if (!(await commentOnIssue(repo, token, issue.number, comment))) return;
+  lastNoted.set(issue.number, { at: now, skipped: 0 });
+  logger.info("[ticketing] commented on existing", { issue: issue.number, url: issue.html_url });
 }
 
 export async function createTicketForAlert(

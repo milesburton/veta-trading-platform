@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import { buildDailySummary, startDailySummary } from "../gateway/daily-summary.ts";
 import { PlatformStats } from "../gateway/platform-stats.ts";
 

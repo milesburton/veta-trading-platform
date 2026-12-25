@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import { PlatformStats } from "../gateway/platform-stats.ts";
 
 test("PlatformStats counts alerts by severity", () => {

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import { gatewayHostEnvBlock, SERVICE_REGISTRY } from "../../../shared/serviceRegistry.ts";
 
 const COMPOSE_PATH = new URL("../../../compose.yml", import.meta.url).pathname;

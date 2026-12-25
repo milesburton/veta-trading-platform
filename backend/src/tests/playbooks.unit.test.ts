@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import type { Signal } from "#veta/types/intelligence";
 import {
   listPlaybooks,

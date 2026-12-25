@@ -394,17 +394,16 @@ function fireUserPnlBreaker(userId: string, observedPnl: number): void {
   );
 }
 
+function checkMarketMove(symbol: string, price: number): void {
+  const open = openPrices[symbol];
+  if (!(open > 0)) return;
+  const movePct = Math.abs((price - open) / open) * 100;
+  if (moveRearmed(movePct, config.haltMovePercent)) breakerLatched.delete(`market-move:${symbol}`);
+  if (movePct > config.haltMovePercent) fireMarketMoveBreaker(symbol, movePct);
+}
+
 function evaluateMarketMoveBreaker(): void {
-  for (const [symbol, price] of Object.entries(prices)) {
-    const open = openPrices[symbol];
-    if (!open || open <= 0) continue;
-    const movePct = Math.abs((price - open) / open) * 100;
-    if (moveRearmed(movePct, config.haltMovePercent))
-      breakerLatched.delete(`market-move:${symbol}`);
-    if (movePct > config.haltMovePercent) {
-      fireMarketMoveBreaker(symbol, movePct);
-    }
-  }
+  for (const [symbol, price] of Object.entries(prices)) checkMarketMove(symbol, price);
 }
 
 function evaluateUserPnlBreakers(): void {

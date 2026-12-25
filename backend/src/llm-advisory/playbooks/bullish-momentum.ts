@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file
 import type { Playbook } from "./types.ts";
 
 export const bullishMomentum: Playbook = {

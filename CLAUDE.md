@@ -102,15 +102,18 @@ The Fallow step (step 13) is **advisory locally** — findings are printed but
 do not fail the commit. CI has a **hard gate** (exits non-zero on any finding);
 check CI if Fallow output looks concerning.
 
-**Test files are non-blocking.** Both `.fallowrc.json` files carry an `overrides`
-entry that downgrades `unused-files` and the complexity rules
-(`complexity-cyclomatic`, `complexity-cognitive`, `complexity-crap`) to `warn`
-for test paths (backend `src/**/*.test.ts`, `src/tests/**`, `src/test-support/**`;
-frontend `src/**/__tests__/**`, `src/**/*.test.{ts,tsx}`, `tests/**`,
-`tests-electron/**`). Findings there are still reported but never fail the audit.
-Test files are not reachable from the service entry points, and CRAP scores
-without coverage data penalise any branching test helper. Production code keeps
-the full gate.
+**Test files.** Backend test files (`src/**/*.test.ts`) are listed as Fallow entry points, so
+they are never reported as unused files. Both `.fallowrc.json` files carry an `overrides` entry
+that downgrades the complexity rules (`complexity-cyclomatic`, `complexity-cognitive`,
+`complexity-crap`) to `warn` for test paths (backend `src/**/*.test.ts`, `src/tests/**`,
+`src/test-support/**`; frontend `src/**/__tests__/**`, `src/**/*.test.{ts,tsx}`, `tests/**`,
+`tests-electron/**`).
+
+The PR-diff audit uses a new-only gate, and it fails on any finding a PR introduces, warnings
+included. That covers new unused files and new `fallow-ignore` suppressions ("added-suppression"
+diff risk), so fix the cause instead of adding a marker. CRAP is estimated without coverage data,
+so in production code any function with a cyclomatic complexity of 5 or more fails: split it into
+smaller functions.
 
 ---
 

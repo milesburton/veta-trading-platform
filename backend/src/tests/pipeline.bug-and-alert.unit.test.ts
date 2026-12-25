@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 //
 // Pipeline test for the bug-report + alert fan-out paths. Confirms:
 //
