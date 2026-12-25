@@ -12,6 +12,7 @@ import {
   refreshSectorShocks,
   resetPriceEngine,
   resetRegime,
+  rollOpenPricesForDay,
   seedPrice,
   setAnchorPrice,
   snapshotOpenPrices,
@@ -169,6 +170,20 @@ test("prewarmPrices produces meaningful intraday spread after an extended warm-u
 test("snapshotOpenPrices captures current marketData into openPrices", () => {
   prewarmPrices(100);
   snapshotOpenPrices();
+  for (const sym of Object.keys(marketData)) {
+    assertEquals(openPrices[sym], marketData[sym]);
+  }
+});
+
+test("rollOpenPricesForDay re-takes the opens only when the trading day changes", () => {
+  prewarmPrices(50);
+  rollOpenPricesForDay("2026-12-23");
+  snapshotOpenPrices();
+  const before: Record<string, number> = { ...openPrices };
+  prewarmPrices(100);
+  assertEquals(rollOpenPricesForDay("2026-12-23"), false);
+  assertEquals(openPrices, before);
+  assertEquals(rollOpenPricesForDay("2026-12-24"), true);
   for (const sym of Object.keys(marketData)) {
     assertEquals(openPrices[sym], marketData[sym]);
   }

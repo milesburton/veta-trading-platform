@@ -41,6 +41,17 @@ export function snapshotOpenPrices(): void {
   }
 }
 
+let openDay: string | undefined;
+
+// New trading day: re-take the opens so the intraday move, and the risk
+// engine's market-move breaker, count from today rather than from startup.
+export function rollOpenPricesForDay(day: string): boolean {
+  const isNewDay = openDay !== undefined && day !== openDay;
+  openDay = day;
+  if (isNewDay) snapshotOpenPrices();
+  return isNewDay;
+}
+
 const anchorPrices: Record<string, number> = Object.fromEntries(
   ALL_SEEDED_ASSETS.map((a) => [a.symbol, a.initialPrice])
 );

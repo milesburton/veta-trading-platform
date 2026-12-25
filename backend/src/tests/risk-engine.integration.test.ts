@@ -482,12 +482,13 @@ test("[risk-engine] breaker cooldown prevents double-fire within window", async 
   assertEquals(second, first, "second fire within cooldown should be suppressed");
 });
 
-test("[risk-engine] breaker cooldown allows refire after window", async () => {
+test("[risk-engine] breaker refires after the move recovers and the window passes", async () => {
   await resetTestState();
   await setConfig({ haltMovePercent: 10, breakerCooldownMs: 1_000, breakersEnabled: true });
   await sendTick({ openPrices: { ZZZC: 100 }, prices: { ZZZC: 115 } });
   const first = (await getBreakers()).fireCount;
   await new Promise((r) => setTimeout(r, 1_100));
+  await sendTick({ openPrices: { ZZZC: 100 }, prices: { ZZZC: 102 } });
   await sendTick({ openPrices: { ZZZC: 100 }, prices: { ZZZC: 120 } });
   const second = (await getBreakers()).fireCount;
   await setConfig({ breakerCooldownMs: 60_000 });

@@ -25,6 +25,23 @@ The Risk Engine runs 11 synchronous pre-trade checks on every order before it is
 
 When the daily P&L stop or concentration limit is tripped the risk engine publishes `orders.kill` and `risk.breaker` to halt affected algo strategies.
 
+## Circuit breakers
+
+There are two breakers, both evaluated on every market tick:
+
+- **Market move:** a symbol moves more than `haltMovePercent` (default 10%) from its session open.
+  The market simulator re-takes session opens at the start of each US equity trading day, so the
+  move always counts from today's open, not from when the simulator started.
+- **User P&L:** a user's P&L for the day is at or below `maxDailyLoss` (default -$50,000). Daily
+  P&L resets at the start of each trading day (`rollToNewDay`).
+
+A breaker fires once per breach. After firing it is latched: it does not fire again while the
+same breach continues, even after `breakerCooldownMs` has passed. It re-arms when the value
+recovers to within 80% of the limit (a move under 8% with the default limit, or P&L above
+-$40,000), or at the next trading day for user P&L. Without the latch, a P&L hovering at the limit
+fired the breaker every cooldown, sending a fresh kill and alert each minute (#1542).
+`breakerCooldownMs` still sets the minimum gap between two fires of the same breaker.
+
 ## Topics
 
 | Direction | Topic | Description |

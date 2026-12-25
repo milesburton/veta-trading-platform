@@ -2,10 +2,12 @@ import "#veta/bootstrap";
 import { marketSimPool } from "#veta/db";
 import { serveFetch, upgradeWebSocket } from "#veta/http";
 import { logger } from "#veta/logger";
+import { US_EQUITY_CALENDAR } from "#veta/market-calendars";
 import type { OrderBookLevel, OrderBookSnapshot, MarketFeed } from "#veta/market-client";
 import { createProducer } from "#veta/messaging";
 import { recordGauge } from "#veta/telemetry";
 import { intradayVolumeFactor } from "#veta/time-scale";
+import { resolveTradeDate } from "#veta/trading-calendar";
 import { BOND_ASSET_MAP, BOND_ASSETS } from "./bond-assets.ts";
 import {
   COMMODITY_ASSET_MAP,
@@ -36,6 +38,7 @@ import {
   marketData,
   openPrices,
   refreshSectorShocks,
+  rollOpenPricesForDay,
   seedPrice,
   setAnchorPrice,
   snapshotOpenPrices,
@@ -411,6 +414,15 @@ function publishMarketOpenGauges(): void {
 
 publishMarketOpenGauges();
 setInterval(publishMarketOpenGauges, 60_000);
+
+const tradingDay = () => resolveTradeDate(US_EQUITY_CALENDAR, new Date()).dateStr;
+rollOpenPricesForDay(tradingDay());
+setInterval(() => {
+  if (isResetInProgress() || isPrewarmInProgress()) return;
+  const day = tradingDay();
+  if (rollOpenPricesForDay(day))
+    logger.info("market-sim: new trading day, opens re-taken", { day });
+}, 60_000);
 
 setInterval(() => {
   if (isResetInProgress() || isPrewarmInProgress()) return;
