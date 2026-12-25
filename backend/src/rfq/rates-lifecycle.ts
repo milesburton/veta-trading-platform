@@ -1,12 +1,16 @@
 /**
- * The rates book's lifecycle sweep: options exercised or expired at expiry, swaps matured,
- * payments settled on their pay date and clearing resubmitted. See platform/rates-post-trade.
+ * The rates book's lifecycle sweep: options exercised or expired at expiry (Bermudans decided on
+ * each exercise date), swaps matured, payments settled on their pay date and clearing resubmitted.
+ * See platform/rates-post-trade.
  */
 
 import { type RatesTrade, withPostTrade } from "./rates-book.ts";
 import { currencyOf, settleDue, spotDate, withEvent } from "./rates-post-trade.ts";
 import {
+  bermudanSchedule,
   describeProduct,
+  isBermudan,
+  markProduct,
   type OptionTerms,
   type Pricer,
   RATE_INDICES,
@@ -40,6 +44,7 @@ export interface LifecycleSummary {
   settled: string[];
   resubmitted: string[];
   booked: string[];
+  held: string[]; // Bermudans not exercised on a date, with dates still to come
 }
 
 const RUNS_DOWN_TENOR = new Set(["cap", "floor", "capfloor"]);
@@ -65,12 +70,12 @@ const isSwaption = (t: RatesTrade): t is Swaption =>
   t.product.type === "option" && t.product.option.instrument === "swaption";
 
 /** The underlying swap from expiry, on our side: the holder of a payer pays fixed. */
-export function underlyingSwap(t: Swaption): SwapTerms {
+export function underlyingSwap(t: Swaption, tenorYears = t.product.option.tenorYears): SwapTerms {
   const o: OptionTerms = t.product.option;
   const weReceive = (o.side === "receiver") === (t.side === "buy");
   return {
     startYears: 0,
-    tenorYears: o.tenorYears,
+    tenorYears,
     fixedRate: o.strike,
     direction: weReceive ? "receive-fixed" : "pay-fixed",
     notional: Number(o.notional ?? DEFAULT_NOTIONAL),
@@ -82,16 +87,17 @@ const pctText = (r: number): string => `${(r * 100).toFixed(3)}%`;
 interface Expiry {
   swap: SwapTerms;
   pv: number; // our side
+  holderPv: number; // the option holder's side
   parRate: number;
   exercise: boolean;
 }
 
-async function expiryOf(pricer: Pricer, t: Swaption): Promise<Expiry> {
-  const swap = underlyingSwap(t);
+async function expiryOf(pricer: Pricer, t: Swaption, tenorYears?: number): Promise<Expiry> {
+  const swap = underlyingSwap(t, tenorYears);
   const fixedFrequency = RATE_INDICES[t.product.index].fixedFrequency;
   const { pv, parRate } = await pricer.swap({ ...swap, fixedFrequency });
   const holderPv = t.side === "buy" ? pv : -pv;
-  return { swap, pv, parRate, exercise: holderPv > 0 };
+  return { swap, pv, holderPv, parRate, exercise: holderPv > 0 };
 }
 
 const swapTradeFrom = (t: Swaption, e: Expiry, tradeId: string, asOf: number): RatesTrade => {
@@ -176,6 +182,19 @@ async function physicalExercise(
   );
 }
 
+async function exercised(
+  ctx: LifecycleContext,
+  t: Swaption,
+  e: Expiry,
+  at: number,
+  summary: LifecycleSummary
+): Promise<RatesTrade> {
+  summary.exercised.push(t.tradeId);
+  return t.product.settlement === "cash"
+    ? cashExercise(t, e, at)
+    : physicalExercise(ctx, t, e, at, summary);
+}
+
 async function swaptionAtExpiry(
   ctx: LifecycleContext,
   t: Swaption,
@@ -183,14 +202,76 @@ async function swaptionAtExpiry(
   summary: LifecycleSummary
 ): Promise<RatesTrade> {
   const e = await expiryOf(ctx.pricer, t);
-  if (!e.exercise) {
-    summary.expired.push(t.tradeId);
-    return expired(t, e, asOf);
-  }
-  summary.exercised.push(t.tradeId);
-  return t.product.settlement === "cash"
-    ? cashExercise(t, e, asOf)
-    : physicalExercise(ctx, t, e, asOf, summary);
+  if (e.exercise) return exercised(ctx, t, e, asOf, summary);
+  summary.expired.push(t.tradeId);
+  return expired(t, e, asOf);
+}
+
+const isBermudanSwaption = (t: RatesTrade): t is Swaption =>
+  isSwaption(t) && isBermudan(t.product.option);
+
+/** A Bermudan's exercise dates not yet decided, as times. */
+function pendingDates(t: Swaption): number[] {
+  const done = t.exerciseCheckedThrough ?? 0;
+  return bermudanSchedule(t.product.option)
+    .map((years) => t.bookedAt + years * YEAR_MS)
+    .filter((at) => at > done);
+}
+
+/** When the lifecycle next has something to decide for a trade. */
+export function nextDecisionAt(t: RatesTrade): number {
+  return isBermudanSwaption(t) ? (pendingDates(t)[0] ?? Number.POSITIVE_INFINITY) : endAt(t);
+}
+
+const HALF_DAY = 1 / 730;
+
+/** What the holder keeps by not exercising today: the Bermudan with only the later dates. */
+async function holdingValue(pricer: Pricer, t: Swaption, years: number): Promise<number> {
+  return (await markProduct(pricer, t.product, years + HALF_DAY)).pv;
+}
+
+type Decision = "exercise" | "expire" | "hold";
+
+const decide = (e: Expiry, holding: number, last: boolean): Decision => {
+  if (e.exercise && e.holderPv >= holding) return "exercise";
+  return last ? "expire" : "hold";
+};
+
+const moneyText = (currency: string, n: number): string => `${currency} ${n.toFixed(2)}`;
+
+function held(t: Swaption, e: Expiry, holding: number, at: number): RatesTrade {
+  const ccy = currencyOf(t.product);
+  const detail = `not exercised on ${new Date(at).toISOString().slice(0, 10)}: exercising worth ${moneyText(ccy, Math.max(0, e.holderPv))} to the holder, holding on worth ${moneyText(ccy, holding)}`;
+  return withEvent({ ...t, exerciseCheckedThrough: at, ts: at }, at, "exercise-decision", detail);
+}
+
+/**
+ * One Bermudan exercise date: the holder exercises when the co-terminal swap is worth more than
+ * keeping the later dates; otherwise it is held, or expires after the last date.
+ */
+async function bermudanDate(
+  ctx: LifecycleContext,
+  t: Swaption,
+  summary: LifecycleSummary
+): Promise<RatesTrade> {
+  const dates = pendingDates(t);
+  const at = dates[0];
+  const years = (at - t.bookedAt) / YEAR_MS;
+  const maturity = Number(t.product.option.expiryYears) + t.product.option.tenorYears;
+  const e = await expiryOf(ctx.pricer, t, maturity - years);
+  const holding = await holdingValue(ctx.pricer, t, years);
+  const outcomes: Record<Decision, () => RatesTrade | Promise<RatesTrade>> = {
+    exercise: () => exercised(ctx, t, e, at, summary),
+    expire: () => {
+      summary.expired.push(t.tradeId);
+      return expired(t, e, at);
+    },
+    hold: () => {
+      summary.held.push(t.tradeId);
+      return held(t, e, holding, at);
+    },
+  };
+  return outcomes[decide(e, holding, dates.length === 1)]();
 }
 
 async function matured(ctx: LifecycleContext, t: RatesTrade, asOf: number): Promise<RatesTrade> {
@@ -220,6 +301,7 @@ async function endOfTerm(
   asOf: number,
   summary: LifecycleSummary
 ): Promise<RatesTrade> {
+  if (isBermudanSwaption(t)) return bermudanDate(ctx, t, summary);
   if (isSwaption(t)) return swaptionAtExpiry(ctx, t, asOf, summary);
   if (t.product.type === "irs") {
     summary.matured.push(t.tradeId);
@@ -229,7 +311,20 @@ async function endOfTerm(
   return endedUnsettled(t, asOf);
 }
 
-const isDue = (t: RatesTrade, asOf: number): boolean => t.state === "LIVE" && endAt(t) <= asOf;
+const isDue = (t: RatesTrade, asOf: number): boolean =>
+  t.state === "LIVE" && nextDecisionAt(t) <= asOf;
+
+/** Every decision due by `asOf`: one for most trades, one per passed date for a Bermudan. */
+async function decideDue(
+  ctx: LifecycleContext,
+  t: RatesTrade,
+  asOf: number,
+  summary: LifecycleSummary
+): Promise<RatesTrade> {
+  let next = t;
+  while (isDue(next, asOf)) next = await endOfTerm(ctx, next, asOf, summary);
+  return next;
+}
 
 const needsResubmit = (t: RatesTrade, asOf: number): boolean =>
   t.state === "LIVE" &&
@@ -260,7 +355,7 @@ async function sweepTrade(
   asOf: number,
   summary: LifecycleSummary
 ): Promise<void> {
-  const ended = isDue(t, asOf) ? await endOfTerm(ctx, t, asOf, summary) : t;
+  const ended = await decideDue(ctx, t, asOf, summary);
   const next = settled(ended, asOf, summary);
   if (next !== t) await ctx.store.set(t.tradeId, next);
   await resubmitIfStuck(ctx, next, asOf, summary);
@@ -276,6 +371,7 @@ export async function runLifecycle(ctx: LifecycleContext, asOf: number): Promise
     settled: [],
     resubmitted: [],
     booked: [],
+    held: [],
   };
   const trades = (await ctx.store.values()).sort((a, b) => a.bookedAt - b.bookedAt);
   for (const t of trades) {

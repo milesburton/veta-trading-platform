@@ -128,6 +128,22 @@ describe("RatesRfqPanel request", () => {
   });
 });
 
+describe("RatesRfqPanel Bermudans", () => {
+  it("asks for a Bermudan on premium only, with its exercise terms", async () => {
+    render(<RatesRfqPanel />);
+    fireEvent.click(screen.getByTestId("rfq-basis-black-vol"));
+    fireEvent.click(screen.getByTestId("rates-exercise-bermudan-annual"));
+    expect(screen.getByText("Non-call (yrs)")).toBeTruthy();
+    expect(screen.queryByTestId("rfq-basis-black-vol")).toBeNull();
+    expect(screen.getByTestId("rfq-basis-premium")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("rfq-send-btn"));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    const body = send.mock.calls[0][0];
+    expect(body.basis).toBe("premium");
+    expect(body.product.option).toMatchObject({ exercise: "bermudan", exerciseEveryYears: 1 });
+  });
+});
+
 describe("RatesRfqPanel live quotes", () => {
   const open = () => {
     rfqs = [RFQ];

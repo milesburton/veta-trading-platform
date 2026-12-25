@@ -4,6 +4,8 @@
 
 import { CCP_NAME, type PostTrade, spotDate } from "./rates-post-trade.ts";
 import {
+  bermudanSchedule,
+  isBermudan,
   type OptionTerms,
   RATE_INDICES,
   type RatesProduct,
@@ -61,22 +63,41 @@ const buyerSeller = (t: Confirmable): Line[] => [
   ["Seller", t.side === "buy" ? t.counterparty : DESK_NAME],
 ];
 
+const tradeDate = (t: Confirmable): string => new Date(t.bookedAt).toISOString().slice(0, 10);
+
+/** European: one expiry. Bermudan: every exercise date, then the swap is co-terminal. */
+function exerciseLines(t: Confirmable, o: OptionTerms): Line[] {
+  const index = RATE_INDICES[t.product.index].label;
+  const at = (years: number) => addYears(tradeDate(t), years);
+  if (!isBermudan(o)) {
+    return [
+      ["Exercise", `European, expiry ${at(Number(o.expiryYears))}`],
+      ["Underlying swap", `${o.tenorYears}y ${index} OIS from expiry, fixed ${pct(o.strike)}`],
+    ];
+  }
+  const maturity = at(Number(o.expiryYears) + o.tenorYears);
+  return [
+    ["Exercise", `Bermudan, on ${bermudanSchedule(o).map(at).join(", ")}`],
+    [
+      "Underlying swap",
+      `${index} OIS from exercise to ${maturity} (co-terminal), fixed ${pct(o.strike)}`,
+    ],
+  ];
+}
+
 function swaptionLines(t: Confirmable, o: OptionTerms, settlement: string): Line[] {
-  const expiry = addYears(new Date(t.bookedAt).toISOString().slice(0, 10), Number(o.expiryYears));
+  const [exercise, underlying] = exerciseLines(t, o);
   return [
     ...buyerSeller(t),
     ["Option type", o.side === "receiver" ? "Receiver swaption" : "Payer swaption"],
-    ["Exercise", `European, expiry ${expiry}`],
+    exercise,
     [
       "Settlement",
       settlement === "cash"
         ? "Cash settled at intrinsic value"
         : "Physical, into the underlying swap",
     ],
-    [
-      "Underlying swap",
-      `${o.tenorYears}y ${RATE_INDICES[t.product.index].label} OIS from expiry, fixed ${pct(o.strike)}`,
-    ],
+    underlying,
     ["Notional", amount(RATE_INDICES[t.product.index].currency, Number(o.notional ?? 10_000_000))],
   ];
 }

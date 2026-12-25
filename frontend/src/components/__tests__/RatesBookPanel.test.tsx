@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { nextExercise } from "@veta/frontend/components/rates-book/RatesPostTrade.tsx";
 import { RatesBookPanel } from "@veta/frontend/components/RatesBookPanel";
 import type { RatesPositions, RatesQuote, RatesTrade } from "@veta/frontend/types/ratesBook.ts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -80,6 +81,8 @@ const TRADE: RatesTrade = {
   ts: 0,
 };
 
+const YEAR = 365 * 24 * 3_600_000;
+
 const ok = <T,>(v: T) => ({ unwrap: () => Promise.resolve(v) });
 
 beforeEach(() => {
@@ -96,6 +99,7 @@ beforeEach(() => {
       settled: [],
       resubmitted: [],
       booked: ["RT3"],
+      held: [],
     })
   );
   user = { role: "trader" };
@@ -161,6 +165,24 @@ describe("RatesBookPanel ticket", () => {
       book: "RATES-SWAPS",
       deltaHedge: true,
     });
+  });
+
+  it("books a semi-annual Bermudan swaption; other products have no exercise choice", async () => {
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-exercise-bermudan-semi"));
+    fireEvent.change(screen.getByTestId("rates-expiry"), { target: { value: "2" } });
+    fireEvent.change(screen.getByTestId("rates-tenor"), { target: { value: "8" } });
+    fireEvent.click(screen.getByTestId("rates-preview-btn"));
+    await waitFor(() => expect(price).toHaveBeenCalled());
+    expect(price.mock.calls[0][0].product.option).toMatchObject({
+      instrument: "swaption",
+      expiryYears: 2,
+      tenorYears: 8,
+      exercise: "bermudan",
+      exerciseEveryYears: 0.5,
+    });
+    fireEvent.click(screen.getByTestId("rates-kind-cap"));
+    expect(screen.queryByTestId("rates-exercise-european")).toBeNull();
   });
 
   it("builds caps, bond options and strategies from their own fields", async () => {
@@ -342,6 +364,36 @@ describe("RatesBookPanel post-trade", () => {
     );
     expect(runLifecycle).toHaveBeenCalledWith({ asOf: "2027-12-24" });
     expect(screen.getByText("No rates trades booked yet.")).toBeTruthy();
+  });
+
+  it("shows a live Bermudan's next exercise date, past any it was held on", () => {
+    const bermudan: RatesTrade = {
+      ...TRADE,
+      tradeId: "RT9",
+      bookedAt: Date.UTC(2026, 11, 25),
+      product: {
+        type: "option",
+        index: "SOFR",
+        option: {
+          instrument: "swaption",
+          side: "payer",
+          expiryYears: 2,
+          tenorYears: 8,
+          strike: 0.04,
+          vol: 0.2,
+          exercise: "bermudan",
+        },
+      },
+    };
+    const heldOnce = { ...bermudan, exerciseCheckedThrough: Date.UTC(2026, 11, 25) + 2 * YEAR };
+    expect(nextExercise(bermudan)).toBe("2028-12-24");
+    expect(nextExercise(heldOnce)).toBe("2029-12-24");
+    expect(nextExercise({ ...bermudan, state: "EXERCISED" })).toBeUndefined();
+    expect(nextExercise(TRADE)).toBeUndefined();
+    trades = [heldOnce];
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    expect(screen.getByTestId("rates-pt-RT9").textContent).toContain("next exercise 2029-12-24");
   });
 
   it("shows the service error", () => {

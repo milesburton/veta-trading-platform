@@ -315,3 +315,29 @@ test("caps quote on premium or Black vol, not normal vol", async () => {
   });
   assertEquals([res.status, res.body.error], [400, "basis must be one of premium, black-vol"]);
 });
+
+test("Bermudans quote on premium only, and price off the tree", async () => {
+  const { call } = harness();
+  const bermudan: RatesProduct = {
+    type: "option",
+    index: "SOFR",
+    option: {
+      instrument: "swaption",
+      side: "payer",
+      expiryYears: 2,
+      tenorYears: 8,
+      strike: 0.04,
+      vol: 0.2,
+      notional: 100_000_000,
+      exercise: "bermudan",
+    },
+  };
+  const ask = (basis: string) =>
+    call("POST", "/rates/rfq", { product: bermudan, basis, panel: ["NBM"], ...ALICE });
+  const vol = await ask("black-vol");
+  assertEquals([vol.status, vol.body.error], [400, "basis must be one of premium"]);
+  const premium = await ask("premium");
+  assertEquals(premium.status, 201);
+  assert(premium.body.description.includes("10nc2 payer Bermudan (annual)"));
+  assert(premium.body.mid > 0);
+});

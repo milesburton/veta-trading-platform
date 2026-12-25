@@ -4,6 +4,7 @@ import { useGetRatesCatalogueQuery } from "@veta/frontend/store/ratesBookApi.ts"
 import type { RateIndex, RatesProduct } from "@veta/frontend/types/ratesBook.ts";
 
 export type Kind = "irs" | "swaption" | "cap" | "floor" | "bond-option" | "strategy";
+export type Exercise = "european" | "bermudan-annual" | "bermudan-semi";
 type FieldId = "start" | "expiry" | "tenor" | "rate" | "vol" | "coupon" | "notional";
 
 /** The product's terms; the ticket and the RFQ request add their own fields around them. */
@@ -12,6 +13,7 @@ export interface ProductForm {
   index: Signal<RateIndex>;
   flavour: Signal<string>;
   strategy: Signal<string>;
+  exercise: Signal<Exercise>;
   fields: Record<FieldId, Signal<string>>;
 }
 
@@ -30,6 +32,22 @@ interface KindView {
   defaults: Partial<Record<FieldId, string>>;
   build: (f: Form) => RatesProduct;
 }
+
+/** A Bermudan swaption on the form: exercisable from expiry until the swap's final maturity. */
+export const isBermudanForm = (f: ProductForm): boolean =>
+  f.kind.value === "swaption" && f.exercise.value !== "european";
+
+const EXERCISE_TERMS: Record<Exercise, object> = {
+  european: {},
+  "bermudan-annual": { exercise: "bermudan", exerciseEveryYears: 1 },
+  "bermudan-semi": { exercise: "bermudan", exerciseEveryYears: 0.5 },
+};
+
+const EXERCISES: { id: Exercise; label: string }[] = [
+  { id: "european", label: "European" },
+  { id: "bermudan-annual", label: "Bermudan annual" },
+  { id: "bermudan-semi", label: "Bermudan semi" },
+];
 
 const optionTerms = (f: Form) => ({
   expiryYears: n(f.fields.expiry),
@@ -80,6 +98,7 @@ const VIEWS: Record<Kind, KindView> = {
         instrument: "swaption",
         side: f.flavour.value === "receiver" ? "receiver" : "payer",
         ...optionTerms(f),
+        ...EXERCISE_TERMS[f.exercise.value],
       },
     }),
   },
@@ -170,10 +189,10 @@ const FALLBACK_INDICES: { index: RateIndex; label: string }[] = [
   { index: "ESTR", label: "EUR €STR" },
 ];
 
-const FIELD_LABELS: Record<FieldId, (v: KindView) => string> = {
+const FIELD_LABELS: Record<FieldId, (v: KindView, f: Form) => string> = {
   start: () => "Start (yrs fwd)",
-  expiry: () => "Expiry (yrs)",
-  tenor: () => "Tenor (yrs)",
+  expiry: (_v, f) => (isBermudanForm(f) ? "Non-call (yrs)" : "Expiry (yrs)"),
+  tenor: (_v, f) => (isBermudanForm(f) ? "Tenor after (yrs)" : "Tenor (yrs)"),
   rate: (v) => v.rateLabel,
   vol: (v) => v.volLabel,
   coupon: () => "Coupon %",
@@ -251,7 +270,7 @@ function Fields({ f }: { f: Form }) {
     <div className="grid grid-cols-3 gap-2">
       {view.fields.map((id) => (
         <label key={id} className="flex flex-col gap-1">
-          <span className="text-label">{FIELD_LABELS[id](view)}</span>
+          <span className="text-label">{FIELD_LABELS[id](view, f)}</span>
           <input
             type="number"
             className={INPUT}
@@ -273,6 +292,7 @@ export function useProductForm(): ProductForm {
     index: useSignal<RateIndex>("SOFR"),
     flavour: useSignal("payer"),
     strategy: useSignal("straddle"),
+    exercise: useSignal<Exercise>("european"),
     fields: {
       start: useSignal("0"),
       expiry: useSignal("1"),
@@ -334,6 +354,9 @@ export function ProductTerms({
         label="Type"
         testId="rates-flavour"
       />
+      {f.kind.value === "swaption" && (
+        <Choice options={EXERCISES} value={f.exercise} label="Exercise" testId="rates-exercise" />
+      )}
       {children}
       <StrategyPicker f={f} />
       <Fields f={f} />

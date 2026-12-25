@@ -47,6 +47,7 @@ export interface RatesTrade extends Partial<PostTrade> {
   tradedLevel?: string; // e.g. "247.5 bp", as dealt
   exercisedFrom?: string; // the swaption this swap came from
   exercise?: ExerciseRecord;
+  exerciseCheckedThrough?: number; // Bermudan: the last exercise date decided (and not exercised)
   ts: number;
 }
 

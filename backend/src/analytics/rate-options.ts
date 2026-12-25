@@ -7,10 +7,12 @@
  * Bond options: Black on the forward price of a semi-annual coupon bond that starts at expiry.
  */
 
+import { type BermudanSpec, exerciseSchedule, MEAN_REVERSION, priceBermudan } from "./bermudan.ts";
 import { normCdf, normPdf } from "./black-scholes.ts";
 import { type SabrParams, smileNormalVol, smileVol } from "./sabr.ts";
 import type {
   CapletRow,
+  RateOptionExercise,
   RateOptionGreeks,
   RateOptionRequest,
   RateOptionResponse,
@@ -250,6 +252,27 @@ const MIN_TENOR: Record<Instrument, number> = {
 };
 
 const VOL_TYPES: RateOptionVolType[] = ["lognormal", "normal"];
+const EXERCISES: RateOptionExercise[] = ["european", "bermudan"];
+const EXERCISE_FREQUENCIES = [0.5, 1];
+
+const EXERCISE_CHECKS: Check[] = [
+  (r) =>
+    r.exercise === undefined || EXERCISES.includes(r.exercise)
+      ? null
+      : "exercise must be european or bermudan",
+  (r) =>
+    r.exercise === "bermudan" && r.instrument !== "swaption"
+      ? "bermudan exercise is for swaptions only"
+      : null,
+  (r) =>
+    r.exerciseEveryYears === undefined || EXERCISE_FREQUENCIES.includes(r.exerciseEveryYears)
+      ? null
+      : "exerciseEveryYears must be 0.5 or 1",
+];
+
+/** Problems with the exercise style; none for a European. */
+const exerciseProblem = (r: Partial<RateOptionRequest>): string | null =>
+  EXERCISE_CHECKS.reduce<string | null>((p, check) => p ?? check(r), null);
 
 const within = (n: unknown, lo: number, hi: number): boolean =>
   typeof n === "number" && Number.isFinite(n) && n >= lo && n <= hi;
@@ -305,6 +328,7 @@ const CHECKS: Check[] = [
     r.volType === undefined || VOL_TYPES.includes(r.volType)
       ? null
       : "volType must be lognormal or normal",
+  exerciseProblem,
 ];
 
 /** A message describing what is wrong with the request, or null if it can be priced. */
@@ -358,6 +382,8 @@ function inputsFor(req: RateOptionRequest): Inputs {
     couponRate: orDefault(req.couponRate, DEFAULT_COUPON),
     smile: smileFor(req),
     volType: orDefault(req.volType, "lognormal"),
+    exercise: orDefault(req.exercise, "european"),
+    exerciseEveryYears: orDefault(req.exerciseEveryYears, 1),
   };
 }
 
@@ -444,6 +470,10 @@ function smileCurve(inputs: Inputs, base: Priced): SmilePoint[] {
 
 /** Price a validated request (see validateRateOptionRequest). */
 export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
+  return req.exercise === "bermudan" ? priceBermudanSwaption(req) : priceEuropean(req);
+}
+
+function priceEuropean(req: RateOptionRequest): RateOptionResponse {
   const inputs = inputsFor(req);
   const quoting = QUOTING[inputs.instrument];
   const curve = computeYieldCurve(req.curve);
@@ -477,6 +507,87 @@ export function priceRateOption(req: RateOptionRequest): RateOptionResponse {
     ...(inputs.smile ? { smile: inputs.smile, smileCurve: smileCurve(inputs, base) } : {}),
     greeks: greeksFor(base.legs, quoting.move, up - price, vega),
     caplets: base.caplets,
+    exercise: "european",
+    computedAt: Date.now(),
+  };
+}
+
+const DAY = 1 / 365;
+
+const bermudanSpec = (inputs: Inputs): BermudanSpec => ({
+  dates: exerciseSchedule(inputs.expiryYears, inputs.tenorYears, inputs.exerciseEveryYears),
+  maturity: inputs.expiryYears + inputs.tenorYears,
+  fixedStep: SWAP_FIXED_STEP,
+  strike: inputs.strike,
+  omega: inputs.side === "receiver" ? -1 : 1,
+  notional: inputs.notional,
+});
+
+/** The Bermudan on `curve`, calibrated to the first-date European at the inputs' vol. */
+function bermudanOn(inputs: Inputs, curve: Curve) {
+  const base = swaptionLegs(inputs, curve);
+  const european = total(base.legs, (v) => v.price);
+  return {
+    base,
+    european,
+    ...priceBermudan(bermudanSpec(inputs), (t) => discount(curve, t), european),
+  };
+}
+
+const bermudanPrice = (inputs: Inputs, curve: Curve): number => bermudanOn(inputs, curve).price;
+
+/**
+ * Greeks by revaluation: delta is the curve DV01 (there is no single forward), gamma its change
+ * for a further 1bp, theta one day of every date coming closer.
+ */
+function bermudanGreeks(inputs: Inputs, curve: Curve, price: number): RateOptionGreeks {
+  const up = bermudanPrice(inputs, bumped(curve, ONE_BP));
+  const down = bermudanPrice(inputs, bumped(curve, -ONE_BP));
+  const { step } = vegaStep(inputs);
+  const atVol = (vol: number) => bermudanPrice({ ...inputs, vol }, curve);
+  const tomorrow = { ...inputs, expiryYears: Math.max(0, inputs.expiryYears - DAY) };
+  return {
+    delta: up - price,
+    gamma: up + down - 2 * price,
+    vega: atVol(inputs.vol + step / 2) - atVol(inputs.vol - step / 2),
+    theta: bermudanPrice(tomorrow, curve) - price,
+    dv01: up - price,
+  };
+}
+
+function priceBermudanSwaption(req: RateOptionRequest): RateOptionResponse {
+  const inputs = inputsFor(req);
+  const curve = computeYieldCurve(req.curve);
+  const { base, european, price, sigma } = bermudanOn(inputs, curve);
+  const spec = bermudanSpec(inputs);
+  const { unit } = vegaStep(inputs);
+  return {
+    instrument: "swaption",
+    side: inputs.side,
+    expiryYears: inputs.expiryYears,
+    tenorYears: inputs.tenorYears,
+    strike: inputs.strike,
+    vol: inputs.vol,
+    notional: inputs.notional,
+    forward: base.forward,
+    annuity: base.annuity,
+    price,
+    premium: (price / inputs.notional) * RATE_QUOTING.perNotional,
+    premiumUnit: "bp",
+    volType: inputs.volType,
+    vegaUnit: unit,
+    strikeVol: strikeVol(base.legs),
+    ...(inputs.smile ? { smile: inputs.smile, smileCurve: smileCurve(inputs, base) } : {}),
+    greeks: bermudanGreeks(inputs, curve, price),
+    exercise: "bermudan",
+    bermudan: {
+      exerciseDates: spec.dates,
+      everyYears: inputs.exerciseEveryYears,
+      europeanPrice: european,
+      switchPremium: price - european,
+      hwSigma: sigma,
+      meanReversion: MEAN_REVERSION,
+    },
     computedAt: Date.now(),
   };
 }

@@ -61,6 +61,7 @@ The sweep runs every 60 s and handles every trade whose term has ended. An admin
 |---|---|
 | Swaption, in the money for its holder | **Exercised.** Physical: a new swap is booked at the strike over the underlying tenor (pay fixed for a payer's holder), affirmed and sent for clearing. Cash: the intrinsic value is due at spot (two business days). |
 | Swaption, out of the money | **Expired**, worthless. |
+| Bermudan swaption | Decided on **each exercise date**: exercised when the co-terminal swap is worth more than keeping the later dates, otherwise held (an `exercise-decision` event) until the last date, then expired. See [Bermudan swaptions](../rates-bermudan/). |
 | Cap, floor, bond option, strategy | **Expired** at the end of its term. Caplet fixings and payments are not modelled. |
 | Swap | **Matured**; a cleared swap is terminated at the CCP and its margin released. |
 
@@ -76,7 +77,7 @@ Every step is written to the trade's event log (booked, affirmed, clearing, exer
 |---|---|---|
 | `GET /rates/trades/:id/confirmation` | desk roles | status and confirmation text |
 | `PUT /rates/trades/:id/confirmation/affirm` | trader, sales, admin | affirm an issued confirmation |
-| `POST /rates/lifecycle/run` | admin | run the lifecycle as of a date (end of that day, UTC), or now; returns what changed |
+| `POST /rates/lifecycle/run` | admin | run the lifecycle as of a date (end of that day, UTC), or now; returns what changed (`exercised`, `expired`, `matured`, `settled`, `booked`, `resubmitted`, and `held` for Bermudans not exercised on a date) |
 
 ## Limits
 

@@ -59,11 +59,11 @@ The request body is `{ product, side?, basis, panel, ttlSeconds?, deltaHedge? }`
 | Basis | Products | Unit | Reference mid | Standard width |
 |---|---|---|---|---|
 | `rate` | swaps | % | par rate | 0.4bp |
-| `premium` | options, strategies | bp of notional, per 100 for bond options | the premium | 3% of it, at least 0.5bp (0.05) |
-| `black-vol` | options | % vol | the Black vol | 0.5 vol |
-| `normal-vol` | swaptions | bp vol | the normal vol | 2bp vol |
+| `premium` | options, strategies, Bermudan swaptions | bp of notional, per 100 for bond options | the premium | 3% of it, at least 0.5bp (0.05) |
+| `black-vol` | European options | % vol | the Black vol | 0.5 vol |
+| `normal-vol` | European swaptions | bp vol | the normal vol | 2bp vol |
 
-Tickets over 100m quote wider: the width grows by a quarter for every 100m above that. A normal-vol RFQ on a swaption given in Black vol converts the vol at the same price, using analytics' `equivalentVol`. Cap strips have no single equivalent vol, so caps and floors quote on premium or Black vol only.
+Tickets over 100m quote wider: the width grows by a quarter for every 100m above that. A normal-vol RFQ on a swaption given in Black vol converts the vol at the same price, using analytics' `equivalentVol`. Cap strips have no single equivalent vol, so caps and floors quote on premium or Black vol only. Bermudan swaptions and strategies quote on premium only: neither is one Black option, so there is no single vol to quote ([Bermudan swaptions](../rates-bermudan/)).
 
 The dealt level becomes the trade:
 

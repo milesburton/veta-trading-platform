@@ -693,6 +693,19 @@ test("screenshot: rates book", async ({ page }) => {
     caret: "hide",
     path: path.join(OUT_DIR, "05o-rates-book-post-trade.png"),
   });
+
+  await panel.getByTestId("rates-view-ticket").click();
+  await panel.getByTestId("rates-exercise-bermudan-annual").click();
+  await panel.getByTestId("rates-expiry").fill("2");
+  await panel.getByTestId("rates-tenor").fill("8");
+  await panel.getByTestId("rates-preview-btn").click();
+  await panel.getByText("10nc2 payer Bermudan").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05p-rates-book-bermudan.png"),
+  });
 });
 
 test("screenshot: rates RFQ", async ({ page }) => {

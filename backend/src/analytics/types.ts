@@ -248,8 +248,13 @@ export interface RateOptionRequest {
   couponRate?: number; // bond option only, default 0.045
   smile?: RateOptionSmile; // leave out for a flat vol
   volType?: RateOptionVolType; // default lognormal
+  /** Swaptions only. Bermudan: expiryYears is the first exercise date, tenorYears runs from it. */
+  exercise?: RateOptionExercise; // default european
+  exerciseEveryYears?: number; // Bermudan exercise frequency: 0.5 or 1 (default)
   curve?: Partial<NelsonSiegelParams>;
 }
+
+export type RateOptionExercise = "european" | "bermudan";
 
 export interface RateOptionGreeks {
   delta: number; // PV change for +1bp in the forward rate, or +1.00 in the forward bond price
@@ -288,7 +293,19 @@ export interface RateOptionResponse {
   smileCurve?: SmilePoint[];
   greeks: RateOptionGreeks;
   caplets?: CapletRow[];
+  exercise: RateOptionExercise;
+  bermudan?: BermudanDetail;
   computedAt: number;
+}
+
+/** How a Bermudan was priced: see backend/src/analytics/bermudan.ts. */
+export interface BermudanDetail {
+  exerciseDates: number[]; // years from today
+  everyYears: number;
+  europeanPrice: number; // the first-date European at the quoted vol
+  switchPremium: number; // Bermudan less that European
+  hwSigma: number; // calibrated Hull-White short-rate vol
+  meanReversion: number;
 }
 
 /** Rate option strategies: several options of one family priced together. */
