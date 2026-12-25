@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.148.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.2...veta-trading-platform-v1.148.0) (2026-12-25)
+
+
+### Features
+
+* **rfq:** rates post-trade: confirmations, swap clearing, lifecycle ([#1551](https://github.com/milesburton/veta-trading-platform/issues/1551)) ([aed0772](https://github.com/milesburton/veta-trading-platform/commit/aed07720585c690a291c403d6ee08b16516cd995)), closes [#1550](https://github.com/milesburton/veta-trading-platform/issues/1550) [#1530](https://github.com/milesburton/veta-trading-platform/issues/1530)
+
 ## [1.147.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.1...veta-trading-platform-v1.147.2) (2026-12-25)
 
 
