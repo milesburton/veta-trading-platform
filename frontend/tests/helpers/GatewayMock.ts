@@ -24,6 +24,7 @@ import {
   MOCK_RATES_QUOTE,
   MOCK_RATES_RFQ_NOW,
   MOCK_RATES_RFQS,
+  MOCK_RATES_CONFIRMATION,
   MOCK_RATES_TRADES,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
   MOCK_VOL_SURFACE_RESPONSE,
@@ -286,6 +287,9 @@ export class GatewayMock {
     );
     await page.route("/api/gateway/rates/positions", (route) =>
       route.fulfill(ratesJson(MOCK_RATES_POSITIONS))
+    );
+    await page.route("/api/gateway/rates/trades/*/confirmation", (route) =>
+      route.fulfill(ratesJson(MOCK_RATES_CONFIRMATION))
     );
     // RFQ times move to the test's clock, so countdowns read as live.
     const TIME_KEYS = new Set(["at", "createdAt", "expiresAt", "quotedAt", "nextAt", "ts"]);

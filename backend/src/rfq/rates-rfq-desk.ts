@@ -50,6 +50,8 @@ export interface RatesRfqContext {
   nextTradeId: () => string;
   now: () => number;
   rng: Rng;
+  /** Trades booked from a fill, for post-trade (clearing submission). */
+  onBooked?: (trades: RatesTrade[]) => Promise<void>;
 }
 
 const DEFAULT_NOTIONAL = 10_000_000;
@@ -241,6 +243,7 @@ async function bookFill(ctx: RatesRfqContext, rfq: RatesRfq, fill: Fill): Promis
     execution
   );
   await Promise.all(trades.map((t) => ctx.trades.set(t.tradeId, t)));
+  await ctx.onBooked?.(trades);
   return trades;
 }
 

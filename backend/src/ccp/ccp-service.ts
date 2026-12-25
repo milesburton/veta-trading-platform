@@ -15,6 +15,12 @@ import {
   type MarginAccount,
   updatePosition,
 } from "./margin-math.ts";
+import {
+  type ClearedSwap,
+  clearedSwap,
+  type SwapSubmission,
+  submissionProblem,
+} from "./swap-clearing.ts";
 
 const PORT = Number(process.env.CCP_SERVICE_PORT) || 5_028;
 const VERSION = process.env.COMMIT_SHA || "dev";
@@ -100,6 +106,9 @@ const novationLegs = new Map<string, NovationLeg>();
 const marginAccounts = new Map<string, MarginAccount>();
 const settlementQueue = new Map<string, SettlementObligation>();
 
+const clearedSwaps = new Map<string, ClearedSwap>(); // by the rfq service's trade id
+
+let swapSeq = 1;
 let tradeSeq = 1;
 let legSeq = 1;
 let obligationSeq = 1;
@@ -133,6 +142,14 @@ const fillsConsumer = await createConsumer("ccp-fills", ["orders.filled"]).catch
 
 const rfqConsumer = await createConsumer("ccp-rfq", ["rfq.executed"]).catch((err) => {
   logger.warn("Cannot subscribe to rfq.executed", { err });
+  return null;
+});
+
+const swapConsumer = await createConsumer("ccp-rates", [
+  "rates.clearing.submit",
+  "rates.clearing.terminate",
+]).catch((err) => {
+  logger.warn("Cannot subscribe to rates clearing", { err });
   return null;
 });
 
@@ -338,6 +355,104 @@ rfqConsumer?.onMessage((_topic, raw) => {
   ).catch((err) => logger.error("async error", { err }));
 });
 
+async function sendClearingResult(result: Record<string, unknown>): Promise<void> {
+  await producer?.send("rates.clearing.result", { ...result, ts: Date.now() }).catch(() => {});
+}
+
+const clearedResult = (c: ClearedSwap) => ({
+  tradeId: c.tradeId,
+  status: "cleared",
+  ccpTradeId: c.ccpTradeId,
+  initialMargin: c.initialMargin,
+});
+
+function adjustSwapMargin(userId: string, delta: number): MarginAccount {
+  const acct = getOrCreateMarginAccount(userId);
+  acct.initialMarginPosted = Math.max(0, acct.initialMarginPosted + delta);
+  acct.netMarginRequired = Math.max(0, acct.netMarginRequired + delta);
+  acct.lastUpdated = Date.now();
+  return acct;
+}
+
+/** Novates a submitted swap; a resubmission of a cleared swap gets the same answer again. */
+async function clearSwap(s: SwapSubmission): Promise<void> {
+  const problem = submissionProblem(s);
+  if (problem)
+    return sendClearingResult({ tradeId: s.tradeId, status: "rejected", reason: problem });
+  const existing = clearedSwaps.get(s.tradeId);
+  if (existing) return sendClearingResult(clearedResult(existing));
+  const cleared = clearedSwap(s, `CCP-S${String(swapSeq++).padStart(8, "0")}`, Date.now());
+  clearedSwaps.set(s.tradeId, cleared);
+  const acct = adjustSwapMargin(s.userId, cleared.initialMargin);
+  totalNovated++;
+  logger.info(
+    `Cleared swap ${cleared.ccpTradeId} (${s.tradeId}): ${s.description} IM=${cleared.initialMargin}`
+  );
+  await producer
+    ?.send("ccp.novation", {
+      tradeId: cleared.ccpTradeId,
+      execId: s.tradeId,
+      userId: s.userId,
+      asset: s.description,
+      notional: cleared.notional,
+      desk: "fi",
+      marketType: "otc-swap",
+      originalCounterparty: s.counterparty,
+      ccpCounterparty: "VETA-CCP",
+      ts: cleared.clearedAt,
+    })
+    .catch(() => {});
+  await producer
+    ?.send("ccp.margin", {
+      type: "initial",
+      userId: s.userId,
+      asset: s.description,
+      desk: "fi",
+      marginRequired: cleared.initialMargin,
+      totalMarginPosted: acct.initialMarginPosted,
+      notional: cleared.notional,
+      execId: s.tradeId,
+      ts: Date.now(),
+    })
+    .catch(() => {});
+  return sendClearingResult(clearedResult(cleared));
+}
+
+/** A matured swap leaves the CCP and its initial margin is released. */
+const liveSwap = (tradeId: unknown): ClearedSwap | undefined => {
+  const cleared = clearedSwaps.get(String(tradeId));
+  return cleared?.terminatedAt ? undefined : cleared;
+};
+
+async function terminateSwap(raw: { tradeId?: string; reason?: string }): Promise<void> {
+  const cleared = liveSwap(raw.tradeId);
+  if (!cleared) return;
+  cleared.terminatedAt = Date.now();
+  const acct = adjustSwapMargin(cleared.userId, -cleared.initialMargin);
+  await producer
+    ?.send("ccp.margin", {
+      type: "release",
+      userId: cleared.userId,
+      asset: cleared.description,
+      marginReleased: cleared.initialMargin,
+      totalMarginPosted: acct.initialMarginPosted,
+      execId: cleared.tradeId,
+      ts: Date.now(),
+    })
+    .catch(() => {});
+  await sendClearingResult({
+    tradeId: cleared.tradeId,
+    status: "terminated",
+    ccpTradeId: cleared.ccpTradeId,
+    reason: raw.reason ?? "matured",
+  });
+}
+
+swapConsumer?.onMessage((topic, raw) => {
+  const handle = topic === "rates.clearing.terminate" ? terminateSwap : clearSwap;
+  handle(raw as SwapSubmission).catch((err) => logger.error("swap clearing failed", { err }));
+});
+
 async function runSettlementSweep(): Promise<void> {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -433,83 +548,101 @@ setInterval(() => {
   runMarginMtM().catch((err) => logger.error("async error", { err }));
 }, MARGIN_MTM_MS);
 
-logger.info(`Listening for orders.filled and rfq.executed`);
+logger.info(`Listening for orders.filled, rfq.executed and rates clearing`);
 logger.info(`Settlement sweep=${SETTLEMENT_SWEEP_MS}ms  MtM=${MARGIN_MTM_MS}ms`);
 
-serveFetch({ port: PORT }, (req) => {
-  const url = new URL(req.url);
-  const path = url.pathname;
-
-  if (req.method === "OPTIONS") return corsOptions();
-
-  if (path === "/health" && req.method === "GET") {
-    return json({
-      service: "ccp-service",
-      version: VERSION,
-      status: "ok",
-    });
-  }
-
-  // GET /ccp/stats
-  if (path === "/ccp/stats" && req.method === "GET") {
-    const pendingObligations = [...settlementQueue.values()].filter((o) => !o.settled);
-    const pendingByDate = pendingObligations.reduce<Record<string, number>>((acc, o) => {
-      acc[o.settlementDate] = (acc[o.settlementDate] ?? 0) + 1;
-      return acc;
-    }, {});
-    return json({
-      service: "ccp-service",
-      version: VERSION,
-      totalNovated,
-      totalSettled,
-      totalMarginCalls,
-      pendingObligations: pendingObligations.length,
-      pendingByDate,
-      marginAccountCount: marginAccounts.size,
-      ts: Date.now(),
-    });
-  }
-
-  // GET /ccp/margin/:userId
-  const marginMatch = path.match(/^\/ccp\/margin\/([^/]+)$/);
-  if (marginMatch && req.method === "GET") {
-    const acct = marginAccounts.get(marginMatch[1]);
-    if (!acct) {
-      return json({
-        userId: marginMatch[1],
-        initialMarginPosted: 0,
-        unrealisedPnl: 0,
-        netMarginRequired: 0,
-        positions: {},
-        costBasis: {},
-      });
-    }
-    return json(acct);
-  }
-
-  // GET /ccp/settlements, pending queue
-  if (path === "/ccp/settlements" && req.method === "GET") {
-    const userId = url.searchParams.get("userId");
-    let obligations = [...settlementQueue.values()].filter((o) => !o.settled);
-    if (userId) obligations = obligations.filter((o) => o.userId === userId);
-    obligations.sort((a, b) => a.settlementDate.localeCompare(b.settlementDate));
-    return json({ obligations, total: obligations.length });
-  }
-
-  // GET /ccp/settlements/:date, obligations for a specific date
-  const settlDateMatch = path.match(/^\/ccp\/settlements\/(\d{4}-\d{2}-\d{2})$/);
-  if (settlDateMatch && req.method === "GET") {
-    const userId = url.searchParams.get("userId");
-    let obligations = [...settlementQueue.values()].filter(
-      (o) => o.settlementDate === settlDateMatch[1]
-    );
-    if (userId) obligations = obligations.filter((o) => o.userId === userId);
-    return json({
-      date: settlDateMatch[1],
-      obligations,
-      total: obligations.length,
-    });
-  }
-
-  return new Response("Not Found", { status: 404, headers: CORS_HEADERS });
+const emptyAccount = (userId: string) => ({
+  userId,
+  initialMarginPosted: 0,
+  unrealisedPnl: 0,
+  netMarginRequired: 0,
+  positions: {},
+  costBasis: {},
 });
+
+const pendingObligations = () => [...settlementQueue.values()].filter((o) => !o.settled);
+
+const forUser = <T extends { userId: string }>(rows: T[], userId: string | null): T[] =>
+  userId ? rows.filter((r) => r.userId === userId) : rows;
+
+function stats(): Response {
+  const pending = pendingObligations();
+  const pendingByDate = pending.reduce<Record<string, number>>((acc, o) => {
+    acc[o.settlementDate] = (acc[o.settlementDate] ?? 0) + 1;
+    return acc;
+  }, {});
+  return json({
+    service: "ccp-service",
+    version: VERSION,
+    totalNovated,
+    totalSettled,
+    totalMarginCalls,
+    pendingObligations: pending.length,
+    pendingByDate,
+    marginAccountCount: marginAccounts.size,
+    clearedSwaps: [...clearedSwaps.values()].filter((c) => !c.terminatedAt).length,
+    ts: Date.now(),
+  });
+}
+
+/** Cleared rates swaps, live first. */
+function swapsList(url: URL): Response {
+  const swaps = forUser([...clearedSwaps.values()], url.searchParams.get("userId")).sort(
+    (a, b) =>
+      Number(Boolean(a.terminatedAt)) - Number(Boolean(b.terminatedAt)) || b.clearedAt - a.clearedAt
+  );
+  return json({ swaps, total: swaps.length });
+}
+
+function settlementsList(url: URL): Response {
+  const obligations = forUser(pendingObligations(), url.searchParams.get("userId")).sort((a, b) =>
+    a.settlementDate.localeCompare(b.settlementDate)
+  );
+  return json({ obligations, total: obligations.length });
+}
+
+function settlementsOn(date: string, url: URL): Response {
+  const onDate = [...settlementQueue.values()].filter((o) => o.settlementDate === date);
+  const obligations = forUser(onDate, url.searchParams.get("userId"));
+  return json({ date, obligations, total: obligations.length });
+}
+
+interface GetRoute {
+  path: RegExp;
+  handle: (match: RegExpMatchArray, url: URL) => Response;
+}
+
+/** The CCP's read-only HTTP API. */
+const GET_ROUTES: GetRoute[] = [
+  {
+    path: /^\/health$/,
+    handle: () => json({ service: "ccp-service", version: VERSION, status: "ok" }),
+  },
+  { path: /^\/ccp\/stats$/, handle: stats },
+  {
+    path: /^\/ccp\/margin\/([^/]+)$/,
+    handle: (m) => json(marginAccounts.get(m[1]) ?? emptyAccount(m[1])),
+  },
+  { path: /^\/ccp\/swaps$/, handle: (_m, url) => swapsList(url) },
+  { path: /^\/ccp\/settlements$/, handle: (_m, url) => settlementsList(url) },
+  {
+    path: /^\/ccp\/settlements\/(\d{4}-\d{2}-\d{2})$/,
+    handle: (m, url) => settlementsOn(m[1], url),
+  },
+];
+
+const routeFor = (path: string) =>
+  GET_ROUTES.map((route) => ({ route, match: path.match(route.path) })).find(
+    (hit): hit is { route: GetRoute; match: RegExpMatchArray } => hit.match !== null
+  );
+
+const notFound = () => new Response("Not Found", { status: 404, headers: CORS_HEADERS });
+
+function handleRequest(req: Request): Response {
+  if (req.method === "OPTIONS") return corsOptions();
+  const url = new URL(req.url);
+  const hit = req.method === "GET" ? routeFor(url.pathname) : undefined;
+  return hit ? hit.route.handle(hit.match, url) : notFound();
+}
+
+serveFetch({ port: PORT }, handleRequest);

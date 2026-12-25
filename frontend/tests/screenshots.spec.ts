@@ -683,6 +683,16 @@ test("screenshot: rates book", async ({ page }) => {
     caret: "hide",
     path: path.join(OUT_DIR, "05g-rates-book-positions.png"),
   });
+
+  await panel.getByTestId("rates-view-post-trade").click();
+  await panel.getByTestId("rates-pt-RTTPD120001").click();
+  await panel.getByTestId("rates-confirmation-text").waitFor({ timeout: 5_000 });
+  await page.waitForTimeout(300);
+  await panel.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: path.join(OUT_DIR, "05o-rates-book-post-trade.png"),
+  });
 });
 
 test("screenshot: rates RFQ", async ({ page }) => {

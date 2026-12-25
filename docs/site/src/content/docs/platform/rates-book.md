@@ -3,7 +3,7 @@ title: Rates book
 description: How swaps, swaptions, caps, floors, bond options and option strategies are priced, booked and re-marked.
 ---
 
-The rates book lets the rates desk price and book interest rate derivatives and see the risk of what it holds. It is phase 1 of the rates epic ([#1530](https://github.com/milesburton/veta-trading-platform/issues/1530)): product catalogue and booking. Multi-dealer RFQ, chat and post-trade follow in later phases.
+The rates book lets the rates desk price and book interest rate derivatives and see the risk of what it holds. It is phase 1 of the rates epic ([#1530](https://github.com/milesburton/veta-trading-platform/issues/1530)): product catalogue and booking. Multi-dealer RFQ ([Rates RFQ](../rates-rfq/)) and [post-trade](../rates-post-trade/) build on it.
 
 ## Where it runs
 
@@ -42,7 +42,7 @@ sequenceDiagram
 | `POST /rates/trades` | trader, sales, admin | book a trade; `deltaHedge: true` books the hedge too |
 | `GET /rates/trades` | desk roles | blotter; filter with `book`, `traderId`, `state`, `counterparty` |
 | `GET /rates/trades/:id` | desk roles | one trade |
-| `PUT /rates/trades/:id/cancel` | trader, sales, admin | cancel a live trade |
+| `PUT /rates/trades/:id/cancel` | trader, sales, admin | cancel a live trade; a swap pending or cleared at VETA-CCP is a 409 (offset it instead) |
 | `GET /rates/positions` | desk roles | live trades re-marked, totals and totals by book; filter with `book` |
 
 Desk roles are every role except external clients. The gateway always books a trade to the caller: any `traderId` in the body is overwritten.
@@ -79,5 +79,5 @@ Each live trade is re-marked for the time since booking: expiries and forward st
 - **One static curve.** Every index prices off the same Nelson-Siegel curve and nothing moves it, so P&L is time decay and roll-down only. There is no basis between SOFR, SONIA and €STR, and no currency conversion: totals add USD, GBP and EUR as they stand.
 - **Fixed vols.** Positions re-mark at the vol the trade was booked with.
 - **Caps and floors re-mark per quarter.** The caplet strip is built on quarterly resets, so a cap's value only changes when a reset rolls off.
-- **No lifecycle yet.** Expired options mark at zero and stay in the blotter; exercise, fixings, confirms and clearing come in phase 4.
+- **Lifecycle.** Exercise, expiry, maturity, confirmations, clearing and settlement are described in [Rates post-trade](../rates-post-trade/). Floating-rate fixings are not modelled.
 - **Simulated trading.** Counterparties are free text; nothing leaves the platform.

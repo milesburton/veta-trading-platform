@@ -15,6 +15,8 @@ const VIEW_ROLES = new Set([
 ]);
 /** Booking and cancelling trades. */
 const BOOK_ROLES = new Set(["trader", "sales", "admin"]);
+/** Running the post-trade lifecycle by hand (exercise, expiry, maturity, settlement). */
+const ADMIN_ROLES = new Set(["admin"]);
 /** Rates RFQs: desk roles and external clients may ask; the service shows each only its own. */
 const RFQ_VIEW_ROLES = new Set([...VIEW_ROLES, "external-client"]);
 const RFQ_ASK_ROLES = new Set(["trader", "sales", "admin", "external-client"]);
@@ -38,6 +40,14 @@ const ROUTES: RatesRoute[] = [
   { method: "GET", path: /^\/rates\/positions$/, roles: VIEW_ROLES },
   { method: "GET", path: /^\/rates\/trades\/([\w-]+)$/, roles: VIEW_ROLES },
   { method: "PUT", path: /^\/rates\/trades\/([\w-]+)\/cancel$/, roles: BOOK_ROLES },
+  { method: "GET", path: /^\/rates\/trades\/([\w-]+)\/confirmation$/, roles: VIEW_ROLES },
+  {
+    method: "PUT",
+    path: /^\/rates\/trades\/([\w-]+)\/confirmation\/affirm$/,
+    roles: BOOK_ROLES,
+    stampActor: true,
+  },
+  { method: "POST", path: /^\/rates\/lifecycle\/run$/, roles: ADMIN_ROLES },
   { method: "GET", path: /^\/rates\/rfq\/dealers$/, roles: RFQ_VIEW_ROLES },
   { method: "GET", path: /^\/rates\/rfq$/, roles: RFQ_VIEW_ROLES, stampActor: true },
   { method: "POST", path: /^\/rates\/rfq$/, roles: RFQ_ASK_ROLES, stampActor: true },

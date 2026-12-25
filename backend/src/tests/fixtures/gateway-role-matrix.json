@@ -154,6 +154,16 @@
       "trader",
       "viewer"
     ],
+    "GET /rates/trades/x/confirmation": [
+      "admin",
+      "compliance",
+      "desk-head",
+      "oncall",
+      "risk-manager",
+      "sales",
+      "trader",
+      "viewer"
+    ],
     "GET /reports/transactions": [
       "admin",
       "compliance"
@@ -240,6 +250,9 @@
     "POST /products": [
       "admin",
       "sales"
+    ],
+    "POST /rates/lifecycle/run": [
+      "admin"
     ],
     "POST /rates/price": [
       "admin",
@@ -367,6 +380,11 @@
       "sales"
     ],
     "PUT /rates/trades/x/cancel": [
+      "admin",
+      "sales",
+      "trader"
+    ],
+    "PUT /rates/trades/x/confirmation/affirm": [
       "admin",
       "sales",
       "trader"

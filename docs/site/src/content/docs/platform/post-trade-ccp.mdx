@@ -22,6 +22,8 @@ The CCP consumes two streams from the message bus:
 
 Both streams carry the same fill shape (instrument, side, quantity, price, counterparty), so the CCP can clear lit, dark, and RFQ trades through a single pipeline.
 
+It also clears rates swaps from the rates book, on `rates.clearing.submit` and `rates.clearing.terminate` (see [Swap clearing](#swap-clearing)).
+
 ## Per-fill processing
 
 For each fill the CCP performs the following work:
@@ -47,6 +49,10 @@ Every `CCP_MARGIN_MTM_MS` (10 s by default) the CCP revalues outstanding positio
 
 Every `CCP_SETTLEMENT_SWEEP_MS` (30 s by default) a sweep walks the queue, picks obligations whose settlement date has arrived, and publishes `ccp.settlement.complete` for each one. Settlement dates are real business days on the relevant market calendar, counted from the trade date in that market's time zone: T+1 for US equities (the US rule since 28 May 2024), fixed income and derivatives, and T+2 for FX spot and commodities. A fill that arrives without a settlement date gets the same rule rather than a fixed number of calendar days. The sweep only completes an obligation once its date has arrived, so a short demo session sees obligations settle only if the session spans the settlement date.
 
+## Swap clearing
+
+Rates swaps arrive on `rates.clearing.submit` with their DV01 and PV. The CCP checks the submission, novates it into a cleared swap (`CCP-S` ids, `marketType: "otc-swap"` on `ccp.novation`) and posts initial margin of a 50bp parallel stress of the DV01, `|DV01| x 50`. It answers on `rates.clearing.result` with `cleared` (CCP trade id and margin) or `rejected` (with the reason). A resubmitted swap gets the same answer and no extra margin. On `rates.clearing.terminate`, sent when the swap matures, the margin is released (`ccp.margin` type `release`) and the result is `terminated`. Swaps are not queued for settlement: there is no delivery, and floating-rate fixings are not modelled. See [Rates post-trade](../rates-post-trade/).
+
 ## HTTP surface
 
 | Path | Purpose |
@@ -55,8 +61,9 @@ Every `CCP_SETTLEMENT_SWEEP_MS` (30 s by default) a sweep walks the queue, picks
 | `GET /ccp/margin/:userId` | account margin summary |
 | `GET /ccp/settlements` | pending settlement queue |
 | `GET /ccp/settlements/:date` | obligations on a specific date |
-| `GET /ccp/stats` | aggregate clearing stats |
+| `GET /ccp/swaps` | cleared rates swaps, live first; filter with `userId` |
+| `GET /ccp/stats` | aggregate clearing stats, including live cleared swaps |
 
 ## Source
 
-`backend/src/ccp/ccp-service.ts`
+`backend/src/ccp/ccp-service.ts`, `backend/src/ccp/swap-clearing.ts`

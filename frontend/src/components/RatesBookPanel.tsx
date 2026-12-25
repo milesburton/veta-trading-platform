@@ -2,19 +2,21 @@ import { type Signal, useSignal } from "@preact/signals-react";
 import { RatesBlotter } from "@veta/frontend/components/rates-book/RatesBlotter.tsx";
 import { OFF_BUTTON } from "@veta/frontend/components/rates-book/ratesFormat.ts";
 import { RatesPositions } from "@veta/frontend/components/rates-book/RatesPositions.tsx";
+import { RatesPostTrade } from "@veta/frontend/components/rates-book/RatesPostTrade.tsx";
 import { RatesTicket } from "@veta/frontend/components/rates-book/RatesTicket.tsx";
 
-type View = "ticket" | "blotter" | "positions";
+type View = "ticket" | "blotter" | "positions" | "post-trade";
 
 const VIEWS: { id: View; label: string }[] = [
   { id: "ticket", label: "Ticket" },
   { id: "blotter", label: "Blotter" },
   { id: "positions", label: "Positions" },
+  { id: "post-trade", label: "Post-trade" },
 ];
 
 function ViewPicker({ view }: { view: Signal<View> }) {
   return (
-    <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Rates book view">
+    <div className="grid grid-cols-4 gap-1" role="tablist" aria-label="Rates book view">
       {VIEWS.map(({ id, label }) => (
         <button
           key={id}
@@ -40,6 +42,7 @@ const CONTENT: Record<View, () => React.JSX.Element> = {
   ticket: RatesTicket,
   blotter: RatesBlotter,
   positions: RatesPositions,
+  "post-trade": RatesPostTrade,
 };
 
 export function RatesBookPanel() {

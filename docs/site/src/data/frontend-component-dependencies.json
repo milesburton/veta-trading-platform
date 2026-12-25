@@ -1,5 +1,5 @@
 {
-  "totalComponents": 269,
+  "totalComponents": 270,
   "totalEdges": 235,
   "nodes": [
     {
@@ -869,6 +869,12 @@
     {
       "name": "RatesPositions",
       "path": "components/rates-book/RatesPositions.tsx",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "RatesPostTrade",
+      "path": "components/rates-book/RatesPostTrade.tsx",
       "importCount": 0,
       "importedByCount": 0
     },

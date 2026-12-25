@@ -230,3 +230,89 @@ test("[ccp] a partially settled position keeps its remaining quantity", async ()
   await vi.advanceTimersByTimeAsync(30_000);
   assertEquals((await json("/ccp/margin/u-9")).positions, { AAPL: 5 });
 });
+
+const swapSubmission = (extra: Record<string, unknown> = {}) => ({
+  tradeId: "RT1",
+  userId: "u-r",
+  counterparty: "Harbourline Pensions",
+  description: "SOFR 5Y pay 4.000%",
+  currency: "USD",
+  swap: {
+    notional: 10_000_000,
+    tenorYears: 5,
+    startYears: 0,
+    fixedRate: 0.04,
+    direction: "pay-fixed",
+  },
+  dv01: -4_500,
+  pv: 1_200,
+  ts: Date.now(),
+  ...extra,
+});
+
+async function onRates(topic: string, raw: unknown) {
+  captured.listeners["ccp-rates"](topic, raw);
+  await vi.advanceTimersByTimeAsync(0);
+}
+
+const results = () =>
+  captured.sent.filter((s) => s.topic === "rates.clearing.result").map((s) => s.payload);
+
+test("[ccp] rejects a swap submission it cannot clear", async () => {
+  await onRates("rates.clearing.submit", swapSubmission({ tradeId: "RT0", dv01: undefined }));
+  assertEquals(
+    results().map((r) => [r.tradeId, r.status, r.reason]),
+    [["RT0", "rejected", "dv01 is required"]]
+  );
+  assertEquals((await json("/ccp/swaps")).total, 0);
+});
+
+test("[ccp] clears a swap facing VETA-CCP with initial margin from its DV01", async () => {
+  await onRates("rates.clearing.submit", swapSubmission());
+  assertEquals(
+    captured.sent.map((s) => s.topic),
+    ["ccp.novation", "ccp.margin", "rates.clearing.result"]
+  );
+  const novation = captured.sent[0].payload;
+  assertEquals(novation.marketType, "otc-swap");
+  assertEquals(novation.originalCounterparty, "Harbourline Pensions");
+  assertEquals(captured.sent[1].payload.marginRequired, 225_000, "|dv01| x 50bp stress");
+  const [result] = results();
+  assertEquals(result.status, "cleared");
+  assertEquals(result.initialMargin, 225_000);
+  assert(String(result.ccpTradeId).startsWith("CCP-S"));
+  assertEquals((await json("/ccp/margin/u-r")).initialMarginPosted, 225_000);
+});
+
+test("[ccp] a resubmitted swap gets the same answer without more margin", async () => {
+  await onRates("rates.clearing.submit", swapSubmission());
+  assertEquals(
+    captured.sent.map((s) => s.topic),
+    ["rates.clearing.result"]
+  );
+  assertEquals((await json("/ccp/margin/u-r")).initialMarginPosted, 225_000);
+  const swaps = await json("/ccp/swaps?userId=u-r");
+  assertEquals(swaps.total, 1);
+  assertEquals(swaps.swaps[0].ccpTradeId, results()[0].ccpTradeId);
+  assertEquals((await json("/ccp/swaps?userId=nobody")).total, 0);
+  assertEquals((await json("/ccp/stats")).clearedSwaps, 1);
+});
+
+test("[ccp] terminating a cleared swap releases its margin, once", async () => {
+  await onRates("rates.clearing.terminate", { tradeId: "RT1" });
+  const release = captured.sent.find((s) => s.topic === "ccp.margin");
+  assertEquals(release?.payload.type, "release");
+  assertEquals(release?.payload.marginReleased, 225_000);
+  assertEquals(
+    results().map((r) => [r.status, r.reason]),
+    [["terminated", "matured"]]
+  );
+  assertEquals((await json("/ccp/margin/u-r")).initialMarginPosted, 0);
+  assertEquals((await json("/ccp/stats")).clearedSwaps, 0);
+  assert((await json("/ccp/swaps")).swaps[0].terminatedAt);
+
+  captured.sent.length = 0;
+  await onRates("rates.clearing.terminate", { tradeId: "RT1" });
+  await onRates("rates.clearing.terminate", { tradeId: "unknown" });
+  assertEquals(captured.sent.length, 0);
+});

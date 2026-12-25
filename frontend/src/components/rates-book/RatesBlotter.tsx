@@ -10,6 +10,8 @@ const STATE_CLASS: Record<RatesTrade["state"], string> = {
   LIVE: "text-emerald-400",
   MATURED: "text-muted",
   CANCELLED: "text-red-400 line-through",
+  EXERCISED: "text-blue-300",
+  EXPIRED: "text-muted",
 };
 
 function TradeRow({ t, onCancel }: { t: RatesTrade; onCancel: (id: string) => void }) {
