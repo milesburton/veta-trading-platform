@@ -426,42 +426,78 @@ test("createTicketForUserReport no-ops when token is missing", async () => {
   );
 });
 
-test("createTicketForAlert ignores deduplicate hits older than the 1h window", async () => {
+function searchHit(number: number, title: string, ageMs = 60_000) {
+  return {
+    number,
+    html_url: `https://github.com/foo/bar/issues/${number}`,
+    state: "open",
+    title,
+    created_at: new Date(Date.now() - ageMs).toISOString(),
+  };
+}
+
+function githubWith(hits: ReturnType<typeof searchHit>[]) {
+  return captureFetch((url) => {
+    if (url.includes("/search/issues")) {
+      return new Response(JSON.stringify({ items: hits }), { status: 200 });
+    }
+    if (url.includes("/comments")) return new Response(null, { status: 201 });
+    return new Response(
+      JSON.stringify({ number: 100, html_url: "https://github.com/foo/bar/issues/100" }),
+      { status: 201 }
+    );
+  });
+}
+
+test("createTicketForAlert dedupes onto an open issue however old it is", async () => {
   await withValidGithubEnv(async () => {
-    const tooOld = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-    const f = captureFetch((url) => {
-      if (url.includes("/search/issues")) {
-        return new Response(
-          JSON.stringify({
-            items: [
-              {
-                number: 7,
-                html_url: "https://github.com/foo/bar/issues/7",
-                state: "open",
-                title: "[CRITICAL] src: m",
-                created_at: tooOld,
-              },
-            ],
-          }),
-          { status: 200 }
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          number: 100,
-          html_url: "https://github.com/foo/bar/issues/100",
-        }),
-        { status: 201 }
-      );
-    });
+    const f = githubWith([searchHit(7, "[CRITICAL] src: m", 3 * 24 * 60 * 60 * 1000)]);
     try {
-      const r = await createTicketForAlert(
-        { severity: "CRITICAL", source: "src", message: "m" },
-        "u-1"
-      );
+      const r = await createTicketForAlert(CRITICAL_ALERT, "u-1");
+      assertEquals(r.created, false);
+      assertEquals(r.issueNumber, 7);
+      assertEquals(r.reason, "deduped-onto-existing");
+    } finally {
+      f.restore();
+    }
+  });
+});
+
+test("createTicketForAlert only dedupes onto an exact title match", async () => {
+  await withValidGithubEnv(async () => {
+    const f = githubWith([searchHit(8, "[CRITICAL] src: m, symbol: AAPL")]);
+    try {
+      const r = await createTicketForAlert(CRITICAL_ALERT, "u-1");
       assertEquals(r.created, true);
       assertEquals(r.issueNumber, 100);
+      assertEquals(
+        f.calls.some((c) => c.url.includes("/issues/8/comments")),
+        false
+      );
     } finally {
+      f.restore();
+    }
+  });
+});
+
+test("createTicketForAlert comments at most hourly and counts the skipped repeats", async () => {
+  _internalForTests.resetCommentThrottle();
+  await withValidGithubEnv(async () => {
+    const f = githubWith([searchHit(9, "[CRITICAL] src: m")]);
+    const realNow = Date.now;
+    let now = realNow();
+    Date.now = () => now;
+    try {
+      for (let i = 0; i < 5; i++) await createTicketForAlert(CRITICAL_ALERT, "u-1");
+      const comments = () => f.calls.filter((c) => c.url.includes("/issues/9/comments"));
+      assertEquals(comments().length, 1);
+
+      now += 61 * 60 * 1000;
+      await createTicketForAlert(CRITICAL_ALERT, "u-1");
+      assertEquals(comments().length, 2);
+      assertEquals(comments()[1].body?.includes("4 more since the last comment") ?? false, true);
+    } finally {
+      Date.now = realNow;
       f.restore();
     }
   });
