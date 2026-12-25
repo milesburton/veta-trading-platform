@@ -5,4 +5,6 @@
 .alphavantage.co
 .finnhub.io
 api.github.com
-api.rss2json.com
+feeds.finance.yahoo.com
+feeds.content.dowjones.io
+www.investing.com

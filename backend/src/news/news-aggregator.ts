@@ -6,6 +6,7 @@ import { createProducer } from "#veta/messaging";
 import type { NewsEvent } from "#veta/types/intelligence";
 import { waitForUrl } from "#veta/wait-for";
 import { extractTickers, scoreSentiment, slugify } from "./news-analysis.ts";
+import { parseRss, type RssItem } from "./rss.ts";
 
 const PORT = Number(process.env.NEWS_AGGREGATOR_PORT) || 5_013;
 const MARKET_SIM_URL = process.env.MARKET_SIM_URL || "http://localhost:5000";
@@ -85,7 +86,7 @@ const DEFAULT_SOURCES: NewsSource[] = [
   {
     id: "marketwatch",
     label: "MarketWatch",
-    rssTemplate: "https://feeds.marketwatch.com/marketwatch/topstories/",
+    rssTemplate: "https://feeds.content.dowjones.io/public/rss/mw_topstories",
     enabled: true,
     symbolSpecific: false,
   },
@@ -163,42 +164,6 @@ function storeItem(item: NewsItem): void {
 
 function totalItems(): number {
   return [...newsBySymbol.values()].reduce((sum, v) => sum + v.length, 0);
-}
-
-interface RssItem {
-  title?: string;
-  link?: string;
-  pubDate?: string;
-  guid?: string;
-  description?: string;
-}
-
-function extractTag(xml: string, tag: string): string | undefined {
-  const m = xml.match(
-    new RegExp(`<${tag}[^>]*>(?:<![CDATA[)?([\\s\\S]*?)(?:\\]\\]>)?</${tag}>`, "i")
-  );
-  if (!m) return undefined;
-  return m[1]
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .trim();
-}
-
-function parseRss(xml: string): RssItem[] {
-  const blocks = [...xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
-  return blocks.map((block) => {
-    const linkTag = extractTag(block, "link");
-    const fbMatch = block.match(/<feedburner:origLink>([^<]+)<\/feedburner:origLink>/i);
-    return {
-      title: extractTag(block, "title"),
-      link: linkTag ?? fbMatch?.[1],
-      pubDate: extractTag(block, "pubDate") ?? extractTag(block, "dc:date"),
-      guid: extractTag(block, "guid"),
-      description: extractTag(block, "description"),
-    };
-  });
 }
 
 const VETA_USER_AGENT = "veta-news-aggregator/1.0 (+https://veta-trading-platform)";

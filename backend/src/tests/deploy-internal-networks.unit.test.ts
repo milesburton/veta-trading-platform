@@ -77,6 +77,19 @@ test("[deploy-networks] the allowlist grants the GitHub API host only, not the w
   );
 });
 
+test("[deploy-networks] every default news feed host is on the egress allowlist", () => {
+  const hosts = [
+    ...read("backend/src/news/news-aggregator.ts").matchAll(/rssTemplate: "(https:\/\/[^"]+)"/g),
+  ].map((m) => new URL(m[1].replace("{symbol}", "X")).hostname);
+  assert(hosts.length >= 3, "expected the default news sources");
+  const allowed = (host: string) =>
+    ALLOWLIST.some((entry) => (entry.startsWith(".") ? host.endsWith(entry) : host === entry));
+  assertEquals(
+    hosts.filter((host) => !allowed(host)),
+    []
+  );
+});
+
 test("[deploy-networks] no service relies on a route to the Docker host", () => {
   const reliant = [COMPOSE, ...OVERLAYS].flatMap((file) =>
     Object.entries(file.services)
