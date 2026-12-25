@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import {
   _internalForTests,
   createTicketForAlert,

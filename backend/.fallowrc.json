@@ -19,7 +19,8 @@
     "src/news/news-aggregator.ts",
     "src/discord-bot/discord-bot.ts",
     "src/algo/algo-host.ts",
-    "src/user-service/user-service.ts"
+    "src/user-service/user-service.ts",
+    "src/**/*.test.ts"
   ],
   "ignoreDependencies": [
     "@veta/auth",

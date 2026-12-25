@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
 import { decodeEntities, extractTag, parseRss } from "../news/rss.ts";
@@ -26,6 +25,7 @@ test("[news-rss] entities decode once, never twice", () => {
     "\u00a9 Dow Jones \u2014 \u2019"
   );
   assertEquals(decodeEntities("&unknown; &#0; &#xFFFFFFF;"), "&unknown; &#0; &#xFFFFFFF;");
+  assertEquals(decodeEntities("&constructor; &toString;"), "&constructor; &toString;");
 });
 
 test("[news-rss] parseRss reads every item of a feed", () => {

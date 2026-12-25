@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import type { GatewayContext } from "../gateway/context.ts";
 import { handleTelemetryRoute } from "../gateway/routes/telemetry.ts";
 import { makeGatewayAuthContext, makeGatewayUnauthContext } from "./test-helpers.ts";

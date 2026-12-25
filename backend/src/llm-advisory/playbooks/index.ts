@@ -1,4 +1,3 @@
-// fallow-ignore-file unused-file
 import { bearishReversal } from "./bearish-reversal.ts";
 import { bullishMomentum } from "./bullish-momentum.ts";
 import { neutralContext } from "./neutral-context.ts";

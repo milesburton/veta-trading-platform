@@ -1,6 +1,5 @@
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
-// fallow-ignore-file unused-file
 import { hashPassword, verifyPassword } from "../user-service/credentials.ts";
 
 test("hashPassword produces a versioned string with 4 parts", async () => {

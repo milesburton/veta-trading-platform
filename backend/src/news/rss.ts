@@ -7,23 +7,26 @@ export interface RssItem {
   description?: string;
 }
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-};
+const NAMED_ENTITIES = new Map([
+  ["amp", "&"],
+  ["lt", "<"],
+  ["gt", ">"],
+  ["quot", '"'],
+  ["apos", "'"],
+]);
+
+function codePointOf(name: string): number {
+  const hex = /^#x/i.test(name);
+  return Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+}
+
+function decodeNumeric(entity: string, name: string): string {
+  const code = codePointOf(name);
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+}
 
 function decodeEntity(entity: string, name: string): string {
-  if (name.startsWith("#")) {
-    const hex = name[1] === "x" || name[1] === "X";
-    const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-    return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-      ? String.fromCodePoint(code)
-      : entity;
-  }
-  return NAMED_ENTITIES[name] ?? entity;
+  return name.startsWith("#") ? decodeNumeric(entity, name) : (NAMED_ENTITIES.get(name) ?? entity);
 }
 
 // One pass, so "&amp;lt;" decodes to "&lt;" and is never decoded twice.
