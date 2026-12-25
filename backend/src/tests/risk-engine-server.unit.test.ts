@@ -214,7 +214,7 @@ test("[risk-engine] a flat position keeps no average price", async () => {
   assertEquals(pos.realisedPnl, 50);
 });
 
-test("[risk-engine] market ticks update prices and trip the market-move breaker once per cooldown", async () => {
+test("[risk-engine] market ticks trip the market-move breaker once per breach", async () => {
   await load({ RISK_ENGINE_TEST_MODE: "1" });
   const ticks = h.listeners["risk-engine-ticks"];
   ticks("market.ticks", {
@@ -240,7 +240,15 @@ test("[risk-engine] market ticks update prices and trip the market-move breaker 
   await vi.advanceTimersByTimeAsync(61_000);
   assertEquals((await (await call("GET", "/breakers")).json()).active.length, 0);
   ticks("market.ticks", { prices: { AAPL: 130 } });
-  assertEquals(h.sent.length, 4);
+  assertEquals(h.sent.length, 2, "still the same breach, so no second fire");
+
+  ticks("market.ticks", { prices: { AAPL: 109 } });
+  ticks("market.ticks", { prices: { AAPL: 130 } });
+  assertEquals(h.sent.length, 2, "9% is not back inside the re-arm band");
+
+  ticks("market.ticks", { prices: { AAPL: 105 } });
+  ticks("market.ticks", { prices: { AAPL: 130 } });
+  assertEquals(h.sent.length, 4, "re-armed after recovering, so a new breach fires");
 });
 
 test("[risk-engine] the periodic market-sim refresh never replaces a live price with a seed price", async () => {
@@ -279,6 +287,31 @@ test("[risk-engine] the user P&L breaker kills a user's orders after a heavy los
   assertEquals(kill?.payload.targetUserId, "u-9");
   const breaker = h.sent.find((s) => s.topic === "risk.breaker");
   assertEquals(breaker?.payload.type, "user-pnl");
+});
+
+test("[risk-engine] the user P&L breaker fires once while the loss hovers at the limit", async () => {
+  await load({ RISK_ENGINE_TEST_MODE: "1" });
+  await call("POST", "/test/positions", {
+    userId: "u-8",
+    symbol: "AAPL",
+    netQty: 1_000,
+    avgPrice: 100,
+  });
+  const kills = () => h.sent.filter((s) => s.topic === "orders.kill").length;
+  const tick = (px: number) =>
+    call("POST", "/test/tick", { prices: { AAPL: px }, openPrices: { AAPL: px } });
+
+  await tick(49);
+  assertEquals(kills(), 1);
+  await vi.advanceTimersByTimeAsync(61_000);
+  await tick(50.5);
+  await tick(49.5);
+  assertEquals(kills(), 1, "P&L near the limit must not re-fire every cooldown");
+
+  await tick(70);
+  await vi.advanceTimersByTimeAsync(61_000);
+  await tick(49);
+  assertEquals(kills(), 2, "re-armed once P&L recovered");
 });
 
 test("[risk-engine] test endpoints reset state and are absent outside test mode", async () => {

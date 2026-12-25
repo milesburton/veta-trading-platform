@@ -12,6 +12,7 @@ import {
   TestTickSchema,
 } from "#veta/schemas/risk";
 import { resolveTradeDate } from "#veta/trading-calendar";
+import { clearLatches, moveRearmed, pnlRearmed } from "./breaker-latch.ts";
 import {
   type AssetMeta,
   type Position,
@@ -75,6 +76,8 @@ interface BreakerFire {
   firedAt: number;
 }
 const breakerCooldown = new Map<string, number>();
+// Breaches that have fired and not yet recovered; see breaker-latch.ts.
+const breakerLatched = new Set<string>();
 const breakerHistory: BreakerFire[] = [];
 const BREAKER_HISTORY_MAX = 200;
 let breakerFireCount = 0;
@@ -179,6 +182,7 @@ function rollPositionsIfNewDay(): void {
   const today = tradingDay();
   if (today === positionsDay) return;
   rollToNewDay(positions, (symbol) => prices[symbol]);
+  clearLatches(breakerLatched, "user-pnl");
   positionsDay = today;
   positionsDirty = true;
   logger.info("risk-engine: new trading day, daily P&L reset", { day: today });
@@ -305,10 +309,12 @@ function updatePosition(
 
 function tryFireBreaker(type: "market-move" | "user-pnl", target: string): boolean {
   const key = `${type}:${target}`;
+  if (breakerLatched.has(key)) return false;
   const last = breakerCooldown.get(key) ?? 0;
   const now = Date.now();
   if (now - last < config.breakerCooldownMs) return false;
   breakerCooldown.set(key, now);
+  breakerLatched.add(key);
   return true;
 }
 
@@ -393,6 +399,8 @@ function evaluateMarketMoveBreaker(): void {
     const open = openPrices[symbol];
     if (!open || open <= 0) continue;
     const movePct = Math.abs((price - open) / open) * 100;
+    if (moveRearmed(movePct, config.haltMovePercent))
+      breakerLatched.delete(`market-move:${symbol}`);
     if (movePct > config.haltMovePercent) {
       fireMarketMoveBreaker(symbol, movePct);
     }
@@ -402,6 +410,7 @@ function evaluateMarketMoveBreaker(): void {
 function evaluateUserPnlBreakers(): void {
   for (const userId of positions.keys()) {
     const pnl = userTotalPnl(riskState, userId);
+    if (pnlRearmed(pnl, config.maxDailyLoss)) breakerLatched.delete(`user-pnl:${userId}`);
     if (pnl <= config.maxDailyLoss) fireUserPnlBreaker(userId, pnl);
   }
 }
@@ -571,6 +580,7 @@ serveFetch({ port: PORT }, async (req) => {
   if (TEST_MODE && path === "/test/positions/reset" && req.method === "POST") {
     positions.clear();
     breakerCooldown.clear();
+    breakerLatched.clear();
     breakerHistory.length = 0;
     breakerFireCount = 0;
     return json({ ok: true });
