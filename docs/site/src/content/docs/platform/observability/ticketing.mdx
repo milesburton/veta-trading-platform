@@ -101,9 +101,13 @@ Labels: `prod-issue`, `auto-created`, `severity:critical`, plus `source:<name>` 
 
 ## Duplicate suppression
 
-Before opening, the gateway searches GitHub for an open issue with the same title created within the last hour. If found, it adds a comment to that issue rather than opening a duplicate. This keeps a flapping alert on one ticket so on-call can see escalation history in one place.
+Before opening, the gateway searches GitHub for an open issue with exactly the same title, however old. If found, it adds a comment to that issue rather than opening a duplicate. An alert keeps one ticket for as long as that ticket is open; closing it means the next occurrence opens a fresh one.
 
-The search query is exact-title within the configured repo. Dedupe is best-effort; transient GitHub search failures fall through to creating a new issue. The 1h window is set in [`backend/src/notifications/ticketing.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/backend/src/notifications/ticketing.ts) as `DEDUPE_WINDOW_MS`.
+A repeating alert comments at most once an hour per issue. Occurrences in between are counted, and the next comment says how many were skipped ("Another occurrence (12 more since the last comment)"). The throttle is held in gateway memory, so a gateway restart allows one extra comment.
+
+GitHub's title search is fuzzy, so the gateway compares titles exactly (ignoring case) and ignores near matches, such as the same alert for a different symbol. Dedupe is best-effort; transient GitHub search failures fall through to creating a new issue. The comment interval is `COMMENT_EVERY_MS` in [`backend/src/notifications/ticketing.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/backend/src/notifications/ticketing.ts).
+
+Until December 2026 dedupe only matched issues created in the last hour, so an alert that kept firing opened a new issue every hour (#1542).
 
 ## Verifying
 
@@ -135,7 +139,7 @@ The labels are filterable in the GitHub Issues list, so the on-call view is `is:
 - **Alert hit Discord but no issue appeared.** Check the gateway logs for `[ticketing]` lines. If absent, either the severity wasn't CRITICAL or no usable token was found (the token file and `GITHUB_TICKETING_TOKEN` are both missing, or the token is under 20 characters), and ticketing silently no-ops. `[ticketing] GitHub issue creation failed` or `unreachable` means the token is invalid, rate-limited or GitHub could not be reached.
 - **Multiple duplicate issues for the same alert.** Dedupe failed, the title might be drifting (e.g. message contains a changing timestamp). Stabilise the message so the title is stable across firings.
 - **Issue created but no labels.** Token lacks `issues:write` scope. GitHub silently drops labels on insufficient scopes but the create succeeds.
-- **Comments instead of new issues forever.** Once an issue is open for >1h, dedupe stops matching and a fresh one opens. If on-call wants to keep dedupe alive, they can edit the issue title to refresh `created_at`, but it's usually better to close and let a fresh one open.
+- **Comments instead of new issues forever.** Intended: an alert stays on its open ticket. Close the ticket once the cause is fixed, and any later occurrence opens a fresh one.
 
 <Aside type="tip" title="Rotating the token">
 Tokens have an expiry. Renew before they lapse: GitHub → Settings → Developer settings → Fine-grained tokens → regenerate → update `GITHUB_TICKETING_TOKEN_SECRET` in OpenBao → `scripts/veta-compose.sh up -d gateway`. The old token becomes inert immediately.

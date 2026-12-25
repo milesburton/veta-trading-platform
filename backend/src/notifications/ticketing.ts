@@ -55,7 +55,9 @@ interface GithubIssueSearchHit {
 }
 
 const GH_API = "https://api.github.com";
-const DEDUPE_WINDOW_MS = 60 * 60 * 1000;
+// A repeating alert adds at most one comment per issue in this window; the
+// occurrences in between are counted into the next comment.
+const COMMENT_EVERY_MS = 60 * 60 * 1000;
 const TOKEN_PATTERN = /^[A-Za-z0-9_]{20,255}$/;
 const DEFAULT_TICKETING_REPO = "milesburton/veta-trading-platform";
 
@@ -246,7 +248,7 @@ async function findOpenDuplicate(
   title: string
 ): Promise<GithubIssueSearchHit | null> {
   const q = `repo:${repo} is:issue is:open in:title "${title.replace(/"/g, "")}"`;
-  const url = `${GH_API}/search/issues?q=${encodeURIComponent(q)}&per_page=5`;
+  const url = `${GH_API}/search/issues?q=${encodeURIComponent(q)}&per_page=20`;
   try {
     const res = await fetch(url, {
       headers: {
@@ -258,13 +260,9 @@ async function findOpenDuplicate(
     });
     if (!res.ok) return null;
     const body = (await res.json()) as { items?: GithubIssueSearchHit[] };
-    const items = body.items ?? [];
-    const now = Date.now();
-    for (const item of items) {
-      const createdAt = new Date(item.created_at).getTime();
-      if (now - createdAt < DEDUPE_WINDOW_MS) return item;
-    }
-    return null;
+    // Title search is fuzzy, so only an exact title is the same alert.
+    const wanted = title.toLowerCase();
+    return (body.items ?? []).find((item) => item.title.toLowerCase() === wanted) ?? null;
   } catch {
     return null;
   }
@@ -353,6 +351,31 @@ async function createIssue(
   }
 }
 
+const lastNoted = new Map<number, { at: number; skipped: number }>();
+
+async function noteOccurrence(
+  repo: string,
+  token: string,
+  issue: GithubIssueSearchHit,
+  body: string
+): Promise<void> {
+  const now = Date.now();
+  const last = lastNoted.get(issue.number);
+  if (last && now - last.at < COMMENT_EVERY_MS) {
+    last.skipped += 1;
+    return;
+  }
+  const skipped = last?.skipped ?? 0;
+  const heading =
+    skipped > 0
+      ? `Another occurrence (${skipped} more since the last comment):`
+      : "Another occurrence:";
+  if (await commentOnIssue(repo, token, issue.number, `${heading}\n\n${body}`)) {
+    lastNoted.set(issue.number, { at: now, skipped: 0 });
+    logger.info("[ticketing] commented on existing", { issue: issue.number, url: issue.html_url });
+  }
+}
+
 export async function createTicketForAlert(
   alert: TicketAlertPayload,
   userId: string,
@@ -381,10 +404,7 @@ export async function createTicketForAlert(
 
   const dup = await findOpenDuplicate(repo, token, title);
   if (dup) {
-    const noted = await commentOnIssue(repo, token, dup.number, `Another occurrence:\n\n${body}`);
-    if (noted) {
-      logger.info("[ticketing] commented on existing", { issue: dup.number, url: dup.html_url });
-    }
+    await noteOccurrence(repo, token, dup, body);
     return {
       created: false,
       issueNumber: dup.number,
@@ -430,6 +450,7 @@ export async function createTicketForUserReport(
 }
 
 export const _internalForTests = {
+  resetCommentThrottle: () => lastNoted.clear(),
   buildTitle,
   buildBody,
   buildUserTicketTitle,
