@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.147.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.0...veta-trading-platform-v1.147.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **risk-engine:** fire breakers once per breach and re-take daily opens ([#1543](https://github.com/milesburton/veta-trading-platform/issues/1543)) ([eeeef33](https://github.com/milesburton/veta-trading-platform/commit/eeeef33af6b695749d697da4732774300b9e200d)), closes [#1542](https://github.com/milesburton/veta-trading-platform/issues/1542)
+
 ## [1.147.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.146.0...veta-trading-platform-v1.147.0) (2026-12-24)
 
 
