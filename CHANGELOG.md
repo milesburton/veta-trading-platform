@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.147.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.1...veta-trading-platform-v1.147.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **docs:** override svgo's css-select to v7 to pull in patched domutils ([#1548](https://github.com/milesburton/veta-trading-platform/issues/1548)) ([c7b940a](https://github.com/milesburton/veta-trading-platform/commit/c7b940a7ef7aa34af0c93719c84db86552cdef52))
+* **news:** parse RSS correctly and allow the feed hosts through the egress proxy ([#1547](https://github.com/milesburton/veta-trading-platform/issues/1547)) ([fafcf1e](https://github.com/milesburton/veta-trading-platform/commit/fafcf1eacd36001c27cb3d74c5bec7fb3d981f8a))
+* **notifications:** keep a repeating alert on one open GitHub issue ([#1545](https://github.com/milesburton/veta-trading-platform/issues/1545)) ([8443739](https://github.com/milesburton/veta-trading-platform/commit/84437391aa25c660fa984bdbcf44ec8c71a95f81))
+
 ## [1.147.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.0...veta-trading-platform-v1.147.1) (2026-12-25)
 
 
