@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.149.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.148.0...veta-trading-platform-v1.149.0) (2026-12-25)
+
+
+### Features
+
+* **rates:** Bermudan swaptions: Hull-White tree pricing and lifecycle ([#1554](https://github.com/milesburton/veta-trading-platform/issues/1554)) ([e3dd5a3](https://github.com/milesburton/veta-trading-platform/commit/e3dd5a398cc563bf148a124fedea1a193e55895d)), closes [#1553](https://github.com/milesburton/veta-trading-platform/issues/1553) [#1530](https://github.com/milesburton/veta-trading-platform/issues/1530)
+
 ## [1.148.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.147.2...veta-trading-platform-v1.148.0) (2026-12-25)
 
 
