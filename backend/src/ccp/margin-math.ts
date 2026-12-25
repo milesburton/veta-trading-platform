@@ -127,3 +127,11 @@ export function computeMarginCall(
 
   return { unrealisedPnl, maintenanceRequired, effectiveMargin, variationCall };
 }
+
+/** Rate move, in basis points, a cleared swap is margined for: IM = |DV01| × this. */
+const SWAP_IM_STRESS_BP = 50;
+
+/** Initial margin for a cleared swap from its DV01 (PV change per 1bp), rounded to whole units. */
+export function computeSwapInitialMargin(dv01: number): number {
+  return Math.round(Math.abs(dv01) * SWAP_IM_STRESS_BP);
+}

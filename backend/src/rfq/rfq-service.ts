@@ -12,6 +12,13 @@ import { settlementDate } from "#veta/settlement";
 import { createChat, withChatRoutes } from "./chat-routes.ts";
 import { createInMemoryChatStore, createPgChatStore } from "./chat-store.ts";
 import type { RatesTrade } from "./rates-book.ts";
+import {
+  CLEARING_TOPICS,
+  clearingSubmission,
+  recordClearingResult,
+  terminationFor,
+} from "./rates-clearing.ts";
+import { runLifecycle } from "./rates-lifecycle.ts";
 import { createAnalyticsPricer } from "./rates-pricer.ts";
 import { createRfqDesk, withRatesRfqRoutes } from "./rates-rfq-desk.ts";
 import type { RatesRfq } from "./rates-rfq.ts";
@@ -563,6 +570,55 @@ function nextRatesRfqId(): string {
 }
 
 const ratesPricer = createAnalyticsPricer(ANALYTICS_URL);
+
+/** Sends a swap pending clearing to the CCP (see rates-clearing.ts). */
+async function submitForClearing(trade: RatesTrade): Promise<void> {
+  const submission = await clearingSubmission(ratesPricer, trade, Date.now());
+  if (submission) await producer?.send(CLEARING_TOPICS.submit, submission).catch(() => {});
+}
+
+async function afterRatesBooking(trades: RatesTrade[]): Promise<void> {
+  logger.info(`Booked ${trades.map((t) => `${t.tradeId} ${t.description}`).join("; ")}`);
+  await Promise.all(
+    trades.map((t) =>
+      submitForClearing(t).catch((err) => logger.warn("clearing submit failed", { err }))
+    )
+  );
+}
+
+const RATES_LIFECYCLE_MS = Number(process.env.RATES_LIFECYCLE_MS) || 60_000;
+
+const ratesLifecycle = (asOf: number) =>
+  runLifecycle(
+    {
+      store: ratesTradeStore,
+      pricer: ratesPricer,
+      nextId: nextRatesTradeId,
+      onBooked: afterRatesBooking,
+      resubmit: submitForClearing,
+      onMatured: async (trade) => {
+        const termination = terminationFor(trade, "matured", Date.now());
+        if (termination)
+          await producer?.send(CLEARING_TOPICS.terminate, termination).catch(() => {});
+      },
+    },
+    asOf
+  );
+
+setInterval(() => {
+  ratesLifecycle(Date.now()).catch((err) => logger.warn("rates lifecycle failed", { err }));
+}, RATES_LIFECYCLE_MS);
+
+createConsumer("rfq-rates-clearing", [CLEARING_TOPICS.result])
+  .then((c) =>
+    c.onMessage((_topic, raw) => {
+      recordClearingResult(ratesTradeStore, raw).catch((err) =>
+        logger.warn("clearing result not recorded", { err })
+      );
+    })
+  )
+  .catch((err) => logger.warn(`Cannot subscribe to ${CLEARING_TOPICS.result}`, { err }));
+
 const rfqDesk = createRfqDesk({
   store: ratesRfqStore,
   trades: ratesTradeStore,
@@ -571,6 +627,7 @@ const rfqDesk = createRfqDesk({
   nextTradeId: nextRatesTradeId,
   now: Date.now,
   rng: Math.random,
+  onBooked: afterRatesBooking,
 });
 rfqDesk.load().catch((err) => logger.warn("rates RFQ load failed", { err }));
 setInterval(() => {
@@ -603,9 +660,8 @@ function serveWithRates(
         pricer: ratesPricer,
         nextId: nextRatesTradeId,
         now: Date.now,
-        onBooked: async (trades) => {
-          logger.info(`Booked ${trades.map((t) => `${t.tradeId} ${t.description}`).join("; ")}`);
-        },
+        onBooked: afterRatesBooking,
+        runLifecycle: ratesLifecycle,
       },
       withChatRoutes(chat, withRatesRfqRoutes(rfqDesk, handler))
     )

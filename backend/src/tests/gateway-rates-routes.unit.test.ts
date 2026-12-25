@@ -138,3 +138,38 @@ test("clients may ask and trade but not quote as the desk", async () => {
   assertEquals((await call("/rates/rfq/RR1/desk-quote", "trader"))?.status, 200);
   assertEquals((await call("/rates/rfq", "viewer"))?.status, 403);
 });
+
+test("affirming a confirmation records the caller, not the body's actor", async () => {
+  const calls = stubUpstream();
+  const path = "/rates/trades/RT1/confirmation/affirm";
+  const res = await handleRatesRoute(
+    request("PUT", path, JSON.stringify({ actorId: "someone-else" })),
+    path,
+    context("trader")
+  );
+  assertEquals(res?.status, 200);
+  assertEquals([calls[0].url, calls[0].method], [`http://rfq${path}`, "PUT"]);
+  assertEquals(JSON.parse(calls[0].body ?? "{}").actorId, "u-7");
+  const viewer = await handleRatesRoute(request("PUT", path, "{}"), path, context("viewer"));
+  assertEquals(viewer?.status, 403);
+});
+
+test("anyone on the desk reads a confirmation; only admins run the lifecycle", async () => {
+  const calls = stubUpstream();
+  const conf = "/rates/trades/RT1/confirmation";
+  assertEquals(
+    (await handleRatesRoute(request("GET", conf), conf, context("viewer")))?.status,
+    200
+  );
+  const run = "/rates/lifecycle/run";
+  const body = JSON.stringify({ asOf: "2027-12-24" });
+  const trader = await handleRatesRoute(request("POST", run, body), run, context("trader"));
+  assertEquals(trader?.status, 403);
+  const admin = await handleRatesRoute(request("POST", run, body), run, context("admin"));
+  assertEquals(admin?.status, 200);
+  assertEquals(
+    calls.map((c) => c.url),
+    [`http://rfq${conf}?`, `http://rfq${run}`]
+  );
+  assertEquals(calls[1].body, body);
+});

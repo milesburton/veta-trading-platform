@@ -3,6 +3,7 @@
  * booked at; positions re-mark every live trade for the time since booking.
  */
 
+import { type PostTrade, postTradeFor } from "./rates-post-trade.ts";
 import {
   deltaHedge,
   describeProduct,
@@ -17,9 +18,18 @@ import {
 
 const YEAR_MS = 365 * 24 * 3_600_000;
 
-export type RatesTradeState = "LIVE" | "MATURED" | "CANCELLED";
+export type RatesTradeState = "LIVE" | "MATURED" | "CANCELLED" | "EXERCISED" | "EXPIRED";
 
-export interface RatesTrade {
+/** What happened to an option at expiry. */
+export interface ExerciseRecord {
+  decision: "exercised" | "expired";
+  at: number;
+  underlyingRate: number; // par rate of the underlying swap at expiry
+  intrinsic: number; // our side, in currency
+  underlyingTradeId?: string; // physical exercise: the swap it became
+}
+
+export interface RatesTrade extends Partial<PostTrade> {
   tradeId: string;
   state: RatesTradeState;
   product: RatesProduct;
@@ -35,6 +45,8 @@ export interface RatesTrade {
   hedgeFor?: string;
   rfqId?: string; // set when the trade came from a rates RFQ
   tradedLevel?: string; // e.g. "247.5 bp", as dealt
+  exercisedFrom?: string; // the swaption this swap came from
+  exercise?: ExerciseRecord;
   ts: number;
 }
 
@@ -178,7 +190,10 @@ async function hedgeTrade(
   };
 }
 
-/** Builds a trade (and, if asked, its delta hedge) booked at `now`. */
+/** A new trade with its confirmation, clearing (swaps) and premium payment. */
+export const withPostTrade = (t: RatesTrade): RatesTrade => ({ ...t, ...postTradeFor(t) });
+
+/** Builds a trade (and, if asked, its delta hedge) booked at `now`, with its post-trade state. */
 export async function buildTrades(
   pricer: Pricer,
   req: BookTradeRequest,
@@ -189,7 +204,10 @@ export async function buildTrades(
   const q = await quoteProduct(pricer, req.product, req.side);
   const trade = tradeFrom(req, q, nextId(), now, execution);
   const hedge = req.deltaHedge ? q.hedge : null;
-  return hedge ? [trade, await hedgeTrade(pricer, trade, hedge.product, nextId())] : [trade];
+  const trades = hedge
+    ? [trade, await hedgeTrade(pricer, trade, hedge.product, nextId())]
+    : [trade];
+  return trades.map(withPostTrade);
 }
 
 export interface PositionRow {

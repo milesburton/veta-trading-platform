@@ -78,9 +78,68 @@ export interface BookTradeRequest {
   deltaHedge?: boolean;
 }
 
+/** Post-trade, mirroring backend/src/rfq/rates-post-trade.ts. */
+export interface Confirmation {
+  status: "issued" | "affirmed";
+  issuedAt: number;
+  affirmedAt?: number;
+  affirmedBy?: string;
+}
+
+export interface Clearing {
+  status: "pending" | "cleared" | "rejected" | "terminated";
+  ccp: string;
+  submittedAt: number;
+  ccpTradeId?: string;
+  initialMargin?: number;
+  clearedAt?: number;
+  reason?: string;
+}
+
+/** A payment on our side: positive when we receive it, negative when we pay. */
+export interface Settlement {
+  id: string;
+  kind: "premium" | "exercise-cash";
+  amount: number;
+  currency: string;
+  payDate: string;
+  status: "pending" | "settled";
+  settledAt?: number;
+}
+
+export interface TradeEvent {
+  at: number;
+  type: string;
+  detail: string;
+}
+
+export interface ExerciseRecord {
+  decision: "exercised" | "expired";
+  at: number;
+  underlyingRate: number;
+  intrinsic: number;
+  underlyingTradeId?: string;
+}
+
+export interface RatesConfirmation {
+  tradeId: string;
+  confirmation: Confirmation | null;
+  text: string;
+}
+
+export interface LifecycleSummary {
+  asOf: number;
+  exercised: string[];
+  expired: string[];
+  matured: string[];
+  settled: string[];
+  resubmitted: string[];
+  booked: string[];
+}
+
 export interface RatesTrade {
   tradeId: string;
-  state: "LIVE" | "MATURED" | "CANCELLED";
+  state: "LIVE" | "MATURED" | "CANCELLED" | "EXERCISED" | "EXPIRED";
   product: RatesProduct;
   side: TradeSide;
   description: string;
@@ -92,6 +151,12 @@ export interface RatesTrade {
   premium: number;
   premiumUnit: ProductMark["premiumUnit"];
   hedgeFor?: string;
+  exercisedFrom?: string;
+  confirmation?: Confirmation;
+  clearing?: Clearing;
+  settlements?: Settlement[];
+  events?: TradeEvent[];
+  exercise?: ExerciseRecord;
   ts: number;
 }
 

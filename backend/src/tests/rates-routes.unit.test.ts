@@ -108,10 +108,67 @@ test("book, list, filter, fetch, position and cancel", async () => {
   const volOnly = await call(ctx, "GET", "/rates/positions?book=RATES-VOL");
   assertEquals(volOnly.body.rows.length, 1);
 
-  assertEquals((await call(ctx, "PUT", "/rates/trades/RT2/cancel")).body.state, "CANCELLED");
-  assertEquals((await call(ctx, "PUT", "/rates/trades/RT2/cancel")).status, 409);
+  const swapCancel = await call(ctx, "PUT", "/rates/trades/RT2/cancel");
+  assertEquals(swapCancel.status, 409, "the hedge swap is pending clearing at the CCP");
+  assertEquals(
+    swapCancel.body.error,
+    "Swap is pending at VETA-CCP: offset it with an opposite trade instead"
+  );
+  const cancelled = await call(ctx, "PUT", "/rates/trades/RT1/cancel");
+  assertEquals(cancelled.body.state, "CANCELLED");
+  assertEquals(cancelled.body.settlements, [], "a cancelled option pays no premium");
+  assertEquals((await call(ctx, "PUT", "/rates/trades/RT1/cancel")).status, 409);
   assertEquals((await call(ctx, "PUT", "/rates/trades/RT9/cancel")).status, 404);
   assertEquals((await call(ctx, "GET", "/rates/positions")).body.rows.length, 1);
+});
+
+test("a ticket booking is confirmed as issued, then affirmed once", async () => {
+  const ctx = harness();
+  await call(ctx, "POST", "/rates/trades", { product: PAYER, side: "buy", traderId: "u-7" });
+
+  const conf = await call(ctx, "GET", "/rates/trades/RT1/confirmation");
+  assertEquals(conf.status, 200);
+  assertEquals(conf.body.confirmation.status, "issued");
+  assert(conf.body.text.includes("RT1"));
+  assert(conf.body.text.includes("ISDA"));
+  assertEquals((await call(ctx, "GET", "/rates/trades/RT9/confirmation")).status, 404);
+
+  const affirmed = await call(ctx, "PUT", "/rates/trades/RT1/confirmation/affirm", {
+    actorId: "u-ops",
+  });
+  assertEquals(affirmed.status, 200);
+  assertEquals(affirmed.body.confirmation.status, "affirmed");
+  assertEquals(affirmed.body.confirmation.affirmedBy, "u-ops");
+  const again = await call(ctx, "PUT", "/rates/trades/RT1/confirmation/affirm", {});
+  assertEquals([again.status, again.body.error], [409, "Confirmation is already affirmed"]);
+  assertEquals((await call(ctx, "PUT", "/rates/trades/RT9/confirmation/affirm")).status, 404);
+});
+
+test("the lifecycle runs as of the end of a given day, or now", async () => {
+  const asOfs: number[] = [];
+  const ctx: RatesRouteContext = {
+    ...harness(),
+    runLifecycle: async (asOf) => {
+      asOfs.push(asOf);
+      return {
+        asOf,
+        exercised: [],
+        expired: [],
+        matured: [],
+        settled: [],
+        resubmitted: [],
+        booked: [],
+      };
+    },
+  };
+  const run = await call(ctx, "POST", "/rates/lifecycle/run", { asOf: "2027-12-24" });
+  assertEquals(run.status, 200);
+  assertEquals(run.body.asOf, Date.parse("2027-12-24T23:59:59Z"));
+  await call(ctx, "POST", "/rates/lifecycle/run");
+  assertEquals(asOfs.at(-1), 1_000);
+  const bad = await call(ctx, "POST", "/rates/lifecycle/run", { asOf: "24/12/2027" });
+  assertEquals([bad.status, bad.body.error], [400, "asOf must be a date (YYYY-MM-DD)"]);
+  assertEquals((await call(harness(), "POST", "/rates/lifecycle/run", {})).status, 503);
 });
 
 test("other paths are not handled", async () => {

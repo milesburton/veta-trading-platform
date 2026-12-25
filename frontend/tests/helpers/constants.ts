@@ -930,6 +930,25 @@ export const MOCK_RATES_TRADES = [
     premiumUnit: "bp",
     counterparty: "Northwind Pension",
     book: "RATES-VOL",
+    confirmation: { status: "issued", issuedAt: 1796117400000 },
+    settlements: [
+      {
+        id: "RTTPD120001-PREM",
+        kind: "premium",
+        amount: -2472141.6,
+        currency: "USD",
+        payDate: "2026-12-03",
+        status: "pending",
+      },
+    ],
+    events: [
+      { at: 1796117400000, type: "booked", detail: "trade booked" },
+      {
+        at: 1796117400000,
+        type: "confirmation",
+        detail: "confirmation issued, awaiting affirmation",
+      },
+    ],
     traderId: "fi-trader",
     bookedAt: 1796117400000,
     ts: 1796117400000,
@@ -955,6 +974,29 @@ export const MOCK_RATES_TRADES = [
     premiumUnit: "rate",
     counterparty: "Street",
     book: "RATES-HEDGE",
+    confirmation: {
+      status: "affirmed",
+      issuedAt: 1796117400000,
+      affirmedAt: 1796117400000,
+      affirmedBy: "electronic",
+    },
+    clearing: {
+      status: "cleared",
+      ccp: "VETA-CCP",
+      submittedAt: 1796117400000,
+      ccpTradeId: "CCP-S00000001",
+      initialMargin: 1586100,
+      clearedAt: 1796117401000,
+    },
+    settlements: [],
+    events: [
+      { at: 1796117400000, type: "booked", detail: "trade booked" },
+      {
+        at: 1796117401000,
+        type: "clearing",
+        detail: "cleared at VETA-CCP as CCP-S00000001, initial margin 1586100",
+      },
+    ],
     traderId: "fi-trader",
     bookedAt: 1796117400000,
     ts: 1796117400000,
@@ -981,6 +1023,15 @@ export const MOCK_RATES_TRADES = [
     premiumUnit: "rate",
     counterparty: "Harbour Life",
     book: "RATES-SWAPS",
+    confirmation: {
+      status: "affirmed",
+      issuedAt: 1796290200000,
+      affirmedAt: 1796291100000,
+      affirmedBy: "fi-trader",
+    },
+    clearing: { status: "pending", ccp: "VETA-CCP", submittedAt: 1796290200000 },
+    settlements: [],
+    events: [{ at: 1796290200000, type: "booked", detail: "trade booked" }],
     traderId: "fi-trader",
     bookedAt: 1796290200000,
     ts: 1796290200000,
@@ -1007,11 +1058,35 @@ export const MOCK_RATES_TRADES = [
     premiumUnit: "bp",
     counterparty: "Alpine Corp",
     book: "RATES-VOL",
+    confirmation: {
+      status: "affirmed",
+      issuedAt: 1796549400000,
+      affirmedAt: 1796549400000,
+      affirmedBy: "electronic",
+    },
+    settlements: [
+      {
+        id: "RTTPD120004-PREM",
+        kind: "premium",
+        amount: 1010427.6,
+        currency: "EUR",
+        payDate: "2026-12-08",
+        status: "settled",
+        settledAt: 1796688000000,
+      },
+    ],
+    events: [{ at: 1796549400000, type: "booked", detail: "trade booked" }],
     traderId: "fi-trader",
     bookedAt: 1796549400000,
     ts: 1796549400000,
   },
 ];
+
+export const MOCK_RATES_CONFIRMATION = {
+  tradeId: "RTTPD120001",
+  confirmation: { status: "issued", issuedAt: 1796117400000 },
+  text: "CONFIRMATION RTTPD120001\n\nTrade reference  RTTPD120001\nTrade date       2026-12-01\nParties          VETA Rates Desk (book RATES-VOL) and Northwind Pension\nTransaction      Buy USD SOFR 1y\u00d75y payer swaption, 4.00% strike, physical, 100m\nBuyer            VETA Rates Desk\nSeller           Northwind Pension\nOption type      Payer swaption\nExercise         European, expiry 2027-12-01\nSettlement       Physical, into the underlying swap\nUnderlying swap  5y SOFR OIS from expiry, fixed 4.0000%\nNotional         USD 100,000,000.00\nPremium          USD 2,472,141.60 paid by VETA Rates Desk on 2026-12-03\nClearing         Uncleared, bilateral under ISDA Master Agreement and CSA\nDocumentation    ISDA 2021 Interest Rate Derivatives Definitions\nStatus           Issued, awaiting affirmation",
+};
 
 export const MOCK_RATES_POSITIONS = {
   rows: [

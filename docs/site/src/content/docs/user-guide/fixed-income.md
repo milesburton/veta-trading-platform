@@ -145,7 +145,7 @@ The rates defaults are typical shapes, not market data. Set ρ and ν to match t
 
 ## Rates Book
 
-The **Rates Book** panel (the last tab in the Rate Options group in FI Analysis) is where rates trades are priced, booked and risk-managed. It has three views.
+The **Rates Book** panel (the last tab in the Rate Options group in FI Analysis) is where rates trades are priced, booked and risk-managed. It has four views.
 
 ### Ticket
 
@@ -185,7 +185,15 @@ Live trades re-marked on today's curve for the time since booking, with PV, P&L 
 
 ![Rates Book positions by book](/veta-trading-platform/screenshots/05g-rates-book-positions.png)
 
-Who can use it: desk roles can see the book; traders, sales and admins can book and cancel. External clients cannot see it. See [Rates book](/veta-trading-platform/platform/rates-book/) for how it works and its limits.
+### Post-trade
+
+The **Post-trade** view follows each trade after booking. The tiles at the top count confirmations to affirm, swaps pending clearing, initial margin held at VETA-CCP and payments due. Each row shows the trade's confirmation status, clearing status (options are bilateral), next payment and state. Click a row to see its confirmation, the way it would be sent to the counterparty, and its event log. A trade booked on the ticket waits for **Affirm**; RFQ fills and hedges are affirmed when they are done.
+
+Swaps are cleared at VETA-CCP as soon as they are booked, so they cannot be cancelled: book an opposite trade instead. When a swaption reaches expiry in the money it is exercised (into a new swap, or for cash), otherwise it expires; swaps mature at the end of their tenor. Admins can run this as of any date with **Run lifecycle as of**, for example to see a one-year swaption exercise today.
+
+![Rates Book post-trade view with a confirmation](/veta-trading-platform/screenshots/05o-rates-book-post-trade.png)
+
+Who can use it: desk roles can see the book; traders, sales and admins can book and cancel. Traders, sales and admins can affirm; only admins can run the lifecycle. See [Rates post-trade](/veta-trading-platform/platform/rates-post-trade/). External clients cannot see it. See [Rates book](/veta-trading-platform/platform/rates-book/) for how it works and its limits.
 
 ## Rates RFQ
 

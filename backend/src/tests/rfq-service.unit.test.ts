@@ -25,10 +25,10 @@ vi.mock("#veta/messaging", () => ({
         return Promise.resolve();
       },
     }),
-  createConsumer: () =>
+  createConsumer: (group: string) =>
     Promise.resolve({
       onMessage: (fn: (topic: string, raw: unknown) => void) => {
-        captured.onMessage = fn;
+        if (group === "rfq-service-fi") captured.onMessage = fn;
       },
     }),
 }));

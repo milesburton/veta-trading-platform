@@ -9,6 +9,10 @@ const cancel = vi.fn();
 let trades: RatesTrade[] = [];
 let positions: RatesPositions | undefined;
 let listError: unknown = null;
+const affirm = vi.fn();
+const runLifecycle = vi.fn();
+let user: { role: string } | null = { role: "trader" };
+let confirmationText = "";
 
 vi.mock("../../store/ratesBookApi.ts", () => ({
   useGetRatesCatalogueQuery: () => ({ data: undefined }),
@@ -17,6 +21,16 @@ vi.mock("../../store/ratesBookApi.ts", () => ({
   useListRatesTradesQuery: () => ({ data: trades, error: listError }),
   useGetRatesPositionsQuery: () => ({ data: positions, error: null }),
   useCancelRatesTradeMutation: () => [cancel],
+  useGetRatesConfirmationQuery: (tradeId: string) => ({
+    data: { tradeId, confirmation: null, text: confirmationText },
+    error: null,
+  }),
+  useAffirmRatesConfirmationMutation: () => [affirm, { isLoading: false }],
+  useRunRatesLifecycleMutation: () => [runLifecycle, { isLoading: false, error: null }],
+}));
+
+vi.mock("../../store/hooks.ts", () => ({
+  useAppSelector: (select: (s: unknown) => unknown) => select({ auth: { user } }),
 }));
 
 const HEDGE_SWAP: RatesTrade["product"] = {
@@ -72,6 +86,20 @@ beforeEach(() => {
   price.mockReset().mockReturnValue(ok(QUOTE));
   book.mockReset().mockReturnValue(ok({ trades: [TRADE, { ...TRADE, tradeId: "RT2" }] }));
   cancel.mockReset();
+  affirm.mockReset();
+  runLifecycle.mockReset().mockReturnValue(
+    ok({
+      asOf: 0,
+      exercised: ["RT1"],
+      expired: [],
+      matured: [],
+      settled: [],
+      resubmitted: [],
+      booked: ["RT3"],
+    })
+  );
+  user = { role: "trader" };
+  confirmationText = "";
   trades = [];
   positions = undefined;
   listError = null;
@@ -228,5 +256,98 @@ describe("RatesBookPanel blotter and positions", () => {
     render(<RatesBookPanel />);
     fireEvent.click(screen.getByTestId("rates-view-positions"));
     expect(screen.getByText("Loading positions…")).toBeTruthy();
+  });
+});
+
+describe("RatesBookPanel post-trade", () => {
+  const TICKET_OPTION: RatesTrade = {
+    ...TRADE,
+    confirmation: { status: "issued", issuedAt: 0 },
+    settlements: [
+      {
+        id: "RT1-PREM",
+        kind: "premium",
+        amount: -2_472_142,
+        currency: "USD",
+        payDate: "2026-12-29",
+        status: "pending",
+      },
+    ],
+    events: [{ at: Date.UTC(2026, 11, 24, 10), type: "booked", detail: "booked on the ticket" }],
+  };
+  const CLEARED_SWAP: RatesTrade = {
+    ...TRADE,
+    tradeId: "RT2",
+    confirmation: { status: "affirmed", issuedAt: 0, affirmedAt: 0, affirmedBy: "electronic" },
+    clearing: {
+      status: "cleared",
+      ccp: "VETA-CCP",
+      submittedAt: 0,
+      ccpTradeId: "CCP-S00000001",
+      initialMargin: 1_595_000,
+    },
+    settlements: [],
+  };
+
+  it("sums what needs attention and lists each trade's post-trade state", () => {
+    trades = [TICKET_OPTION, CLEARED_SWAP];
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    const summary = screen.getByTestId("rates-post-trade-summary").textContent;
+    expect(summary).toContain("To affirm1");
+    expect(summary).toContain("1,595,000");
+    expect(summary).toContain("Payments due1");
+    expect(screen.getByTestId("rates-pt-RT1").textContent).toContain(
+      "USD -2,472,142 on 2026-12-29"
+    );
+    expect(screen.getByTestId("rates-pt-RT2").textContent).toContain("cleared");
+    expect(screen.queryByTestId("rates-lifecycle")).toBeNull();
+  });
+
+  it("shows the confirmation and events of a selected trade and affirms it", () => {
+    trades = [TICKET_OPTION];
+    confirmationText = "Trade reference   RT1";
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    fireEvent.click(screen.getByTestId("rates-pt-RT1"));
+    expect(screen.getByTestId("rates-confirmation-text").textContent).toBe(confirmationText);
+    expect(screen.getByTestId("rates-events").textContent).toContain("booked on the ticket");
+    fireEvent.click(screen.getByTestId("rates-affirm"));
+    expect(affirm).toHaveBeenCalledWith("RT1");
+  });
+
+  it("hides Affirm from viewers and for affirmed trades", () => {
+    trades = [TICKET_OPTION, CLEARED_SWAP];
+    user = { role: "viewer" };
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    fireEvent.click(screen.getByTestId("rates-pt-RT1"));
+    expect(screen.queryByTestId("rates-affirm")).toBeNull();
+    fireEvent.click(screen.getByTestId("rates-pt-RT2"));
+    expect(screen.getByTestId("rates-pt-detail").textContent).toContain("RT2");
+  });
+
+  it("lets an admin run the lifecycle as of a date", async () => {
+    user = { role: "admin" };
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    fireEvent.change(screen.getByTestId("rates-lifecycle-date"), {
+      target: { value: "2027-12-24" },
+    });
+    fireEvent.click(screen.getByTestId("rates-lifecycle-run"));
+    await waitFor(() =>
+      expect(screen.getByTestId("rates-lifecycle-result").textContent).toBe(
+        "exercised RT1 · booked RT3"
+      )
+    );
+    expect(runLifecycle).toHaveBeenCalledWith({ asOf: "2027-12-24" });
+    expect(screen.getByText("No rates trades booked yet.")).toBeTruthy();
+  });
+
+  it("shows the service error", () => {
+    listError = { data: { error: "forbidden" } };
+    render(<RatesBookPanel />);
+    fireEvent.click(screen.getByTestId("rates-view-post-trade"));
+    expect(screen.getByText("Error: forbidden")).toBeTruthy();
   });
 });
