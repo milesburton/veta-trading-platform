@@ -2,6 +2,7 @@ import { type Signal, useSignal } from "@preact/signals-react";
 import {
   buildProduct,
   Choice,
+  isBermudanForm,
   ProductTerms,
   useProductForm,
 } from "@veta/frontend/components/rates-book/ProductTerms.tsx";
@@ -150,7 +151,7 @@ export function RfqRequest({ onSent }: { onSent: (rfqId: string) => void }) {
   const { data: allDealers = [] } = useListRatesDealersQuery();
   const dealers = allDealers.filter((d) => !internal || d.id !== DESK_ID);
   const [send, sendState] = useSendRatesRfqMutation();
-  const bases = BASES[f.kind.value];
+  const bases: QuoteBasis[] = isBermudanForm(f) ? ["premium"] : BASES[f.kind.value];
   const basis = bases.includes(chosenBasis.value) ? chosenBasis.value : bases[0];
 
   async function onSend(e: React.FormEvent) {

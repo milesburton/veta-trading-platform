@@ -35,6 +35,9 @@ export interface OptionTerms {
   vol: number;
   notional?: number;
   couponRate?: number;
+  /** Swaptions: Bermudan from expiryYears, every exerciseEveryYears, to expiry + tenor. */
+  exercise?: "european" | "bermudan";
+  exerciseEveryYears?: number;
 }
 
 export interface StrategyTerms {
@@ -135,6 +138,7 @@ export interface LifecycleSummary {
   settled: string[];
   resubmitted: string[];
   booked: string[];
+  held: string[];
 }
 
 export interface RatesTrade {
@@ -157,6 +161,7 @@ export interface RatesTrade {
   settlements?: Settlement[];
   events?: TradeEvent[];
   exercise?: ExerciseRecord;
+  exerciseCheckedThrough?: number;
   ts: number;
 }
 

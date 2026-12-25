@@ -154,7 +154,7 @@ Pick a product, an index and the terms, then **Price** to see the mark or **Book
 | Product | Terms |
 |---|---|
 | Swap | OIS on the index; pay or receive fixed; spot or forward start; tenor; fixed rate |
-| Swaption | Payer or receiver; expiry; swap tenor; strike; Black vol; physical settlement |
+| Swaption | Payer or receiver; European or Bermudan (annual or semi-annual); expiry; swap tenor; strike; Black vol; physical settlement |
 | Cap / Floor | Tenor; strike; Black vol (quarterly caplets) |
 | Bond option | Call or put on a forward bond; expiry; bond life; price strike; price vol; coupon |
 | Strategy | Straddle, strangle, spreads, risk reversal, collar, butterfly or condor on swaptions or caps/floors |
@@ -166,6 +166,10 @@ Pick a product, an index and the terms, then **Price** to see the mark or **Book
 | €STR | EUR | ACT/360 | Annual | T+2 |
 
 Options and strategies are bought or sold; swaps take their direction from pay/receive fixed. The price shows our-side PV, the premium (bp of notional, per 100 for bond options, or the par rate for swaps), delta per bp, curve DV01, vega per vol point and theta per day.
+
+A **Bermudan** swaption can be exercised on every date of a schedule, not just one expiry. Choose **Bermudan annual** or **Bermudan semi**: **Non-call** is the first exercise date and **Tenor after** runs from it to the final maturity, so 2 and 8 make a "10nc2". It is priced on a Hull-White tree calibrated to the first-date European at your vol; the price includes the value of choosing the best date. See [Bermudan swaptions](/veta-trading-platform/platform/rates-bermudan/).
+
+![Rates Book ticket pricing a 10nc2 Bermudan swaption](/veta-trading-platform/screenshots/05p-rates-book-bermudan.png)
 
 Tick **Delta hedge** to book a par swap alongside an option. It is sized to cancel the option's DV01: a forward-starting swap from expiry for swaptions and bond options, a spot swap for caps and floors. The hedge goes to the RATES-HEDGE book and is linked to its option.
 
@@ -189,7 +193,7 @@ Live trades re-marked on today's curve for the time since booking, with PV, P&L 
 
 The **Post-trade** view follows each trade after booking. The tiles at the top count confirmations to affirm, swaps pending clearing, initial margin held at VETA-CCP and payments due. Each row shows the trade's confirmation status, clearing status (options are bilateral), next payment and state. Click a row to see its confirmation, the way it would be sent to the counterparty, and its event log. A trade booked on the ticket waits for **Affirm**; RFQ fills and hedges are affirmed when they are done.
 
-Swaps are cleared at VETA-CCP as soon as they are booked, so they cannot be cancelled: book an opposite trade instead. When a swaption reaches expiry in the money it is exercised (into a new swap, or for cash), otherwise it expires; swaps mature at the end of their tenor. Admins can run this as of any date with **Run lifecycle as of**, for example to see a one-year swaption exercise today.
+Swaps are cleared at VETA-CCP as soon as they are booked, so they cannot be cancelled: book an opposite trade instead. When a swaption reaches expiry in the money it is exercised (into a new swap, or for cash), otherwise it expires; a Bermudan is decided on each of its dates, and the view shows its next exercise date; swaps mature at the end of their tenor. Admins can run this as of any date with **Run lifecycle as of**, for example to see a one-year swaption exercise today.
 
 ![Rates Book post-trade view with a confirmation](/veta-trading-platform/screenshots/05o-rates-book-post-trade.png)
 
@@ -204,7 +208,7 @@ The **Rates RFQ** panel (the last tab in the Orders group in FI Trading, or **Ad
 Pick the product and terms as on the Rates Book ticket, then:
 
 - **Side**: Two-way keeps your direction to yourself, so dealers quote a fair two-way price. Buy or Sell shows it, and dealers shade their quotes against you.
-- **Quote in**: how dealers quote. Premium is bp of notional (per 100 for bond options); Black vol and Normal vol are vols, normal vol in bp; swaps are quoted as the fixed rate. Normal vol is offered for swaptions only.
+- **Quote in**: how dealers quote. Premium is bp of notional (per 100 for bond options); Black vol and Normal vol are vols, normal vol in bp; swaps are quoted as the fixed rate. Normal vol is offered for swaptions only, and Bermudans and strategies are quoted in premium only.
 - **Dealer panel**: one to five dealers. Each has its own width, speed, hit rate and last look (see below).
 - **Quote for**: how long the RFQ stays open, 15 to 120 seconds.
 - **Book the delta hedge on a fill**: books the hedge swap with the trade, as on the ticket.

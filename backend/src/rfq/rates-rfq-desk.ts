@@ -9,6 +9,7 @@ import { json, jsonError } from "#veta/http";
 import { buildTrades, type Execution, type RatesTrade } from "./rates-book.ts";
 import { PricingError } from "./rates-pricer.ts";
 import {
+  isBermudan,
   describeProduct,
   markProduct,
   type OptionTerms,
@@ -61,11 +62,17 @@ const productNotional = (p: RatesProduct): number =>
     ? p.swap.notional
     : Number((p.type === "option" ? p.option : p.strategy).notional ?? DEFAULT_NOTIONAL);
 
-/** Which bases each product can be quoted on; normal vol needs a single option (a swaption). */
+/**
+ * Which bases each product can be quoted on; normal vol needs a single option (a swaption).
+ * Strategies and Bermudans trade on premium, as they do in the market.
+ */
+const premiumOnly = (p: Exclude<RatesProduct, { type: "irs" }>): boolean =>
+  p.type === "strategy" || isBermudan(p.option);
+
 function basesFor(p: RatesProduct): QuoteBasis[] {
   if (p.type === "irs") return ["rate"];
-  if (p.type === "strategy") return ["premium"];
-  return p.option.instrument === "swaption"
+  if (premiumOnly(p)) return ["premium"];
+  return (p as OptionProduct).option.instrument === "swaption"
     ? ["premium", "black-vol", "normal-vol"]
     : ["premium", "black-vol"];
 }

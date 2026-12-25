@@ -63,7 +63,23 @@ export interface OptionTerms {
   vol: number;
   notional?: number;
   couponRate?: number;
+  /** Swaptions: Bermudan exercise from expiryYears, every exerciseEveryYears (1 or 0.5). */
+  exercise?: "european" | "bermudan";
+  exerciseEveryYears?: number;
   [passThrough: string]: unknown;
+}
+
+export const isBermudan = (o: Pick<OptionTerms, "exercise">): boolean => o.exercise === "bermudan";
+
+/**
+ * A Bermudan's exercise dates in years from today: from expiryYears, every exerciseEveryYears,
+ * before the co-terminal maturity (expiryYears + tenorYears). Mirrors the analytics schedule.
+ */
+export function bermudanSchedule(o: OptionTerms): number[] {
+  const first = Number(o.expiryYears);
+  const every = Number(o.exerciseEveryYears ?? 1);
+  const count = Math.max(1, Math.ceil(o.tenorYears / every - 1e-9));
+  return Array.from({ length: count }, (_, i) => first + i * every);
 }
 
 /** The analytics /rate-option-strategy request. */
@@ -184,15 +200,34 @@ interface Window {
 
 const RUNS_DOWN_TENOR = new Set(["cap", "floor", "capfloor"]);
 
-/** Ages an option window; null once it has expired (or, for a cap, run off). */
-function agedWindow<T extends Window>(kind: string, terms: T, years: number): T | null {
-  if (RUNS_DOWN_TENOR.has(kind)) {
-    const tenorYears = terms.tenorYears - years;
-    return tenorYears < 0.5 ? null : { ...terms, tenorYears };
-  }
+function runDownTenor<T extends Window>(terms: T, years: number): T | null {
+  const tenorYears = terms.tenorYears - years;
+  return tenorYears < 0.5 ? null : { ...terms, tenorYears };
+}
+
+function closerExpiry<T extends Window>(terms: T, years: number): T | null {
   const expiryYears = Number(terms.expiryYears) - years;
   return expiryYears < DAY ? null : { ...terms, expiryYears };
 }
+
+/** Ages an option window; null once it has expired (or, for a cap, run off). */
+function agedWindow<T extends Window>(kind: string, terms: T, years: number): T | null {
+  return RUNS_DOWN_TENOR.has(kind) ? runDownTenor(terms, years) : closerExpiry(terms, years);
+}
+
+/**
+ * Ages a Bermudan: dates that have passed drop off, the next one becomes the expiry and the
+ * tenor runs from it to the same final maturity. Null once the last date has passed.
+ */
+function agedBermudan(o: OptionTerms, years: number): OptionTerms | null {
+  const maturity = Number(o.expiryYears) + o.tenorYears;
+  const next = bermudanSchedule(o).find((d) => d - years >= DAY);
+  if (next === undefined) return null;
+  return { ...o, expiryYears: next - years, tenorYears: maturity - next };
+}
+
+const agedOption = (o: OptionTerms, years: number): OptionTerms | null =>
+  isBermudan(o) ? agedBermudan(o, years) : agedWindow(o.instrument, o, years);
 
 /** The swap window whose rate drives an option: from expiry, or from today for caps. */
 const optionWindow = (kind: string, terms: Window): SwapWindow => ({
@@ -243,10 +278,20 @@ function describeSwap(index: string, { swap }: Irs): string {
   return `${index} ${windowLabel(start, swap.tenorYears)} OIS, ${dir} ${pct(swap.fixedRate, 3)}, ${shortAmount(swap.notional)}`;
 }
 
+const sideLabel = (o: OptionTerms): string => (o.side === "receiver" ? "receiver" : "payer");
+
+/** "1y×5y payer", or for a Bermudan the market's "10nc2 payer Bermudan (annual)". */
+function swaptionLabel(o: OptionTerms): string {
+  if (!isBermudan(o)) return `${windowLabel(o.expiryYears, o.tenorYears)} ${sideLabel(o)}`;
+  const first = Number(o.expiryYears);
+  const every = Number(o.exerciseEveryYears ?? 1) === 0.5 ? "semi-annual" : "annual";
+  return `${first + o.tenorYears}nc${first} ${sideLabel(o)} Bermudan (${every})`;
+}
+
 const OPTION_DESCRIPTIONS: Record<Opt["option"]["instrument"], (index: string, p: Opt) => string> =
   {
     swaption: (index, { option: o, settlement }) =>
-      `${index} ${windowLabel(o.expiryYears, o.tenorYears)} ${o.side === "receiver" ? "receiver" : "payer"} swaption, ${pct(o.strike)} strike, ${settlement ?? "physical"}, ${notionalLabel(o.notional)}`,
+      `${index} ${swaptionLabel(o)} swaption, ${pct(o.strike)} strike, ${settlement ?? "physical"}, ${notionalLabel(o.notional)}`,
     cap: (index, { option: o }) =>
       `${index} ${years(o.tenorYears)} cap, ${pct(o.strike)} strike, ${notionalLabel(o.notional)}`,
     floor: (index, { option: o }) =>
@@ -277,7 +322,7 @@ const KINDS: { irs: ProductKind<Irs>; option: ProductKind<Opt>; strategy: Produc
   },
   option: {
     age: (p, y) => {
-      const option = agedWindow(p.option.instrument, p.option, y);
+      const option = agedOption(p.option, y);
       return option ? { ...p, option } : null;
     },
     mark: async (pricer, p) => optionMark(await pricer.option(p.option)),

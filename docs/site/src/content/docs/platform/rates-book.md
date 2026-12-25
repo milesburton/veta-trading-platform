@@ -58,7 +58,7 @@ A product is one of:
   "strategy": { "family": "capfloor", "strategy": "collar", "tenorYears": 5, "strike": 0.03, "vol": 0.25, "notional": 25000000 } }
 ```
 
-Option and strategy terms are the analytics `/rate-option` and `/rate-option-strategy` requests, so a normal vol (`volType`) or a SABR `smile` can be passed too.
+Option and strategy terms are the analytics `/rate-option` and `/rate-option-strategy` requests, so a normal vol (`volType`) or a SABR `smile` can be passed too. A swaption can be Bermudan (`exercise: "bermudan"`): see [Bermudan swaptions](../rates-bermudan/).
 
 ## Swaps
 

@@ -64,6 +64,7 @@ const summaryText = (s: LifecycleSummary): string => {
       ["matured", s.matured],
       ["settled", s.settled],
       ["booked", s.booked],
+      ["held", s.held],
     ] as const
   )
     .filter(([, ids]) => ids.length > 0)
@@ -111,6 +112,31 @@ function LifecycleRunner() {
   );
 }
 
+const YEAR_MS = 365 * 24 * 3_600_000;
+
+/** A live Bermudan's next exercise date, as YYYY-MM-DD; undefined for anything else. */
+export function nextExercise(t: RatesTrade): string | undefined {
+  const o = t.product.type === "option" ? t.product.option : undefined;
+  if (t.state !== "LIVE" || o?.exercise !== "bermudan") return undefined;
+  const every = o.exerciseEveryYears ?? 1;
+  const first = t.bookedAt + Number(o.expiryYears) * YEAR_MS;
+  const last = t.bookedAt + (Number(o.expiryYears) + o.tenorYears) * YEAR_MS;
+  const after = t.exerciseCheckedThrough ?? 0;
+  const steps = Math.max(0, Math.ceil((after - first) / (every * YEAR_MS) + 1e-9));
+  const next = first + steps * every * YEAR_MS;
+  return next < last ? new Date(next).toISOString().slice(0, 10) : undefined;
+}
+
+function StateCell({ t }: { t: RatesTrade }) {
+  const next = nextExercise(t);
+  return (
+    <td className="whitespace-nowrap">
+      {t.state}
+      {next && <span className="text-muted"> · next exercise {next}</span>}
+    </td>
+  );
+}
+
 function PostTradeRow({ t, selected }: { t: RatesTrade; selected: Signal<string | null> }) {
   const active = selected.value === t.tradeId;
   return (
@@ -132,7 +158,7 @@ function PostTradeRow({ t, selected }: { t: RatesTrade; selected: Signal<string 
         {clearingText(t)}
       </td>
       <td className="whitespace-nowrap pr-2 font-mono">{settlementText(t)}</td>
-      <td>{t.state}</td>
+      <StateCell t={t} />
     </tr>
   );
 }

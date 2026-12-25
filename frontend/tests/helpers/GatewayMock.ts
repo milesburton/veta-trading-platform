@@ -24,6 +24,7 @@ import {
   MOCK_RATES_QUOTE,
   MOCK_RATES_RFQ_NOW,
   MOCK_RATES_RFQS,
+  MOCK_RATES_BERMUDAN_QUOTE,
   MOCK_RATES_CONFIRMATION,
   MOCK_RATES_TRADES,
   MOCK_SPREAD_ANALYSIS_RESPONSE,
@@ -276,7 +277,13 @@ export class GatewayMock {
       route.fulfill(ratesJson(MOCK_RATES_CATALOGUE))
     );
     await page.route("/api/gateway/rates/price", (route) =>
-      route.fulfill(ratesJson(MOCK_RATES_QUOTE))
+      route.fulfill(
+        ratesJson(
+          route.request().postDataJSON()?.product?.option?.exercise === "bermudan"
+            ? MOCK_RATES_BERMUDAN_QUOTE
+            : MOCK_RATES_QUOTE
+        )
+      )
     );
     await page.route("/api/gateway/rates/trades", (route) =>
       route.fulfill(

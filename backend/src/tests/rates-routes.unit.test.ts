@@ -158,6 +158,7 @@ test("the lifecycle runs as of the end of a given day, or now", async () => {
         settled: [],
         resubmitted: [],
         booked: [],
+        held: [],
       };
     },
   };

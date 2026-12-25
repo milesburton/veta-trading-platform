@@ -905,6 +905,36 @@ export const MOCK_RATES_QUOTE = {
   },
 };
 
+/** /rates/price for a 10nc2 payer Bermudan, from the real tree pricer. */
+export const MOCK_RATES_BERMUDAN_QUOTE = {
+  description: "Buy USD SOFR 10nc2 payer Bermudan (annual) swaption, 4.00% strike, physical, 100m",
+  side: "buy",
+  mark: {
+    pv: 6146914.67,
+    premium: 614.69,
+    premiumUnit: "bp",
+    delta: 39401.02,
+    dv01: 39401.02,
+    vega: 198458.41,
+    theta: -1290.93,
+    matured: false,
+  },
+  hedge: {
+    product: {
+      type: "irs",
+      index: "SOFR",
+      swap: {
+        startYears: 2,
+        tenorYears: 8,
+        fixedRate: 0.046174,
+        direction: "receive-fixed",
+        notional: 61845000,
+      },
+    },
+    description: "USD SOFR 2y×8y OIS, receive fixed 4.617%, 61.84m",
+  },
+};
+
 export const MOCK_RATES_TRADES = [
   {
     tradeId: "RTTPD120001",
