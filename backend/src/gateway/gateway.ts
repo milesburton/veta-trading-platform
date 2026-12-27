@@ -55,6 +55,7 @@ import { handleLoadgenAnnounceRoute } from "./routes/loadgen-announce.ts";
 import { handleLogsRoute, recordLogLine } from "./routes/logs.ts";
 import { handleProxiedOrRatesRoutes } from "./routes/proxied.ts";
 import { handleScenariosRoute } from "./routes/scenarios.ts";
+import { handleSessionRoute } from "./routes/session.ts";
 import { handleTelemetryRoute } from "./routes/telemetry.ts";
 import { handleTicketAttachmentsRoute } from "./routes/ticket-attachments.ts";
 import { handleWebSocketRoute } from "./routes/websocket.ts";
@@ -837,6 +838,41 @@ startDailySummary({
 
 const publishAudit = makeAuditPublisher(producer);
 
+type RouteHandler = (
+  req: Request,
+  path: string,
+  ctx: GatewayContext
+) => Promise<Response | null> | Response | null;
+
+// Tried in order; the first non-null response wins.
+const ROUTE_HANDLERS: readonly RouteHandler[] = [
+  (req, path, ctx) => handleWebSocketRoute(req, path, ctx, { validateToken }),
+  handleSessionRoute,
+  handleProxiedOrRatesRoutes,
+  handleAlertsRoute,
+  handleAnalyticsRoute,
+  handleAdminRoute,
+  handleLogsRoute,
+  handleTelemetryRoute,
+  handleBugReportRoute,
+  handleTicketAttachmentsRoute,
+  handleLoadgenAnnounceRoute,
+  handleScenariosRoute,
+  handleComplianceRoute,
+];
+
+async function firstRouteResponse(
+  req: Request,
+  path: string,
+  ctx: GatewayContext
+): Promise<Response | null> {
+  for (const handle of ROUTE_HANDLERS) {
+    const res = await handle(req, path, ctx);
+    if (res) return res;
+  }
+  return null;
+}
+
 const gatewayContext: GatewayContext = {
   requireAuth,
   producer,
@@ -1079,45 +1115,9 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
     return makeMarketSimWsProxy(req, Number(process.env.MARKET_SIM_PORT ?? "5000"));
   }
 
-  const routeResponse = await runWithAudit(req, path, gatewayContext, publishAudit, async (ctx) => {
-    const wsResponse = await handleWebSocketRoute(req, path, ctx, { validateToken });
-    if (wsResponse) return wsResponse;
-
-    const proxiedResponse = await handleProxiedOrRatesRoutes(req, path, ctx);
-    if (proxiedResponse) return proxiedResponse;
-
-    const alertsResponse = await handleAlertsRoute(req, path, ctx);
-    if (alertsResponse) return alertsResponse;
-
-    const analyticsResponse = await handleAnalyticsRoute(req, path, ctx);
-    if (analyticsResponse) return analyticsResponse;
-
-    const adminResponse = await handleAdminRoute(req, path, ctx);
-    if (adminResponse) return adminResponse;
-
-    const logsResponse = await handleLogsRoute(req, path, ctx);
-    if (logsResponse) return logsResponse;
-
-    const telemetryResponse = await handleTelemetryRoute(req, path, ctx);
-    if (telemetryResponse) return telemetryResponse;
-
-    const bugReportResponse = await handleBugReportRoute(req, path, ctx);
-    if (bugReportResponse) return bugReportResponse;
-
-    const ticketAttachmentsResponse = await handleTicketAttachmentsRoute(req, path, ctx);
-    if (ticketAttachmentsResponse) return ticketAttachmentsResponse;
-
-    const loadgenAnnounceResponse = await handleLoadgenAnnounceRoute(req, path, ctx);
-    if (loadgenAnnounceResponse) return loadgenAnnounceResponse;
-
-    const scenariosResponse = await handleScenariosRoute(req, path, ctx);
-    if (scenariosResponse) return scenariosResponse;
-
-    const complianceResponse = await handleComplianceRoute(req, path, ctx);
-    if (complianceResponse) return complianceResponse;
-
-    return null;
-  });
+  const routeResponse = await runWithAudit(req, path, gatewayContext, publishAudit, (ctx) =>
+    firstRouteResponse(req, path, ctx)
+  );
   if (routeResponse) return routeResponse;
 
   if (path.startsWith("/api/gateway/")) {
