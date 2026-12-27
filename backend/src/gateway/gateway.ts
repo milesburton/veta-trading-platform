@@ -612,14 +612,17 @@ function startConsumers(): void {
           broadcastToRoles(["compliance", "admin"], { event: "orderEvent", topic, data: value });
         }
       } else {
-        broadcastAll({ event: "orderEvent", topic, data: value });
+        logger.warn(`order event without userId on ${topic}, sent to compliance and admin only`);
+        broadcastToRoles(["compliance", "admin"], { event: "orderEvent", topic, data: value });
       }
     });
   });
 
   createConsumer("gateway-algo", ["algo.heartbeat"]).then((c) => {
     c.onMessage((_topic, value) => {
-      broadcastAll({ event: "algoHeartbeat", data: value });
+      // Heartbeats can carry another user's order and fills; the browser needs only liveness.
+      const { algo, ts } = value as { algo?: string; ts?: number };
+      broadcastAll({ event: "algoHeartbeat", data: { algo, ts } });
     });
   });
 
