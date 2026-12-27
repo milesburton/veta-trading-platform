@@ -1,11 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { setUser, setUserWithLimits } from "@veta/frontend/store/authSlice";
 import { marketSlice } from "@veta/frontend/store/marketSlice";
-import {
-  formatBreakerReason,
-  gatewayMiddleware,
-  parseCandles,
-} from "@veta/frontend/store/middleware/gatewayMiddleware";
+import { formatBreakerReason } from "@veta/frontend/store/middleware/breakerAlerts";
+import { gatewayMiddleware, parseCandles } from "@veta/frontend/store/middleware/gatewayMiddleware";
 import { newsApi } from "@veta/frontend/store/newsApi";
 import { setSelectedAsset } from "@veta/frontend/store/uiSlice";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -47,6 +44,8 @@ function makeStore() {
       market: (s = { connected: false, assets: [] }, _action) => s,
       ui: (s = { selectedAsset: null as string | null }, _action) => s,
       breakers: (s = { active: [] as Array<{ key: string; expiresAt: number }> }, _action) => s,
+      auth: (s = { user: null as unknown }, action) =>
+        setUser.match(action) ? { user: action.payload } : s,
       [newsApi.reducerPath]: newsApi.reducer,
     },
     middleware: (gdm) =>
@@ -518,7 +517,25 @@ describe("gatewayMiddleware – non-order events", () => {
     expect(d.find((a) => a.type === "breakers/breakerFired")).toBeTruthy();
   });
 
-  it("handles riskBreaker for user scope", () => {
+  it("halts the viewer when the user breaker names them, with a formatted reason", () => {
+    const d = fireEvent({
+      event: "riskBreaker",
+      data: {
+        type: "user-pnl",
+        scope: "user",
+        targetUserId: "a",
+        observedValue: -172723.72,
+        threshold: -50000,
+        ts: Date.now(),
+      },
+    });
+    const blockAction = d.find((a) => a.type === "killSwitch/blockAdded") as
+      | { payload: { reason?: string } }
+      | undefined;
+    expect(blockAction?.payload.reason).toBe("a P&L -$172,723.72 breached limit -$50,000.00");
+  });
+
+  it("only warns, and never blocks, when another user's breaker fires", () => {
     const d = fireEvent({
       event: "riskBreaker",
       data: {
@@ -530,12 +547,13 @@ describe("gatewayMiddleware – non-order events", () => {
         ts: Date.now(),
       },
     });
-    const blockAction = d.find((a) => a.type === "killSwitch/blockAdded") as
-      | { payload: { reason?: string } }
+    expect(d.find((a) => a.type === "killSwitch/blockAdded")).toBeUndefined();
+    const alert = d.find((a) => a.type === "alerts/alertAdded") as
+      | { payload: { severity: string; message: string } }
       | undefined;
-    expect(blockAction).toBeTruthy();
-    expect(blockAction?.payload.reason).toContain("alice");
-    expect(blockAction?.payload.reason).toContain("-1000.00");
+    expect(alert?.payload.severity).toBe("WARNING");
+    expect(alert?.payload.message).toBe("Circuit breaker halted alice");
+    expect(d.find((a) => a.type === "breakers/breakerFired")).toBeTruthy();
   });
 
   it("handles upgradeStatus", () => {
@@ -818,7 +836,7 @@ describe("formatBreakerReason", () => {
 
   it("formats a user-pnl reason with user id and dollar values", () => {
     const result = formatBreakerReason("user-pnl", -1250.5, -1000.0, "alice");
-    expect(result).toBe("alice P&L $-1250.50 breached limit $-1000.00");
+    expect(result).toBe("alice P&L -$1,250.50 breached limit -$1,000.00");
   });
 
   it("rounds to one decimal for market-move percentages", () => {
@@ -826,8 +844,8 @@ describe("formatBreakerReason", () => {
     expect(result).toContain("7.3%");
   });
 
-  it("rounds to two decimals for user-pnl dollar values", () => {
+  it("rounds to cents with separators for user-pnl dollar values", () => {
     const result = formatBreakerReason("user-pnl", -999.999, -500.0, "bob");
-    expect(result).toContain("-1000.00");
+    expect(result).toContain("-$1,000.00");
   });
 });

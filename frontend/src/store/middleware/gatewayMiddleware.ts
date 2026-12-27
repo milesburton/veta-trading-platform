@@ -66,6 +66,7 @@ import { isSafeKey } from "@veta/frontend/store/safeKey.ts";
 import { loadUiPrefs, setSelectedAsset, setUpgradeStatus } from "@veta/frontend/store/uiSlice.ts";
 import type { AssetDef, OhlcCandle, OrderBookSnapshot, OrderSide } from "@veta/frontend/types.ts";
 import { z } from "zod";
+import { type BreakerEvent, breakerActions } from "./breakerAlerts.ts";
 
 const _origin = typeof window !== "undefined" ? globalThis.location.origin : "";
 const _wsOrigin = _origin.replace(/^http/, "ws");
@@ -159,18 +160,6 @@ interface OrderEventData {
   /** Set on orders.expired when the algo host ended the order itself (ADR 0021). */
   reason?: string;
   ts?: number;
-}
-
-export function formatBreakerReason(
-  type: "market-move" | "user-pnl",
-  observedValue: number,
-  threshold: number,
-  target: string
-): string {
-  if (type === "market-move") {
-    return `${target} moved ${observedValue.toFixed(1)}% (limit ${threshold.toFixed(1)}%)`;
-  }
-  return `${target} P&L $${observedValue.toFixed(2)} breached limit $${threshold.toFixed(2)}`;
 }
 
 export const gatewayMiddleware: Middleware = (storeAPI) => {
@@ -608,30 +597,11 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
   }
 
   function onRiskBreaker(data: unknown) {
-    const br = data as {
-      type: "market-move" | "user-pnl";
-      scope: "symbol" | "user";
-      scopeValue?: string;
-      targetUserId?: string;
-      observedValue: number;
-      threshold: number;
-      ts: number;
-    };
-    const target = br.scope === "symbol" ? (br.scopeValue ?? "") : (br.targetUserId ?? "");
-    if (!target) return;
-    const reason = formatBreakerReason(br.type, br.observedValue, br.threshold, target);
-    storeAPI.dispatch(
-      blockAdded({
-        id: `breaker-${br.ts}-${br.scope}-${target}`,
-        scope: br.scope,
-        scopeValues: br.scope === "symbol" ? [target] : [],
-        targetUserId: br.scope === "user" ? target : undefined,
-        issuedBy: "circuit-breaker",
-        issuedAt: br.ts,
-        fromGateway: true,
-        reason,
-      })
-    );
+    const br = data as BreakerEvent;
+    const state = storeAPI.getState() as { auth?: { user: AuthUser | null } };
+    const actions = breakerActions(br, state.auth?.user?.id);
+    if (actions.length === 0) return;
+    for (const action of actions) storeAPI.dispatch(action);
     storeAPI.dispatch(breakerFired(br));
   }
 

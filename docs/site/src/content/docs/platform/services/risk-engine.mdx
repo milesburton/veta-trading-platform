@@ -25,6 +25,8 @@ The Risk Engine runs 11 synchronous pre-trade checks on every order before it is
 
 When the daily P&L stop or concentration limit is tripped the risk engine publishes `orders.kill` and `risk.breaker` to halt affected algo strategies.
 
+The gateway forwards `risk.breaker` to browsers by scope (`breaker-fanout.ts`). A symbol halt goes to every signed-in user, because it affects anyone trading that symbol. A user halt carries that user's P&L, so it goes only to that user, admin and compliance. In the browser, only the halted user (or, for a symbol halt, everyone) gets a kill block and a CRITICAL alert that says "your trading is halted". Admin and compliance get a WARNING naming the user ("Circuit breaker halted synthetic-trader-…"). Amounts are shown as `-$172,723.72`. Kill-switch alerts saved more than 12 hours earlier come back acknowledged when the app loads, so old halts stay in the alert drawer but no longer pop up as live.
+
 ## Circuit breakers
 
 There are two breakers, both evaluated on every market tick:

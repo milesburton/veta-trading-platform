@@ -1,6 +1,6 @@
 {
-  "totalComponents": 277,
-  "totalEdges": 243,
+  "totalComponents": 278,
+  "totalEdges": 244,
   "nodes": [
     {
       "name": "App",
@@ -1395,6 +1395,12 @@
       "importedByCount": 1
     },
     {
+      "name": "breakerAlerts",
+      "path": "store/middleware/breakerAlerts.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "errorTransportMiddleware",
       "path": "store/middleware/errorTransportMiddleware.ts",
       "importCount": 0,
@@ -1403,7 +1409,7 @@
     {
       "name": "gatewayMiddleware",
       "path": "store/middleware/gatewayMiddleware.ts",
-      "importCount": 1,
+      "importCount": 2,
       "importedByCount": 1
     },
     {

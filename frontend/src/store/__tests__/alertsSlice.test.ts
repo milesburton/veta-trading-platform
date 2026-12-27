@@ -1,4 +1,4 @@
-import { alertAdded, alertsSlice } from "@veta/frontend/store/alertsSlice";
+import { alertAdded, alertsSlice, retireStaleKillAlerts } from "@veta/frontend/store/alertsSlice";
 import { describe, expect, it } from "vite-plus/test";
 
 const { reducer } = alertsSlice;
@@ -164,5 +164,32 @@ describe("alertsSlice, acknowledged + toast queue", () => {
     state = reducer(state, alertsSlice.actions.alertDismissed(id));
     expect(state.alerts[0].dismissed).toBe(true);
     expect(state.alerts[0].acknowledged).toBe(true);
+  });
+});
+
+describe("retireStaleKillAlerts", () => {
+  it("acknowledges kill-switch alerts older than 12 hours and leaves the rest", () => {
+    const now = 100 * 3_600_000;
+    const alert = (id: string, source: "kill-switch" | "service", ageHours: number) => ({
+      id,
+      severity: "CRITICAL" as const,
+      source,
+      message: id,
+      ts: now - ageHours * 3_600_000,
+      dismissed: false,
+    });
+    const out = retireStaleKillAlerts(
+      [
+        alert("old-kill", "kill-switch", 72),
+        alert("new-kill", "kill-switch", 1),
+        alert("old-svc", "service", 72),
+      ],
+      now
+    );
+    expect(out.map((a) => [a.id, a.acknowledged ?? false])).toEqual([
+      ["old-kill", true],
+      ["new-kill", false],
+      ["old-svc", false],
+    ]);
   });
 });

@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`277` components analysed.
+`278` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -264,8 +264,9 @@ graph TD
 | marketDataApi | `store/marketDataApi.ts` | 0 (n/a) | 1 (index) |
 | marketSlice | `store/marketSlice.ts` | 0 (n/a) | 1 (index) |
 | alertsMiddleware | `store/middleware/alertsMiddleware.ts` | 0 (n/a) | 1 (index) |
+| breakerAlerts | `store/middleware/breakerAlerts.ts` | 0 (n/a) | 1 (gatewayMiddleware) |
 | errorTransportMiddleware | `store/middleware/errorTransportMiddleware.ts` | 0 (n/a) | 1 (index) |
-| gatewayMiddleware | `store/middleware/gatewayMiddleware.ts` | 1 (types) | 1 (index) |
+| gatewayMiddleware | `store/middleware/gatewayMiddleware.ts` | 2 (breakerAlerts, types) | 1 (index) |
 | simulationMiddleware | `store/middleware/simulationMiddleware.ts` | 0 (n/a) | 1 (index) |
 | versionWatchMiddleware | `store/middleware/versionWatchMiddleware.ts` | 0 (n/a) | 1 (index) |
 | newsApi | `store/newsApi.ts` | 1 (newsSlice) | 1 (index) |

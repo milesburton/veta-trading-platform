@@ -24,3 +24,10 @@ export function pnlColor(pnl: number): string {
   if (pnl < 0) return "text-red-400";
   return "text-muted";
 }
+
+const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** Full US dollar amount with separators and the sign first: -$172,723.72. */
+export function formatUsd(n: number): string {
+  return USD.format(n);
+}
