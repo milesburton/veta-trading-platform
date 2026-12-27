@@ -61,4 +61,17 @@ describe("useLinkedSymbol", () => {
     });
     expect(result.current.value).toBe("NVDA");
   });
+
+  it("takes a linked symbol once the panel's instrument list has loaded", () => {
+    const store = makeStore();
+    store.dispatch(channelUpdated({ channel: 1, patch: { selectedAsset: "MSFT" } }));
+    let known = new Set<string>();
+    const { result, rerender } = renderHook(() => useLinkedSymbol("AAPL", (s) => known.has(s)), {
+      wrapper: wrapper(store),
+    });
+    expect(result.current.value).toBe("AAPL");
+    known = new Set(["AAPL", "MSFT"]);
+    rerender();
+    expect(result.current.value).toBe("MSFT");
+  });
 });

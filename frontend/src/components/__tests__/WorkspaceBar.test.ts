@@ -347,15 +347,19 @@ describe("reconcilePresetWorkspaces", () => {
     const stale = structuredClone(layouts);
     delete (newsOf(stale[id as string]) as Node).config?.incoming;
 
-    const { layouts: out, rewired } = reconcilePresetWorkspaces(
-      workspaces,
-      stale,
-      undefined,
-      "fi_voice"
-    );
+    // Saved before channel wiring was versioned.
+    const savedBefore = workspaces.map(({ channelWiring: _v, ...w }) => w);
 
-    expect(rewired).toHaveLength(1);
-    expect(newsOf(out[id as string])?.config?.incoming).toBe(1);
+    const first = reconcilePresetWorkspaces(savedBefore, stale, undefined, "fi_voice");
+    expect(first.rewired).toContain(workspaces.find((w) => w.id === id)?.name);
+    expect(newsOf(first.layouts[id as string])?.config?.incoming).toBe(1);
+
+    // Once migrated, a channel the user changes afterwards is kept.
+    const edited = structuredClone(first.layouts);
+    (newsOf(edited[id as string]) as Node).config = { panelType: "news", incoming: 4 };
+    const second = reconcilePresetWorkspaces(first.workspaces, edited, undefined, "fi_voice");
+    expect(second.rewired).toEqual([]);
+    expect(newsOf(second.layouts[id as string])?.config?.incoming).toBe(4);
   });
 
   test("restores missing admin preset for role=admin", () => {

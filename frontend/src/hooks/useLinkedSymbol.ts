@@ -1,7 +1,9 @@
 import type { Signal } from "@preact/signals-react";
 import { useSignal } from "@preact/signals-react";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
-import { useEffect, useRef } from "react";
+import { useAppSelector } from "@veta/frontend/store/hooks.ts";
+import { selectEquitySymbols } from "@veta/frontend/store/selectors.ts";
+import { useEffect } from "react";
 
 const acceptAll = (): boolean => true;
 
@@ -15,13 +17,20 @@ export function useLinkedSymbol(
   accepts: (symbol: string) => boolean = acceptAll
 ): Signal<string> {
   const linked = useChannelIn().selectedAsset;
-  const acceptsRef = useRef(accepts);
-  acceptsRef.current = accepts;
-  const symbol = useSignal(linked && accepts(linked) ? linked : fallback);
+  // Evaluated each render, so a symbol rejected before the panel's instrument list loaded
+  // is taken once it becomes acceptable.
+  const usable = linked !== null && accepts(linked) ? linked : null;
+  const symbol = useSignal(usable ?? fallback);
 
   useEffect(() => {
-    if (linked && acceptsRef.current(linked)) symbol.value = linked;
-  }, [linked, symbol]);
+    if (usable) symbol.value = usable;
+  }, [usable, symbol]);
 
   return symbol;
+}
+
+/** useLinkedSymbol for equity-option panels: only equities are taken from the link. */
+export function useLinkedEquity(fallback: string): Signal<string> {
+  const equities = useAppSelector(selectEquitySymbols);
+  return useLinkedSymbol(fallback, (s) => equities.has(s));
 }

@@ -81,20 +81,21 @@ describe("useChannelIn", () => {
     const store = makeStore();
     store.dispatch(uiSlice.actions.setSelectedAsset("TSLA"));
 
-    // Channel 6 stays at default empty values; this still counts as channel data and should be returned.
+    // Nothing has been broadcast on channel 6 yet, so the panel shows the global selection
+    // instead of starting empty.
     const { result } = renderHook(() => useChannelIn(), {
       wrapper: makeWrapper(store, { incoming: 6, outgoing: null }),
     });
 
     expect(result.current).toEqual({
-      selectedAsset: null,
+      selectedAsset: "TSLA",
       selectedOrderId: null,
     });
   });
 });
 
 describe("useChannelOut", () => {
-  it("broadcasts to the outgoing channel and keeps the global selection in step", () => {
+  it("broadcasts patch to configured outgoing channel", () => {
     const store = makeStore();
 
     const { result } = renderHook(() => useChannelOut(), {
@@ -108,7 +109,7 @@ describe("useChannelOut", () => {
       selectedAsset: "NVDA",
       selectedOrderId: "ord-9",
     });
-    expect(state.ui.selectedAsset).toBe("NVDA");
+    expect(state.ui.selectedAsset).toBeNull();
   });
 
   it("falls back to ui.selectedAsset when no outgoing channel", () => {

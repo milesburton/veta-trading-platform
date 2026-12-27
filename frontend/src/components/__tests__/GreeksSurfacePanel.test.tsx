@@ -22,6 +22,7 @@ vi.mock("../../store/hooks.ts", () => ({
 
 vi.mock("../../store/selectors.ts", () => ({
   selectSymbols: (_state: unknown) => ["AAPL", "MSFT"],
+  selectEquitySymbols: (_state: unknown) => new Set(["AAPL", "MSFT"]),
 }));
 
 vi.mock("recharts", () => {

@@ -1,5 +1,5 @@
 import { useSignal } from "@preact/signals-react";
-import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
+import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetRecommendationsMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -186,7 +186,7 @@ function RecommendationRow({ rec }: { rec: Recommendation }) {
 
 export function TradeRecommendationPanel() {
   const symbols = useAppSelector(selectSymbols);
-  const symbol = useLinkedSymbol(symbols[0] ?? "AAPL", (s) => symbols.includes(s));
+  const symbol = useLinkedEquity(symbols[0] ?? "AAPL");
   const result = useSignal<RecommendationResponse | null>(null);
   const filterStrength = useSignal<SignalStrength | "ALL">("ALL");
 

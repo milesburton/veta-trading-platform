@@ -6,6 +6,17 @@ export const selectSymbols = createSelector(
   (assets) => assets.map((a) => a.symbol)
 );
 
+// Equities carry no assetClass in the market feed; FX, commodities and bonds do.
+export const selectEquitySymbols = createSelector(
+  (s: RootState) => s.market.assets,
+  (assets) =>
+    new Set(
+      assets
+        .filter((a) => a.assetClass === undefined || a.assetClass === "equity")
+        .map((a) => a.symbol)
+    )
+);
+
 export const selectSeenUsers = createSelector(
   (s: RootState) => s.orders.orders,
   (orders) => [

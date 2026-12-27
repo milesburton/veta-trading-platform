@@ -19,6 +19,15 @@ const tabs = (n: Tab): Tab[] => (n.type === "tab" ? [n] : (n.children ?? []).fla
 // Panels that show one order and broadcasters that send an order id.
 const ORDER_PANELS = new Set(["executions", "order-progress", "decision-log", "algo-monitor"]);
 const ORDER_SOURCES = new Set(["order-blotter", "child-orders"]);
+// Broadcasters that send an instrument (the blotter sends the picked order's instrument).
+const ASSET_SOURCES = new Set([
+  "market-ladder",
+  "market-heatmap",
+  "research-radar",
+  "order-blotter",
+  "child-orders",
+  "option-pricing",
+]);
 
 const wiring = LAYOUT_TEMPLATES.map((t) => {
   const panels = tabs(t.model.layout as Tab);
@@ -67,5 +76,13 @@ describe("preset workspace channel wiring", () => {
       )
       .map((p) => p.component);
     expect(bad).toEqual([]);
+  });
+
+  it.each(wiring)("$id: listeners that show an instrument hear one", ({ panels, sends }) => {
+    const deaf = panels
+      .filter((p) => p.config?.incoming !== undefined && !ORDER_PANELS.has(p.component ?? ""))
+      .filter((p) => !(sends.get(p.config?.incoming ?? -1) ?? []).some((c) => ASSET_SOURCES.has(c)))
+      .map((p) => p.component);
+    expect(deaf).toEqual([]);
   });
 });

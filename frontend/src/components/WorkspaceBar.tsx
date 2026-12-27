@@ -3,7 +3,7 @@ import { publishSharedWorkspace } from "@veta/frontend/hooks/useWorkspaceSync.ts
 import type { TradingStyle } from "@veta/frontend/store/authSlice.ts";
 import type { IJsonModel, Model } from "flexlayout-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { syncPresetChannels } from "./dashboard/presetChannels.ts";
+import { CHANNEL_WIRING_VERSION, syncPresetChannels } from "./dashboard/presetChannels.ts";
 import {
   makeAdministrationModel,
   makeAdminObservabilityModel,
@@ -31,6 +31,8 @@ export interface Workspace {
   name: string;
   locked?: boolean;
   userLocked?: boolean;
+  /** Preset channel wiring version this saved layout has been brought up to. */
+  channelWiring?: number;
 }
 
 const TRADER_PRESET_WORKSPACES: {
@@ -186,6 +188,7 @@ export function seedWorkspaces(
     id,
     name,
     locked,
+    channelWiring: CHANNEL_WIRING_VERSION,
   }));
   const layouts: Record<string, IJsonModel> = {};
   for (const preset of presets) {
@@ -244,7 +247,12 @@ export function reconcilePresetWorkspaces(
     const preset = presets[i];
     if (savedIds.has(preset.id)) continue;
 
-    const entry: Workspace = { id: preset.id, name: preset.name, locked: true };
+    const entry: Workspace = {
+      id: preset.id,
+      name: preset.name,
+      locked: true,
+      channelWiring: CHANNEL_WIRING_VERSION,
+    };
     newLayouts[preset.id] = preset.makeModel();
     restored.push(preset.name);
 
@@ -253,28 +261,38 @@ export function reconcilePresetWorkspaces(
     merged.splice(insertAfter + 1, 0, entry);
   }
 
-  const rewiredLayouts = rewirePresets(keptLayouts, presets);
+  const rewiring = rewirePresets(merged, keptLayouts, presets);
   return {
-    workspaces: merged,
-    layouts: { ...keptLayouts, ...rewiredLayouts.layouts, ...newLayouts },
+    workspaces: rewiring.workspaces,
+    layouts: { ...keptLayouts, ...rewiring.layouts, ...newLayouts },
     restored,
     removed,
-    rewired: rewiredLayouts.rewired,
+    rewired: rewiring.rewired,
   };
 }
 
-// Brings saved preset layouts up to date with the presets' channel wiring.
+// Brings each saved preset layout up to the presets' channel wiring once per
+// CHANNEL_WIRING_VERSION, so channel changes a user makes afterwards are kept.
 function rewirePresets(
+  workspaces: Workspace[],
   layouts: Record<string, IJsonModel>,
   presets: readonly { id: string; name: string; makeModel: () => IJsonModel }[]
-): { layouts: Record<string, IJsonModel>; rewired: string[] } {
-  const updated = presets
-    .filter((preset) => layouts[preset.id])
-    .map((preset) => ({ preset, ...syncPresetChannels(layouts[preset.id], preset.makeModel()) }))
-    .filter((r) => r.changed);
+): { workspaces: Workspace[]; layouts: Record<string, IJsonModel>; rewired: string[] } {
+  const presetById = new Map(presets.map((preset) => [preset.id, preset]));
+  const due = workspaces.filter(
+    (w) => presetById.has(w.id) && layouts[w.id] && (w.channelWiring ?? 0) < CHANNEL_WIRING_VERSION
+  );
+  const dueIds = new Set(due.map((w) => w.id));
+  const synced = due.map((w) => [
+    w.id,
+    syncPresetChannels(layouts[w.id], presetById.get(w.id)?.makeModel() ?? layouts[w.id]).model,
+  ]);
   return {
-    layouts: Object.fromEntries(updated.map((r) => [r.preset.id, r.model])),
-    rewired: updated.map((r) => r.preset.name),
+    workspaces: workspaces.map((w) =>
+      dueIds.has(w.id) ? { ...w, channelWiring: CHANNEL_WIRING_VERSION } : w
+    ),
+    layouts: Object.fromEntries(synced),
+    rewired: due.map((w) => w.name),
   };
 }
 

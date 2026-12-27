@@ -478,9 +478,7 @@ export function makeOptionsModel(): IJsonModel {
               id: "option-pricing",
               name: PANEL_TITLES["option-pricing"],
               component: "option-pricing",
-              config: {
-                panelType: "option-pricing",
-              } satisfies TabChannelConfig,
+              config: { panelType: "option-pricing", outgoing: 1 } satisfies TabChannelConfig,
             },
           ],
         },
@@ -497,18 +495,14 @@ export function makeOptionsModel(): IJsonModel {
                   id: "vol-surface",
                   name: PANEL_TITLES["vol-surface"],
                   component: "vol-surface",
-                  config: {
-                    panelType: "vol-surface",
-                  } satisfies TabChannelConfig,
+                  config: { panelType: "vol-surface", incoming: 1 } satisfies TabChannelConfig,
                 },
                 {
                   type: "tab",
                   id: "greeks-surface",
                   name: PANEL_TITLES["greeks-surface"],
                   component: "greeks-surface",
-                  config: {
-                    panelType: "greeks-surface",
-                  } satisfies TabChannelConfig,
+                  config: { panelType: "greeks-surface", incoming: 1 } satisfies TabChannelConfig,
                 },
               ],
             },
@@ -521,18 +515,14 @@ export function makeOptionsModel(): IJsonModel {
                   id: "scenario-matrix",
                   name: PANEL_TITLES["scenario-matrix"],
                   component: "scenario-matrix",
-                  config: {
-                    panelType: "scenario-matrix",
-                  } satisfies TabChannelConfig,
+                  config: { panelType: "scenario-matrix", incoming: 1 } satisfies TabChannelConfig,
                 },
                 {
                   type: "tab",
                   id: "vol-profile",
                   name: PANEL_TITLES["vol-profile"],
                   component: "vol-profile",
-                  config: {
-                    panelType: "vol-profile",
-                  } satisfies TabChannelConfig,
+                  config: { panelType: "vol-profile", incoming: 1 } satisfies TabChannelConfig,
                 },
               ],
             },
@@ -547,9 +537,7 @@ export function makeOptionsModel(): IJsonModel {
               id: "trade-recommendation",
               name: PANEL_TITLES["trade-recommendation"],
               component: "trade-recommendation",
-              config: {
-                panelType: "trade-recommendation",
-              } satisfies TabChannelConfig,
+              config: { panelType: "trade-recommendation", incoming: 1 } satisfies TabChannelConfig,
             },
           ],
         },

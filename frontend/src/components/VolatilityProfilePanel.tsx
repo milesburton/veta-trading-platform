@@ -5,7 +5,7 @@
  * with a reference line at the rolling vol baseline.
  * Auto-polls every 60 seconds via RTK Query.
  */
-import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
+import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetVolProfileQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -51,7 +51,7 @@ function VolTooltip({
 
 export function VolatilityProfilePanel() {
   const symbols = useAppSelector(selectSymbols);
-  const symbol = useLinkedSymbol(symbols[0] ?? "AAPL", (s) => symbols.includes(s));
+  const symbol = useLinkedEquity(symbols[0] ?? "AAPL");
 
   const { data, isFetching, error } = useGetVolProfileQuery(symbol.value, {
     skip: !symbol.value,

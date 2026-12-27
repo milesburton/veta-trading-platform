@@ -10,6 +10,7 @@ vi.mock("../../store/analyticsApi.ts", () => ({
 
 vi.mock("../../store/selectors.ts", () => ({
   selectSymbols: () => ["AAPL", "MSFT"],
+  selectEquitySymbols: () => new Set(["AAPL", "MSFT"]),
 }));
 
 vi.mock("../../store/hooks.ts", () => ({

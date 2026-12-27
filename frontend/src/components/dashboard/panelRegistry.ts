@@ -315,7 +315,7 @@ export const PANEL_CHANNEL_CAPS: Record<PanelId, { out: boolean; in: boolean }> 
   "order-progress": { out: false, in: true },
   "market-heatmap": { out: true, in: false },
   alerts: { out: false, in: false },
-  "option-pricing": { out: false, in: true },
+  "option-pricing": { out: true, in: true },
   "scenario-matrix": { out: false, in: true },
   "trade-recommendation": { out: false, in: true },
   "market-data-sources": { out: false, in: false },

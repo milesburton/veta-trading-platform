@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
-import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
+import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
+import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetQuoteMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -95,9 +96,20 @@ const CHART_TOOLTIP_STYLE = {
   padding: "4px 8px",
 };
 
+// The panel's symbol follows linked equities, and choosing one here broadcasts it.
+function useLinkedSymbolPicker(fallback: string) {
+  const symbol = useLinkedEquity(fallback);
+  const broadcast = useChannelOut();
+  const pickSymbol = (value: string) => {
+    symbol.value = value;
+    broadcast({ selectedAsset: value });
+  };
+  return { symbol, pickSymbol };
+}
+
 export function OptionPricingPanel() {
   const symbols = useAppSelector(selectSymbols);
-  const symbol = useLinkedSymbol(symbols[0] ?? "AAPL", (s) => symbols.includes(s));
+  const { symbol, pickSymbol } = useLinkedSymbolPicker(symbols[0] ?? "AAPL");
   const optionType = useSignal<OptionType>("call");
   const strike = useSignal("");
   const expirySecs = useSignal(30 * 86_400);
@@ -198,9 +210,7 @@ export function OptionPricingPanel() {
             <select
               id="op-symbol"
               value={symbol.value}
-              onChange={(e) => {
-                symbol.value = e.target.value;
-              }}
+              onChange={(e) => pickSymbol(e.target.value)}
               className="bg-panel border border-divider rounded px-2 py-1 text-[11px] text-secondary"
             >
               {symbols.map((s) => (

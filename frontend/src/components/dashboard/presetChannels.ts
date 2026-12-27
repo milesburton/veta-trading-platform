@@ -13,6 +13,9 @@ interface JsonNode {
 
 const CHANNEL_KEYS = ["incoming", "outgoing"] as const;
 
+/** Bump when preset templates change their channel wiring, to rewire saved copies once. */
+export const CHANNEL_WIRING_VERSION = 1;
+
 const roots = (model: IJsonModel): JsonNode[] => [
   model.layout as JsonNode,
   ...((model.borders ?? []) as JsonNode[]),
