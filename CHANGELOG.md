@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.156.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.155.1...veta-trading-platform-v1.156.0) (2026-12-27)
+
+
+### Features
+
+* **gateway:** send order events to the sockets that may see them (ADR 0022 phase 2c) ([#1597](https://github.com/milesburton/veta-trading-platform/issues/1597)) ([0e66c6f](https://github.com/milesburton/veta-trading-platform/commit/0e66c6ffc9b7195bad8ed0b47a02135d8ffb2f6b))
+* **journal:** filter order reads by the viewer's entitlements (ADR 0022 phase 2b) ([#1596](https://github.com/milesburton/veta-trading-platform/issues/1596)) ([064db8a](https://github.com/milesburton/veta-trading-platform/commit/064db8a2c540588dfba7acab37ae689715e2400f)), closes [#1584](https://github.com/milesburton/veta-trading-platform/issues/1584)
+
+
+### Bug Fixes
+
+* **gateway:** send user breaker halts only to that user and oversight, and name them ([#1611](https://github.com/milesburton/veta-trading-platform/issues/1611)) ([411860d](https://github.com/milesburton/veta-trading-platform/commit/411860dbeaab14c6135d0a6257f298be6ed999f4)), closes [#1607](https://github.com/milesburton/veta-trading-platform/issues/1607) [#1608](https://github.com/milesburton/veta-trading-platform/issues/1608)
+* **market-sim:** keep prices continuous across restarts so deploys stop faking P&L losses ([#1609](https://github.com/milesburton/veta-trading-platform/issues/1609)) ([6675a57](https://github.com/milesburton/veta-trading-platform/commit/6675a57bf1830c42967afd927ac347cdf3fa0bf3)), closes [#1605](https://github.com/milesburton/veta-trading-platform/issues/1605)
+* **market-sim:** stop prices racing to real-price anchors ([#1613](https://github.com/milesburton/veta-trading-platform/issues/1613)) ([83f4c49](https://github.com/milesburton/veta-trading-platform/commit/83f4c49055ffbd79b350bee329a9665567492964)), closes [#1606](https://github.com/milesburton/veta-trading-platform/issues/1606)
+* **user-service:** give every account a realistic display name ([#1612](https://github.com/milesburton/veta-trading-platform/issues/1612)) ([d3bc358](https://github.com/milesburton/veta-trading-platform/commit/d3bc358a8987c0f595e8414768c90458067ce034))
+
 ## [1.155.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.155.0...veta-trading-platform-v1.155.1) (2026-12-27)
 
 
