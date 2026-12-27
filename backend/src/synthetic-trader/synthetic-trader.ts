@@ -5,6 +5,7 @@ import { DailyBudget } from "./daily-budget.ts";
 import { DecisionEngine } from "./decision-engine.ts";
 import { isDeskExtendedHours, isDeskOpen } from "./desk-calendar.ts";
 import { GatewaySocket } from "./gateway-socket.ts";
+import { createMarketGate } from "./market-gate.ts";
 import { nextDelayMs } from "./pacing.ts";
 import { interpretOrderEvent, PricesSchema } from "./payloads.ts";
 import { PositionTracker } from "./position-tracker.ts";
@@ -29,6 +30,7 @@ const MIN_PACE_MS = Number(process.env.SYNTHETIC_TRADER_MIN_PACE_MS) || 30_000;
 const MAX_PACE_MS = Number(process.env.SYNTHETIC_TRADER_MAX_PACE_MS) || 480_000;
 const SYMBOLS = process.env.SYNTHETIC_TRADER_SYMBOLS?.split(",").map((s) => s.trim());
 const DAILY_NOTIONAL_CAP = Number(process.env.SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP) || 500_000;
+const IGNORE_MARKET_HOURS = process.env.SYNTHETIC_TRADER_IGNORE_MARKET_HOURS === "true";
 
 if (ENABLED && !PASSWORD) {
   logger.error("synthetic-trader: SYNTHETIC_TRADER_PASSWORD is required when enabled, exiting");
@@ -68,7 +70,15 @@ function startTrading(): void {
       logger.warn("synthetic-trader: failed to refresh prices", { err });
     }
   }
-  setInterval(refreshPrices, 15_000);
+  const gate = createMarketGate({
+    desk: engine.desk,
+    ignoreHours: IGNORE_MARKET_HOURS,
+    onResume: () => {
+      refreshPrices();
+      tokenClient.refreshNow();
+    },
+  });
+  setInterval(() => gate.paused || refreshPrices(), 15_000);
   refreshPrices();
 
   function recordRejection(rejection: { clientOrderId?: string | null; reason: string }): void {
@@ -142,7 +152,14 @@ function startTrading(): void {
   });
 
   function scheduleNextTick(): void {
-    setTimeout(tick, nextDelayMs(MIN_PACE_MS, MAX_PACE_MS));
+    setTimeout(gatedTick, nextDelayMs(MIN_PACE_MS, MAX_PACE_MS));
+  }
+
+  // Sleeps through closed hours rather than waking up only to skip the tick.
+  function gatedTick(): void {
+    const pauseMs = gate.check(new Date());
+    if (pauseMs > 0) setTimeout(gatedTick, pauseMs);
+    else tick();
   }
 
   function tick(): void {
@@ -199,10 +216,14 @@ function startTrading(): void {
     maxPaceMs: MAX_PACE_MS,
     dailyNotionalCap: DAILY_NOTIONAL_CAP,
     symbols: SYMBOLS,
+    ignoreMarketHours: IGNORE_MARKET_HOURS,
   });
 
   socket.connect();
-  tokenClient.start((token) => socket.authenticate(token));
+  tokenClient.start(
+    (token) => socket.authenticate(token),
+    () => !gate.paused
+  );
   scheduleNextTick();
 
   setInterval(() => {

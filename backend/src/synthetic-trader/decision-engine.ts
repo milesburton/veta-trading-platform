@@ -117,6 +117,10 @@ export class DecisionEngine {
     this.#random = config.random ?? Math.random;
   }
 
+  get desk(): string | undefined {
+    return this.#desk.desk;
+  }
+
   #pickStrategy(): string {
     const weights: Record<string, number> = {};
     for (const strategy of this.#allowedStrategies) {
