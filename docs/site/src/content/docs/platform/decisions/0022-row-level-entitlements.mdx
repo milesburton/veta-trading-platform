@@ -1,0 +1,94 @@
+---
+title: "ADR 0022: Row-level entitlements with group bitmasks"
+description: "Records how users hold entitlement groups as a bitmask, how orders, fills, RFQs and positions carry visibility masks, the one rule that decides who sees a row, and where it is enforced."
+---
+
+**Status:** Proposed
+
+**Date:** 2026-12-27
+
+## Context
+
+Panel linking passes only a key (`selectedAsset`, `selectedOrderId`); every panel fetches its
+own data. Linking is therefore not a permission boundary: whatever the server sends the
+browser, a panel can show. Visibility has to be decided on the server.
+
+Today it is decided per owner:
+
+- `GET /orders` adds the caller's `userId` unless they are `admin` or `compliance`
+  (`scopeToCaller` in `gateway/routes/proxied.ts`).
+- Order WebSocket events go to the owner plus `admin` and `compliance`.
+- `allowed_desks` (`equity`, `derivatives`, `fi`, `fx`, `commodities`, `rfq`) is checked only
+  when an order is placed (`oms-server.ts`), never when anything is read.
+- Market data, news and signals go to every signed-in socket.
+
+So a desk head cannot see their desk's orders, and there is no way to keep a row from someone
+who holds the wrong desk, or to wall off a restricted instrument. `journal.events` already has a
+`desk` column, but nothing fills it.
+
+## Decision
+
+1. **Groups are an admin-managed list, seeded from desks.** A new `users.entitlement_groups`
+   table names each group, gives it a bit (0–62) and a kind: `desk` or `wall`. It is seeded
+   with one desk group per `allowed_desks` value. Admins add groups (a new desk, or a wall
+   for a restricted list) without a code change.
+2. **Users hold a group mask.** `users.trading_limits.entitlements` (`bigint`) holds the user's
+   groups. It is seeded from `allowed_desks` and travels with the user's limits.
+3. **Rows carry two masks.** Every order event, fill, RFQ and position row gets:
+   - `visible_to`: the desk groups the row belongs to. One matching group is enough.
+   - `requires`: wall groups the viewer must **all** hold, usually none.
+
+   The OMS sets them when the order is accepted, from the instrument's desk and any wall flag
+   on the instrument. Children, fills and post-trade rows copy their parent's masks, so a
+   row's visibility never depends on looking up another row.
+4. **One rule decides who sees a row:**
+
+   ```ts
+   canSee(row, viewer) =
+     row.userId === viewer.id ||
+     viewer.role in { admin, compliance } ||
+     (viewer.role in { desk-head, risk-manager } &&
+       (row.visible_to & viewer.mask) !== 0n &&
+       (row.requires & viewer.mask) === row.requires)
+   ```
+
+   Traders keep seeing only their own orders; group visibility is for supervisory roles.
+   Compliance and admin see everything, walls included, because that is their job.
+5. **It is enforced in one module, in two places.** `backend/src/shared/entitlements.ts` holds
+   `canSee` and its SQL form. The gateway applies it per socket in the WebSocket fan-out (the
+   viewer's mask is cached when the socket authenticates). Services that serve rows (journal,
+   RFQ, risk) apply it in SQL:
+
+   ```sql
+   WHERE user_id = $id OR ((visible_to & $mask) <> 0 AND (requires & $mask) = requires)
+   ```
+
+   The gateway sends the viewer's id, role and mask to them in internal headers and strips
+   any such headers arriving from outside.
+6. **Masks are `BigInt` in TypeScript and decimal strings on the wire.** JavaScript's `&` on
+   numbers truncates to 32 bits, so plain numbers would silently drop groups 32 and above.
+7. **The browser plays no part in security.** It may use the mask to hide panels and links the
+   user cannot use. A link to a row the user cannot see simply resolves to nothing.
+
+## Phases
+
+1. Groups table, user masks seeded from `allowed_desks`, `entitlements.ts` with tests.
+2. Order, fill, RFQ and position masks; enforcement in the fan-out and the journal. Desk
+   heads and risk managers see their desks' orders. This replaces a separate "desk heads see
+   desk orders" change, so nothing is built twice. `journal.events` (about 513,000 rows) is
+   backfilled in batches from each instrument's desk; rows with no known desk get the
+   `equity` group, which matches today's default.
+3. Instruments and market data: hide instruments whose groups the user lacks, for desks that
+   want it.
+4. Walls: mark instruments as restricted from the admin panel, with an audit trail.
+
+## Consequences
+
+- Visibility lives in one rule with one set of tests, instead of `scopeToCaller`, the
+  fan-out's role lists and each service's own filter.
+- Every new row type has to set its masks when it is created. A row with both masks 0 is
+  visible to its owner, admin and compliance only, so a forgotten mask fails closed.
+- Indexes on `(visible_to)` are of little use for bitwise tests, so journal queries keep
+  filtering by time and instrument first; the mask test runs on that smaller set.
+- Group bits are never reused: deleting a group retires its bit, so old rows cannot become
+  visible to a new group.
