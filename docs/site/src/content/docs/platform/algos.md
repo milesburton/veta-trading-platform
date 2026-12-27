@@ -30,7 +30,7 @@ These run as plugins inside the `algo-host` service ([ADR 0019](../decisions/001
 | **CLOSE: work the order into the close.** | Holds back until a window before the close, then raises its target linearly so the order is done when continuous trading ends, and sends anything left into the closing auction. |
 | **EVENT_DRIVEN: react to scheduled events and news.** | Works the order evenly over its life, but stands aside within the blackout window either side of a scheduled event for the symbol (earnings, dividends). |
 | **LADDER: scale in across evenly spaced prices.** | Splits the order into equal rungs. |
-| **LIQUIDITY_SEEKING: take displayed liquidity when it appears.** | Watches the displayed book across venues and, when enough size shows within a tolerance of the mid, takes a share of it at once. |
+| **LIQUIDITY_SEEKING: probe the dark pool, then take displayed liquidity when it appears.** | First it rests the whole remainder in the dark pool for a few seconds, crossing at the mid in pieces of at least the minimum dark fill. |
 | **MARKET_MAKER: two-sided quotes with inventory control (ADR 0020).** | Quotes a bid and an ask the chosen spread apart around the mid during continuous trading. |
 | **MEAN_REVERSION: buy dips, sell rallies.** | Works the order only while the price is stretched from its moving average by at least the entry z-score in the order's favour (below it for a buy, above it for a sell), taking a share of market volume each interval. |
 | **OCO: one-cancels-other (ADR 0021).** | Two alternative orders for the parent's quantity on the parent's side. |

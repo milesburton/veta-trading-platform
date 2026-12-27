@@ -75,9 +75,17 @@ export type Decision<S> =
       readonly quantity: number;
       /** Omit to send at the market (the host still applies the parent's limit price). */
       readonly limitPrice?: number;
+      /** Rest the child in the dark pool instead of taking lit liquidity. Needs a limit price. */
+      readonly dark?: DarkProbe;
       readonly state: S;
       readonly note?: string;
     };
+
+/** A child that rests in DARK1 for `restMs` and only executes in pieces of at least `minQty`. */
+export interface DarkProbe {
+  readonly restMs: number;
+  readonly minQty: number;
+}
 
 export interface AlgoPlugin<S> {
   readonly strategy: PluginStrategy;

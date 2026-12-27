@@ -115,6 +115,12 @@ test("[ems] fills child orders only when OMS confirms the parent is active", asy
   assertEquals(h.gateRequests[0].includes("orderId=oms-1"), true);
 });
 
+test("[ems] leaves dark children to the dark pool", async () => {
+  h.omsActiveByOrderId["oms-1"] = true;
+  await h.handlers["orders.child"](child({ marketType: "dark", venue: "DARK1", limitPrice: 190 }));
+  assertEquals([topics(), h.gateRequests.length], [[], 0]);
+});
+
 test("[ems] suppresses a child that arrives before its cancellation message when OMS marks parent inactive", async () => {
   h.omsActiveByOrderId["oms-2"] = false;
   await h.handlers["orders.child"](

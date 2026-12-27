@@ -13,11 +13,18 @@ The platform's dark pool is a single-venue ATS labelled `DARK1`. The [Smart Orde
 
 ## Inputs and matching
 
-The service subscribes to `orders.routed` and admits any order with `destinationVenue === "DARK1"` and a quantity of at least `DARK_POOL_MIN_BLOCK` (10,000 by default); smaller orders are rejected. It then runs a matching cycle every `MATCH_CYCLE_MS` (500 ms by default):
+The service admits two kinds of order:
+
+- **Parent blocks** from `orders.routed` with `destinationVenue === "DARK1"` and a quantity of at least `DARK_POOL_MIN_BLOCK` (10,000 by default). Smaller orders are rejected.
+- **Algo child probes** from `orders.child` with `marketType: "dark"`. See [Algo child probes](#algo-child-probes).
+
+It then runs a matching cycle every `MATCH_CYCLE_MS` (500 ms by default):
 
 1. Take a midpoint price from the latest lit-market quote for the instrument.
-2. Walk the resting book on both sides looking for compatible buy/sell pairs.
-3. Cross them at the midpoint, splitting fills proportionally if quantities don't line up.
+2. Walk the resting buys in admission order, and for each one the resting sells in admission order, looking for pairs whose limits both allow a trade at the midpoint.
+3. Cross each pair at the midpoint for the smaller of the two quantities. The rest of the larger order keeps resting.
+
+A pair does not cross when the quantity would be below either side's minimum execution size (`minQty`), or when one side is an algo child and both sides belong to the same user.
 
 Two events fan out on each match: `dark.execution` carries the paired trade record (one event per cross, both sides referenced), and `orders.filled` is published once per side so downstream consumers (journal, gateway, CCP) treat dark fills the same as lit fills. A `fix.execution` event is published per side for [fix-archive](../supporting/db-migrate/).
 
@@ -40,6 +47,30 @@ Every `EXPIRY_SWEEP_MS` (2 s by default) the pool looks for orders unmatched for
 
 `reroute` is the realistic default for a serious participant: don't leave shares unfilled, but don't print the whole order on the lit book the second the dark cross expires either.
 
+## Algo child probes
+
+An execution algo can rest a child order in the pool for a few seconds before it takes lit liquidity ([#1464](https://github.com/milesburton/veta-trading-platform/issues/1464)). LIQUIDITY_SEEKING does this by default (see [Algos](../algos/)).
+
+The algo host sends the child on `orders.child` with `marketType: "dark"`, `venue: "DARK1"`, a limit price, its own `expiresAt` and a `minQty`. The EMS ignores it, and the dark pool admits it:
+
+- It rests until its `expiresAt`, never longer than `DARK_CHILD_MAX_REST_MS` (60 s by default). There is no minimum block size for a child, only its own `minQty`.
+- A child without a limit price, or already past its expiry, is not admitted and is reported done straight away.
+- Fills are published on `orders.filled` under the child's own `childId`, parent order id and algo, with venue and counterparty `DARK1` and liquidity flag `CROSS`, so the journal counts them towards the parent like any other fill.
+- The pool publishes one `orders.child.done` record per child ([ADR 0018](../decisions/0018-resting-passive-child-orders/)): `filled` once it has filled completely, `expired` at its expiry with whatever it filled, or `parent-cancelled` when its parent is cancelled. An expired child is not rerouted to the lit market. Its algo decides what to do next.
+- The pool reads `orders.cancelled` and removes the children of a cancelled parent. It applies the same ownership rule as the EMS, and also refuses a child that arrives after its parent was cancelled.
+
+The algo host keeps the child in flight until its done record arrives, or until 3 seconds after its expiry if none does. It sends nothing else for that order in the meantime, so a part-filled probe never leads to over-filling.
+
+### Simulated contra liquidity
+
+Few real orders rest in DARK1, so a probe that could only meet them would almost always expire. When `DARK_POOL_SIM_CONTRA` is on (the default), each match cycle gives every resting child a chance to meet a natural counterparty that VETA does not model as an order:
+
+- The chance per cycle is `DARK_POOL_CONTRA_RATE` (0.08) for a symbol trading at least `DARK_POOL_CONTRA_LIQUID_VOLUME` shares a minute (50,000). Below that it falls with the square root of the traded volume. A symbol trading a quarter as much sees half the chance.
+- The counterparty's size is drawn from an exponential distribution, with a mean of `DARK_POOL_CONTRA_SIZE_MINUTES` (0.1) minutes of the symbol's traded volume. If the cross would be below the child's `minQty`, it does not happen.
+- The cross is at the midpoint, within the child's limit. The `dark.execution` record names `DARK1-CONTRA` on the other side and carries `contra: true`. Only the child's side is published on `orders.filled` and `fix.execution`, because the counterparty is not a VETA participant.
+
+Parent blocks never meet simulated contra. They still match only each other.
+
 ## HTTP surface
 
 | Path | Purpose |
@@ -49,4 +80,6 @@ Every `EXPIRY_SWEEP_MS` (2 s by default) the pool looks for orders unmatched for
 
 ## Source
 
-`backend/src/dark-pool/dark-pool-server.ts`
+- `backend/src/dark-pool/dark-pool-server.ts`: admission, match cycle, expiry and cancellation
+- `backend/src/dark-pool/dark-pool-matching.ts`: midpoint matching and execution payloads
+- `backend/src/dark-pool/dark-children.ts`: child admission and simulated contra

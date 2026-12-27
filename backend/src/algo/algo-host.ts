@@ -59,7 +59,7 @@ import {
   recordNewsEvent,
 } from "./host/signal-feeds.ts";
 import { createSignalStore, minutesMs, pointsFromCandles } from "./host/signals.ts";
-import { type OrderRuntime, startRuntime, step } from "./host/step.ts";
+import { type ChildPlan, type OrderRuntime, startRuntime, step } from "./host/step.ts";
 
 const PORT = Number(process.env.ALGO_HOST_PORT) || 5044;
 const MARKET_SIM_PORT = Number(process.env.MARKET_SIM_PORT) || 5000;
@@ -217,6 +217,17 @@ async function evaluate(orderId: string): Promise<void> {
   if (current) await evaluateWorking(current, progress);
 }
 
+/** A dark probe goes to DARK1 with its own expiry and minimum execution size. */
+const darkFields = (dark: ChildPlan["dark"]) =>
+  dark
+    ? {
+        marketType: "dark" as const,
+        venue: "DARK1",
+        expiresAt: dark.expiresAt,
+        minQty: dark.minQty,
+      }
+    : {};
+
 async function evaluateSlicing(
   current: OrderRuntime,
   plugin: AlgoPlugin<unknown>,
@@ -271,6 +282,7 @@ async function evaluateSlicing(
     limitPrice: child.limitPrice,
     marketPrice: marketPrice && marketPrice > 0 ? marketPrice : undefined,
     sliceIndex: child.sliceIndex,
+    ...darkFields(child.dark),
     ts: now,
   });
   logger.info(

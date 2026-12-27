@@ -113,6 +113,8 @@ export const OrderChildSchema = z.object({
   quantity: z.number().positive(),
   limitPrice: z.number().positive().optional(),
   expiresAt: TimestampMsSchema.optional(),
+  /** Smallest execution a dark child accepts (DARK1 only). */
+  minQty: z.number().positive().optional(),
   marketPrice: z.number().positive().optional(),
   ts: TimestampMsSchema,
   venue: z.string().optional(),

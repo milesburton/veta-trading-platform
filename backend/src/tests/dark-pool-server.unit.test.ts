@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, vi } from "vitest";
 import { test } from "#veta/test";
-import { assert, assertEquals } from "#veta/test-assert";
+import { assert, assertEquals, assertExists } from "#veta/test-assert";
 
 type Handler = (req: Request) => Response | Promise<Response>;
 type Listener = (topic: string, raw: unknown) => void;
@@ -10,6 +10,7 @@ const captured = vi.hoisted(() => ({
   listener: undefined as undefined | Listener,
   sent: [] as Array<{ topic: string; payload: Record<string, unknown> }>,
   prices: {} as Record<string, number>,
+  volumes: undefined as undefined | Record<string, number>,
 }));
 
 vi.mock("#veta/bootstrap", () => ({}));
@@ -22,7 +23,7 @@ vi.mock("#veta/http", async (importActual) => ({
 vi.mock("#veta/market-client", () => ({
   createMarketSimClient: () => ({
     start: () => {},
-    getLatest: () => ({ prices: captured.prices }),
+    getLatest: () => ({ prices: captured.prices, volumes: captured.volumes }),
   }),
 }));
 vi.mock("#veta/messaging", () => ({
@@ -47,6 +48,7 @@ async function load(env: Record<string, string> = {}) {
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
   captured.sent.length = 0;
   captured.prices = {};
+  captured.volumes = undefined;
   await import("../dark-pool/dark-pool-server.ts");
 }
 
@@ -183,4 +185,134 @@ test("[dark-pool] resets the daily match counter after UTC midnight", async () =
   const snapshot = await stats();
   assertEquals(snapshot.totalMatchedToday, 0);
   assertEquals(snapshot.totalMatchedAllTime, 1);
+});
+
+function sendChild(overrides: Record<string, unknown> = {}) {
+  assert(captured.listener);
+  captured.listener("orders.child", {
+    childId: "p-1-liquidity_seeking-1",
+    parentOrderId: "p-1",
+    userId: "u-9",
+    algo: "LIQUIDITY_SEEKING",
+    asset: "AAPL",
+    side: "BUY",
+    quantity: 2_000,
+    limitPrice: 101,
+    expiresAt: Date.now() + 5_000,
+    minQty: 500,
+    marketType: "dark",
+    venue: "DARK1",
+    ts: Date.now(),
+    ...overrides,
+  });
+}
+
+const sentOn = (topic: string) => captured.sent.filter((s) => s.topic === topic);
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+test("[dark-pool] a dark child crosses a resting block and is reported done once filled", async () => {
+  await load();
+  captured.prices = { AAPL: 100 };
+  route({ orderId: "blk-1", side: "SELL", userId: "u-2", quantity: 20_000, limitPrice: 99 });
+  sendChild();
+  sendChild({ childId: "lit-1", marketType: "lit" });
+  await settle();
+  assertEquals((await stats()).currentDepth.AAPL.buys, 1, "the lit child is the EMS's");
+
+  await vi.advanceTimersByTimeAsync(500);
+  const fills = sentOn("orders.filled").map((s) => s.payload);
+  assertEquals(
+    fills.map((f) => [f.childId, f.parentOrderId, f.algo, f.filledQty, f.remainingQty]),
+    [
+      ["p-1-liquidity_seeking-1", "p-1", "LIQUIDITY_SEEKING", 2_000, 0],
+      ["blk-1-dark-1792152000500", "blk-1", "DARK", 2_000, 18_000],
+    ]
+  );
+  const done = sentOn("orders.child.done").map((s) => s.payload);
+  assertEquals(
+    done.map((d) => [d.childId, d.parentOrderId, d.filledQty, d.reason]),
+    [["p-1-liquidity_seeking-1", "p-1", 2_000, "filled"]]
+  );
+});
+
+test("[dark-pool] an unfilled dark child reports done at its expiry and is not rerouted", async () => {
+  await load();
+  captured.prices = { AAPL: 100 };
+  sendChild({ expiresAt: Date.now() + 1_000 });
+  await vi.advanceTimersByTimeAsync(2_000);
+  const done = sentOn("orders.child.done").map((s) => s.payload);
+  assertEquals(
+    done.map((d) => [d.filledQty, d.reason]),
+    [[0, "expired"]]
+  );
+  assertEquals(sentOn("orders.routed").length, 0);
+  assertEquals((await stats()).currentDepth, {});
+});
+
+test("[dark-pool] a child that cannot rest is reported done straight away", async () => {
+  await load();
+  sendChild({ limitPrice: undefined });
+  sendChild({ childId: "c-2", marketType: undefined });
+  await settle();
+  assertEquals(
+    sentOn("orders.child.done").map((s) => [s.payload.childId, s.payload.reason]),
+    [["p-1-liquidity_seeking-1", "expired"]]
+  );
+});
+
+test("[dark-pool] cancelling the parent takes its children out of the pool", async () => {
+  await load();
+  sendChild();
+  sendChild({ childId: "other-1", parentOrderId: "p-2" });
+  await settle();
+  assert(captured.listener);
+  captured.listener("orders.cancelled", {
+    orderId: "p-1",
+    clientOrderId: "cl-1",
+    userId: "u-9",
+    ts: Date.now(),
+  });
+  await settle();
+  assertEquals(
+    sentOn("orders.child.done").map((s) => [s.payload.childId, s.payload.reason]),
+    [["p-1-liquidity_seeking-1", "parent-cancelled"]]
+  );
+  assertEquals((await stats()).currentDepth.AAPL.buys, 1);
+
+  sendChild({ childId: "p-1-liquidity_seeking-2" });
+  await settle();
+  assertEquals(sentOn("orders.child.done").at(-1)?.payload.reason, "parent-cancelled");
+  assertEquals((await stats()).currentDepth.AAPL.buys, 1, "a late child of a cancelled parent");
+});
+
+test("[dark-pool] simulated contra fills a resting child against DARK1 at the mid", async () => {
+  await load();
+  captured.prices = { AAPL: 100 };
+  captured.volumes = { AAPL: 50_000 };
+  vi.spyOn(Math, "random").mockReturnValueOnce(0.01).mockReturnValueOnce(0.5);
+  sendChild();
+  await vi.advanceTimersByTimeAsync(500);
+  vi.restoreAllMocks();
+
+  const [execution] = sentOn("dark.execution");
+  assertExists(execution);
+  const { sellOrderId, matchedQty, midPrice, contra } = execution.payload;
+  assertEquals([sellOrderId, matchedQty, midPrice, contra], ["DARK1-CONTRA", 2_000, 100, true]);
+  assertEquals(sentOn("orders.filled").length, 1, "only the child's side is a VETA fill");
+  assertEquals(
+    sentOn("orders.child.done").map((s) => s.payload.reason),
+    ["filled"]
+  );
+});
+
+test("[dark-pool] simulated contra can be switched off", async () => {
+  await load({ DARK_POOL_SIM_CONTRA: "false" });
+  captured.prices = { AAPL: 100 };
+  captured.volumes = { AAPL: 50_000 };
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  sendChild();
+  await vi.advanceTimersByTimeAsync(1_000);
+  vi.restoreAllMocks();
+  assertEquals(sentOn("orders.filled").length, 0);
 });

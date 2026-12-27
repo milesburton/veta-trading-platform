@@ -34,6 +34,11 @@ export interface InFlightChild {
   readonly childId: string;
   readonly quantity: number;
   readonly sentAt: number;
+  /**
+   * Set for a child that rests at its venue (a dark probe) until this time. It stays in flight
+   * through partial fills, until its done record arrives or this time has passed.
+   */
+  readonly restsUntil?: number;
 }
 
 export interface SliceBudget {
@@ -85,16 +90,18 @@ export function createProgressReader(
   };
 }
 
+const isFinished = (inFlight: InFlightChild, progress: OrderProgress): boolean =>
+  progress.doneChildIds.includes(inFlight.childId) ||
+  (inFlight.restsUntil === undefined && progress.filledChildIds.includes(inFlight.childId));
+
 export function settleInFlight(
   inFlight: InFlightChild | null,
   progress: OrderProgress,
   now: number,
   settleMs = CHILD_SETTLE_MS
 ): InFlightChild | null {
-  if (!inFlight) return null;
-  if (progress.filledChildIds.includes(inFlight.childId)) return null;
-  if (progress.doneChildIds.includes(inFlight.childId)) return null;
-  return now - inFlight.sentAt >= settleMs ? null : inFlight;
+  if (!inFlight || isFinished(inFlight, progress)) return null;
+  return now < (inFlight.restsUntil ?? inFlight.sentAt) + settleMs ? inFlight : null;
 }
 
 export function remainingQty(

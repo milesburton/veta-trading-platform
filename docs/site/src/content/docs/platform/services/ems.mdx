@@ -10,7 +10,7 @@ The EMS is the execution layer between algo strategies and the market. Algo serv
 ## Responsibilities
 
 - **Fill computation** — receives `orders.child` slices from every algo, checks price against the current mid/bid/ask from <Svc name="market-sim" />, applies spread cost, market impact (configurable via `EMS_IMPACT_PER_1000_BPS`), and participation cap (`EMS_PARTICIPATION_CAP`).
-- **Venue selection** — routes fills to the venue specified by the child order, defaulting to lit market. Dark-pool children are tagged separately.
+- **Venue selection** — routes fills to the venue specified by the child order, defaulting to lit market. Children with `marketType: "dark"` are left to the [dark pool](../../dark-pool/#algo-child-probes), which fills them and reports them done.
 - **Commission and settlement** — adds commission in USD and computes the settlement date per market calendar before publishing fills.
 - **FIX bridge** — publishes a FIX-formatted execution report on `fix.execution` for every fill, consumed by the FIX Archive service.
 - **Cancellation suppression** — tracks in-flight cancellations from the OMS; suppressed child orders are discarded without filling.
