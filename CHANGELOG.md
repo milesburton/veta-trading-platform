@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.151.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.2...veta-trading-platform-v1.151.0) (2026-12-27)
+
+
+### Features
+
+* **users:** let users and admins change passwords of people-created traders ([#1568](https://github.com/milesburton/veta-trading-platform/issues/1568)) ([4bf07c8](https://github.com/milesburton/veta-trading-platform/commit/4bf07c860bbf0407f4453104a3ecdc195f2d3d7c))
+
+
+### Bug Fixes
+
+* **gateway:** forward the session cookie on every user-service route ([#1567](https://github.com/milesburton/veta-trading-platform/issues/1567)) ([351aa96](https://github.com/milesburton/veta-trading-platform/commit/351aa96270429ace301798ef17415bafeefb75da)), closes [#1558](https://github.com/milesburton/veta-trading-platform/issues/1558)
+
 ## [1.150.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.1...veta-trading-platform-v1.150.2) (2026-12-27)
 
 
