@@ -1,6 +1,6 @@
 {
-  "totalComponents": 271,
-  "totalEdges": 237,
+  "totalComponents": 272,
+  "totalEdges": 238,
   "nodes": [
     {
       "name": "App",
@@ -243,6 +243,12 @@
       "importedByCount": 0
     },
     {
+      "name": "PasswordSignIn",
+      "path": "components/LoginPage/PasswordSignIn.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "SingleSignOn",
       "path": "components/LoginPage/SingleSignOn.tsx",
       "importCount": 0,
@@ -251,7 +257,7 @@
     {
       "name": "LoginPage",
       "path": "components/LoginPage.tsx",
-      "importCount": 4,
+      "importCount": 5,
       "importedByCount": 1
     },
     {

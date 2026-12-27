@@ -83,6 +83,21 @@ test.describe("deploy-gate password change", () => {
     expect(await signIn(fresh, username, "first-secret-1")).not.toBe(200);
     expect(await signIn(fresh, username, "second-secret-2")).toBe(200);
 
+    // The login page form signs in with the new password.
+    const formContext = await browser.newContext();
+    const formPage = await formContext.newPage();
+    await formPage.goto("/");
+    await expect(formPage.getByTestId("login-page")).toBeVisible({ timeout: 15_000 });
+    await formPage.getByTestId("password-sign-in-toggle").click();
+    await formPage.getByTestId("sign-in-username").fill(username);
+    await formPage.getByTestId("sign-in-password").fill("first-secret-1");
+    await formPage.getByTestId("sign-in-submit").click();
+    await expect(formPage.getByTestId("login-error")).toBeVisible({ timeout: 15_000 });
+    await formPage.getByTestId("sign-in-password").fill("second-secret-2");
+    await formPage.getByTestId("sign-in-submit").click();
+    await expect(formPage.getByTestId("logout-btn")).toBeVisible({ timeout: 30_000 });
+    await formContext.close();
+
     // Another trader may not change it.
     const alice = await browser.newContext();
     const alicePage = await alice.newPage();

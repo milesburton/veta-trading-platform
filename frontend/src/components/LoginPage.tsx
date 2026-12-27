@@ -14,6 +14,7 @@ import type { ServiceHealth } from "@veta/frontend/types.ts";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BuildInfo } from "./BuildInfo.tsx";
 import { DemoPersonas } from "./DemoPersonas.tsx";
+import { PasswordSignIn } from "./LoginPage/PasswordSignIn.tsx";
 import { SingleSignOn } from "./LoginPage/SingleSignOn.tsx";
 import { AppHeader } from "./StatusBar.tsx";
 
@@ -287,12 +288,14 @@ export function LoginPage() {
                 Sign in
               </h1>
               <p className="text-muted text-xs">
-                Sign in with single sign-on, or pick a demo persona to sign in instantly.
+                Sign in with single sign-on or your username and password, or pick a demo persona to
+                sign in instantly.
               </p>
             </div>
 
             <div className="relative flex flex-col gap-5">
               <SingleSignOn disabled={isLoading} />
+              <PasswordSignIn disabled={isLoading} onSubmit={performSignIn} />
 
               <button
                 type="button"
