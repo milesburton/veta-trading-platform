@@ -55,9 +55,9 @@ import { handleLoadgenAnnounceRoute } from "./routes/loadgen-announce.ts";
 import { handleLogsRoute, recordLogLine } from "./routes/logs.ts";
 import { handleProxiedOrRatesRoutes } from "./routes/proxied.ts";
 import { handleScenariosRoute } from "./routes/scenarios.ts";
-import { handleSessionRoute } from "./routes/session.ts";
 import { handleTelemetryRoute } from "./routes/telemetry.ts";
 import { handleTicketAttachmentsRoute } from "./routes/ticket-attachments.ts";
+import { handleUserServiceRoute } from "./routes/user-service.ts";
 import { handleWebSocketRoute } from "./routes/websocket.ts";
 import {
   buildServicesStatus,
@@ -847,7 +847,7 @@ type RouteHandler = (
 // Tried in order; the first non-null response wins.
 const ROUTE_HANDLERS: readonly RouteHandler[] = [
   (req, path, ctx) => handleWebSocketRoute(req, path, ctx, { validateToken }),
-  handleSessionRoute,
+  handleUserServiceRoute,
   handleProxiedOrRatesRoutes,
   handleAlertsRoute,
   handleAnalyticsRoute,
