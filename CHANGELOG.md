@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.150.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.0...veta-trading-platform-v1.150.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **gateway:** forward the session cookie so log off and reload work ([#1561](https://github.com/milesburton/veta-trading-platform/issues/1561)) ([c32e47c](https://github.com/milesburton/veta-trading-platform/commit/c32e47cb293acc4f97c3f53adc86b6830d60e7b1)), closes [#1557](https://github.com/milesburton/veta-trading-platform/issues/1557)
+
 ## [1.150.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.149.0...veta-trading-platform-v1.150.0) (2026-12-27)
 
 
