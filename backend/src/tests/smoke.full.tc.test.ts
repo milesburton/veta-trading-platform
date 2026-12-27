@@ -369,8 +369,11 @@ test({
 
       try {
         await t.step("WebSocket receives marketUpdate within 8 seconds", async () => {
+          // Broadcasts reach signed-in sockets only.
+          const token = await login(stack, "alice");
           const wsUrl = `${GW.replace(/^http/, "ws")}/ws`;
           const ws = new WebSocket(wsUrl);
+          ws.onopen = () => ws.send(JSON.stringify({ type: "authenticate", payload: { token } }));
           const closed = new Promise<void>((r) => {
             ws.onclose = () => r();
           });
