@@ -117,6 +117,9 @@ commits and pushes that change nothing a Docker image is built from. Otherwise i
    the probe is skipped if CI fails or is cancelled.
 2. Polls the gateway `/health` endpoint until its reported commit SHA matches the
    merged commit, which means the server auto-pull timer has rolled out the new images.
+   If a newer commit goes live first, the run logs a notice and skips the probe. The
+   newer commit's own run probes it. Probe runs are never cancelled (one concurrency
+   group per commit).
 3. Runs `synthetic-probe/probe.ts` against the deployment URL with
    up to 3 retries (30 s apart) to absorb deploy jitter.
 4. Fails the workflow on persistent failure, so the standard GH email goes

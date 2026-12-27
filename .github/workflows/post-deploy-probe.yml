@@ -45,10 +45,14 @@ permissions:
   contents: read
 
 concurrency:
-  # Only the most recent push to main needs to run this. If a new push
-  # arrives while this is mid-wait, cancel the in-progress run.
-  group: post-deploy-probe-${{ github.ref }}
-  cancel-in-progress: true
+  # One group per commit, never cancelled, so every deployable push records a
+  # real result instead of a cancellation. A shared group would still cancel:
+  # GitHub keeps one pending run per group and drops the older pending one.
+  # Deploys themselves are serialised on the server (auto-pull's flock); when
+  # auto-pull skips straight to a newer commit, the wait step below sees a
+  # descendant SHA go live and skips this probe, as the newer push probes it.
+  group: post-deploy-probe-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   changes:
@@ -137,8 +141,10 @@ jobs:
           echo "deployable=false" >> "$GITHUB_OUTPUT"
 
       - name: Wait for the new commit to be live
+        id: live
         if: steps.ci.outputs.deployable != 'false'
         env:
+          GH_TOKEN: ${{ github.token }}
           BASE_URL: ${{ inputs.base_url || 'https://veta.mnetcs.com' }}
           # Hard cap on how long we wait for auto-pull (5-min timer + image
           # pull + recreate). Not observing the requested SHA is itself a
@@ -147,6 +153,7 @@ jobs:
         run: |
           echo "Waiting for ${GITHUB_SHA:0:7} to be live at ${BASE_URL} (up to ${MAX_WAIT_MIN}m)..."
           deadline=$(( $(date +%s) + MAX_WAIT_MIN * 60 ))
+          checked=""
           while [ "$(date +%s)" -lt "$deadline" ]; do
             # /health reports the gateway's running commit SHA. When it
             # matches the merged SHA the new build is serving and ready.
@@ -156,6 +163,17 @@ jobs:
               echo "✅ ${GITHUB_SHA:0:7} is live (gateway /health matches)."
               exit 0
             fi
+            # A newer commit went live first (auto-pull deploys the head of
+            # main, not every commit). Its own probe run covers it.
+            if [ -n "$live" ] && [ "$live" != "$checked" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              checked="$live"
+              status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...${live}" --jq .status 2>/dev/null || true)
+              if [ "$status" = "ahead" ]; then
+                echo "::notice::Newer commit ${live:0:7} is live, superseding ${GITHUB_SHA:0:7}; its own probe run covers it."
+                echo "superseded=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
             echo "  not yet: gateway reports '${live:-unreachable}', waiting 20s..."
             sleep 20
           done
@@ -163,7 +181,7 @@ jobs:
           exit 1
 
       - name: Run synthetic probe
-        if: steps.ci.outputs.deployable != 'false'
+        if: steps.ci.outputs.deployable != 'false' && steps.live.outputs.superseded != 'true'
         env:
           PROBE_BASE_URL: ${{ inputs.base_url || 'https://veta.mnetcs.com' }}
           PROBE_TIMEOUT_MS: "15000"
