@@ -8,6 +8,7 @@ import { createConsumer, createProducer } from "#veta/messaging";
 import type { GridQueryRequest, GridQueryResponse } from "#veta/types/grid-query";
 import { appendAudit, auditHead, firstBrokenSeq, listAudit } from "../lib/audit.ts";
 import { isPivotField, pivotOrders, summariseOrders } from "../lib/grid-summary.ts";
+import { createDeskResolver } from "../lib/order-desks.ts";
 import {
   appendRegulatoryEvent,
   firstBrokenRegulatorySeq,
@@ -22,7 +23,6 @@ import { ingestTick, serveCandles } from "./candles.ts";
 import { createSingleFlightCache } from "./data-depth-cache.ts";
 import { type ArchivedExecution, fillEventId, missingFillPayloads } from "./fill-reconciliation.ts";
 import { computeLatencyMetrics } from "./latency-metrics.ts";
-import { createDeskResolver } from "./order-desks.ts";
 import { decodeOrderId, summariseFills } from "./order-progress.ts";
 import { reconstructOrdersFromRows } from "./order-reconstruction.ts";
 import { eventScope, viewerIdOf, visibleOrders } from "./order-visibility.ts";

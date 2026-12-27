@@ -1,6 +1,6 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
-import { createDeskResolver } from "../journal/order-desks.ts";
+import { createDeskResolver } from "../lib/order-desks.ts";
 
 function lookupFrom(desks: Record<string, string>) {
   const calls: string[] = [];

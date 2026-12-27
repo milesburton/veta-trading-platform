@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   broadcastAll: vi.fn(),
   broadcastToUser: vi.fn(),
   broadcastToRoles: vi.fn(),
+  broadcastVisible: vi.fn(),
   send: vi.fn(),
   isReady: vi.fn(),
   publishAudit: vi.fn(),
@@ -80,6 +81,7 @@ vi.mock("../gateway/connections.ts", () => ({
   broadcastAll: h.broadcastAll,
   broadcastToUser: h.broadcastToUser,
   broadcastToRoles: h.broadcastToRoles,
+  broadcastVisible: h.broadcastVisible,
 }));
 vi.mock("../gateway/auth.ts", () => ({
   makeValidateToken: () => h.validateToken,
@@ -247,6 +249,7 @@ beforeEach(() => {
   h.broadcastAll.mockClear();
   h.broadcastToUser.mockClear();
   h.broadcastToRoles.mockClear();
+  h.broadcastVisible.mockClear();
   h.send.mockClear();
 });
 
@@ -548,21 +551,27 @@ test("[gateway] strips order detail from algo heartbeats", () => {
   });
 });
 
-test("[gateway] routes order events to the owner and to compliance", () => {
+test("[gateway] routes order events by entitlement, children by their order's desk", async () => {
   const orders = h.consumers.get("gateway-orders");
   assert(orders);
-  orders("orders.new", { userId: "t-1", userRole: "trader" });
-  assertEquals(h.broadcastToUser.mock.calls.length, 1);
-  assertEquals(h.broadcastToRoles.mock.calls[0][0], ["compliance", "admin"]);
-
-  h.broadcastToRoles.mockClear();
-  orders("orders.new", { userId: "a-1", userRole: "admin" });
-  assertEquals(h.broadcastToRoles.mock.calls.length, 0);
-
-  const broadcastsBefore = h.broadcastAll.mock.calls.length;
-  orders("orders.new", { orderId: "anonymous" });
-  assertEquals(h.broadcastAll.mock.calls.length, broadcastsBefore);
-  assertEquals(h.broadcastToRoles.mock.calls.at(-1)?.[0], ["compliance", "admin"]);
+  await orders("orders.submitted", { orderId: "o-1", userId: "t-1", desk: "fi" });
+  await orders("orders.child", { parentOrderId: "o-1", userId: "t-1" });
+  await orders("orders.rejected", { orderId: "o-unknown" });
+  assertEquals(
+    h.broadcastVisible.mock.calls.map((c) => c[0]),
+    [
+      { userId: "t-1", visibleTo: 4n, requires: 0n },
+      { userId: "t-1", visibleTo: 4n, requires: 0n },
+      { userId: null, visibleTo: 0n, requires: 0n },
+    ]
+  );
+  assertEquals(h.broadcastVisible.mock.calls[1][1], {
+    event: "orderEvent",
+    topic: "orders.child",
+    data: { parentOrderId: "o-1", userId: "t-1" },
+  });
+  assertEquals(h.broadcastToUser.mock.calls.length, 0);
+  assertEquals(h.broadcastAll.mock.calls.length, 0);
 });
 
 test("[gateway] routes rfq, dark pool and ccp events to the right audience", () => {
