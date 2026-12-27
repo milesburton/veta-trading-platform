@@ -78,7 +78,7 @@ Used by derivatives high-touch traders: grace, priya.
 | **frank**      | Desk head    | Read-only oversight across equity cash, equity derivs, and FI rates       |
 | **maya**       | Risk manager | Sets VaR/notional limits, halts trading on breach (read-only book access) |
 | **compliance** | Compliance   | Read-only audit, session replay, trade review                             |
-| **admin**      | Admin        | Mission Control, load test, LLM subsystem, RBAC                           |
+| **admin**      | Mission Control | Mission Control, load test, LLM subsystem, RBAC                           |
 
 ## Trading style enforcement
 
@@ -96,7 +96,7 @@ The default demo passcode is `veta-dev-passcode` (configurable via `OAUTH2_SHARE
 
 Nine `synthetic-trader-*` accounts with `role='trader'` generate realistic order flow during market hours so the platform has something to trade against without a human at the keyboard. Eight of them are the desk accounts, one per desk, each run by its own `synthetic-trader` container. The ninth, `synthetic-trader-1`, is the default account used when no desk is configured. These accounts are excluded from the `/personas` endpoint by prefix, so they never appear in the sign-in picker.
 
-One synthetic account is deliberately visible. `synthetic-trader-1-viewer` has `role='viewer'` and appears in the picker as "Synthetic Trader", so a person can watch the bot at work without being able to submit orders as it. The gateway and OMS already reject orders from the `viewer` role.
+One synthetic account is deliberately visible. `synthetic-trader-1-viewer` has `role='viewer'` and appears in the picker as "Sam Whitaker (watch only)", so a person can watch the bot at work without being able to submit orders as it. The gateway and OMS already reject orders from the `viewer` role.
 
 Each trader has a daily cap, set with `SYNTHETIC_TRADER_DAILY_NOTIONAL_CAP`. The default is $500,000. The equity high-touch trader has $5 million, because one of its share orders can be worth hundreds of thousands of dollars. The cap counts what has filled plus the unfilled part of orders still working. When an order expires, is cancelled or is rejected, its unfilled value is given back, so orders that never trade do not use up the day. The trader's count is kept in memory and starts again after a restart.
 
@@ -113,3 +113,24 @@ A trader only places orders while its desk's market is open. Equities and deriva
 While its desk is closed, a trader pauses instead of waking up only to skip each tick. It logs `desk closed, pausing` once, with the time the desk next opens, and then sleeps until that time, rechecking at least once an hour. It also stops polling prices and stops refreshing its login token, because every refresh creates a session on the server. When the desk opens, it logs `desk open, resuming`, fetches prices and a fresh token, and carries on.
 
 To let a trader trade at any hour in development, set `SYNTHETIC_TRADER_IGNORE_MARKET_HOURS=true`. It defaults to `false`, and one setting covers all desks.
+
+## Display names
+
+Every account has a realistic display name (migration `0048_real_trader_names`), so blotters, alerts and the persona picker never show an id. The synthetic traders keep their `synthetic-trader-*` ids and 🤖 avatar, and their display names are:
+
+| Id | Display name |
+|---|---|
+| `synthetic-trader-equity-high-touch` | Marcus Webb |
+| `synthetic-trader-equity-low-touch` | Hannah Kowalski |
+| `synthetic-trader-fi-voice` | Tom Gallagher |
+| `synthetic-trader-fx-electronic` | Ines Duarte |
+| `synthetic-trader-fx-high-touch` | Daniel Osei |
+| `synthetic-trader-derivatives-high-touch` | Chloe Laurent |
+| `synthetic-trader-derivatives-low-touch` | Ravi Menon |
+| `synthetic-trader-commodities-voice` | Erik Lindqvist |
+| `synthetic-trader-1` | Sam Whitaker |
+| `test-full-trader` (integration tests, not shown in the picker) | Felix Moreau |
+
+Self-registration enforces the same rule (`display-name.ts`): a first and last name, letters only (accents, hyphens and apostrophes allowed), 3 to 60 characters, and different from the username.
+
+The `admin` account ("Mission Control") appears in the picker only when `LOCAL_ADMIN_SIGN_IN=true`. Production leaves it off, so the public demo passcode can't open an admin session. Administrators reach Mission Control through single sign-on.

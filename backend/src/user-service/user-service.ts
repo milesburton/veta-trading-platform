@@ -28,6 +28,7 @@ import {
 } from "./account-audit.ts";
 import { hashPassword, verifyPassword } from "./credentials.ts";
 import { type DirectoryEntry, directoryFor } from "./directory.ts";
+import { displayNameError } from "./display-name.ts";
 import {
   buildAuthorizationUrl,
   createJwksClient,
@@ -635,7 +636,7 @@ async function handle(req: Request): Promise<Response> {
          LEFT JOIN users.trading_limits l ON l.user_id = u.id
          WHERE u.role = ANY($1::text[])
            AND u.auth_source = 'local'
-           AND u.id <> 'loadgen'
+           AND u.id NOT IN ('loadgen', 'test-full-trader')
            AND (u.id NOT LIKE 'synthetic-trader-%'
                 OR (u.id LIKE 'synthetic-trader-%-viewer' AND u.role = 'viewer'))
          ORDER BY
@@ -1354,9 +1355,8 @@ async function handle(req: Request): Promise<Response> {
     if (!body.password || body.password.length < 8) {
       return jsonError("password must be at least 8 characters", 400);
     }
-    if (!body.name || body.name.trim().length < 1) {
-      return jsonError("display name required", 400);
-    }
+    const nameError = displayNameError(body.name, userId);
+    if (nameError) return jsonError(nameError, 400);
     const archetype = getTraderArchetype(body.archetype);
     if (!archetype) return jsonError("unknown trader archetype", 400);
 
