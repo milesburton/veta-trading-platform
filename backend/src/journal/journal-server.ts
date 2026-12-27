@@ -23,6 +23,7 @@ import { ingestTick, serveCandles } from "./candles.ts";
 import { createSingleFlightCache } from "./data-depth-cache.ts";
 import { type ArchivedExecution, fillEventId, missingFillPayloads } from "./fill-reconciliation.ts";
 import { computeLatencyMetrics } from "./latency-metrics.ts";
+import { BACKFILL_SQL, backfillMasks, toBatchResult } from "./mask-backfill.ts";
 import { decodeOrderId, summariseFills } from "./order-progress.ts";
 import { reconstructOrdersFromRows } from "./order-reconstruction.ts";
 import { eventScope, viewerIdOf, visibleOrders } from "./order-visibility.ts";
@@ -218,6 +219,31 @@ async function pruneOldEvents(): Promise<void> {
 const PRUNE_INTERVAL_MS = Number(process.env.JOURNAL_PRUNE_INTERVAL_MS) || 60 * 60 * 1_000;
 setTimeout(() => pruneOldEvents().catch(() => {}), 30_000);
 setInterval(() => pruneOldEvents().catch(() => {}), PRUNE_INTERVAL_MS);
+
+async function runBackfillBatch(afterId: number, upToId: number, limit: number) {
+  const c = await journalPool.connect();
+  try {
+    const { rows } = await c.queryArray(BACKFILL_SQL, [afterId, upToId, limit]);
+    return toBatchResult(rows[0]);
+  } finally {
+    c.release();
+  }
+}
+
+async function backfillJournalMasks(): Promise<void> {
+  try {
+    const c = await journalPool.connect();
+    const { rows } = await c
+      .queryArray("SELECT COALESCE(max(id), 0) FROM journal.events")
+      .finally(() => c.release());
+    const updated = await backfillMasks(runBackfillBatch, Number(rows[0]?.[0] ?? 0));
+    logger.info(`Mask backfill: ${updated} journal rows given a desk mask`);
+  } catch (err) {
+    logger.warn("Mask backfill failed", { err: err as Error });
+  }
+}
+
+setTimeout(() => void backfillJournalMasks(), 60_000);
 
 const REGULATORY_WRITE_ATTEMPTS = 3;
 
