@@ -1731,6 +1731,9 @@ jobs:
           VETA_DEMO_MODE: "true"
           LOCAL_ADMIN_SIGN_IN: "true"
           MARKET_SIM_ALLOW_OUT_OF_HOURS: "true"
+          # The gate serves the app at http://localhost; without this the CSRF check
+          # refuses every signed-in browser mutation (e.g. log out) as cross-origin.
+          CORS_ALLOWED_ORIGINS: http://localhost
         run: |
           set -euo pipefail
           docker compose -f compose.yml -f compose.gate.yml --profile trading up -d
