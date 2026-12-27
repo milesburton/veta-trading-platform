@@ -202,8 +202,14 @@ The job fails when:
 - the stack does not start or sign-in fails, so a run that tested nothing is never green;
 - a k6 threshold is breached;
 - no order fills while US equities are open;
-- p95 is at least 50% slower than the average of up to seven earlier runs. A 25%
-  slowdown is a warning. The margins are wide because shared runners vary.
+- p95 is at least 50% slower than the median of up to seven earlier runs. A 25%
+  slowdown is a warning. The margins are wide because shared runners vary. When
+  the runner's CPU was at least 90% busy during the run, a 50% slowdown is only a
+  warning, because the runner rather than VETA was the bottleneck.
+
+The fill check retries each `docker compose exec` call up to three times, since a
+saturated runner sometimes drops one. If the journal consumer group cannot be
+found, the check counts orders without waiting for journal lag and warns.
 
 Runs on `main` commit their summary JSON to `docs/site/src/data/loadtest/`. Service
 logs are attached to failed runs. Failures also post to Discord if the

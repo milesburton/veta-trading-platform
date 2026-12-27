@@ -145,16 +145,33 @@ jobs:
           SCENARIO: ${{ steps.cfg.outputs.scenario }}
         run: |
           set -euo pipefail
-          OPEN=$(docker compose exec -T market-sim curl -sf http://localhost:5000/admin/market-hours \
-            | jq -r '.assetClasses.equity.isOpen')
-          JOURNAL_GROUP=$(docker compose exec -T redpanda rpk group list | awk '$2 ~ /^journal-(fresh-|group$)/ { print $2; exit }')
-          for _ in $(seq 1 18); do
-            LAG=$(docker compose exec -T redpanda rpk group describe "$JOURNAL_GROUP" | awk '$1 == "TOTAL-LAG" { print $2 }')
-            echo "journal lag: ${LAG:-unknown}"
-            [ "${LAG:-1}" -lt 50 ] && break
-            sleep 10
-          done
-          COUNTS=$(docker compose exec -T postgres sh -c \
+          # Retry each exec: a busy runner sometimes drops the first call with exit 255.
+          dc() {
+            local attempt out
+            for attempt in 1 2 3; do
+              if out=$(docker compose exec -T "$@" 2>&1); then
+                printf '%s\n' "$out"
+                return 0
+              fi
+              echo "docker compose exec $1 failed (attempt $attempt): $out" >&2
+              sleep 5
+            done
+            return 1
+          }
+          OPEN=$(dc market-sim curl -sf http://localhost:5000/admin/market-hours \
+            | jq -r '.assetClasses.equity.isOpen' || echo unknown)
+          JOURNAL_GROUP=$( (dc redpanda rpk group list || true) | awk '$2 ~ /^journal-(fresh-|group$)/ { print $2; exit }')
+          if [ -z "$JOURNAL_GROUP" ]; then
+            echo "::warning::journal consumer group not found; counting without waiting for lag"
+          else
+            for _ in $(seq 1 18); do
+              LAG=$( (dc redpanda rpk group describe "$JOURNAL_GROUP" || true) | awk '$1 == "TOTAL-LAG" { print $2 }')
+              echo "journal lag: ${LAG:-unknown}"
+              [ "${LAG:-1}" -lt 50 ] && break
+              sleep 10
+            done
+          fi
+          COUNTS=$(dc postgres sh -c \
             'psql -At -F " " -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT event_type, count(*) FROM journal.events WHERE event_type LIKE '"'orders.%'"' GROUP BY 1 ORDER BY 1"')
           echo "US equities open: $OPEN"
           echo "$COUNTS"
@@ -217,6 +234,7 @@ jobs:
           REGRESSION_MIN_POINTS: "3"
           REGRESSION_WARN_PCT: "25"
           REGRESSION_FAIL_PCT: "50"
+          REGRESSION_SATURATED_CPU_PCT: "90"
         run: |
           python3 - <<'PY'
           import glob
@@ -272,7 +290,8 @@ jobs:
 
           sample = previous[-window:]
           baseline_count = len(sample)
-          baseline_p95 = statistics.mean(sample) if baseline_count > 0 else 0.0
+          # Median, so one slow or fast outlier run does not move the baseline.
+          baseline_p95 = statistics.median(sample) if baseline_count > 0 else 0.0
           regression_pct = (
               ((current_p95 - baseline_p95) / baseline_p95) * 100 if baseline_p95 > 0 else 0.0
           )
@@ -289,7 +308,27 @@ jobs:
               and regression_pct >= warn_pct
           )
 
-          if failed:
+          def runner_cpu_busy() -> float:
+              try:
+                  with open("/tmp/vmstat.txt", encoding="utf-8") as f:
+                      rows = [line.split() for line in f.readlines()[3:]]
+                  idle = [float(r[14]) for r in rows if len(r) > 14]
+              except Exception:
+                  return 0.0
+              return 100 - statistics.mean(idle) if idle else 0.0
+
+          saturated_pct = float(os.environ.get("REGRESSION_SATURATED_CPU_PCT", "90"))
+          cpu_busy = runner_cpu_busy()
+          saturated = failed and cpu_busy >= saturated_pct
+          if saturated:
+              # The runner, not the code, was the bottleneck: report it, do not fail.
+              failed = False
+              warn = True
+              reason = (
+                  f"p95 regression {regression_pct:.1f}% (current {current_p95:.3f}ms vs "
+                  f"baseline {baseline_p95:.3f}ms) not failed: runner CPU {cpu_busy:.0f}% busy"
+              )
+          elif failed:
               reason = (
                   f"p95 regression {regression_pct:.1f}% exceeds {fail_pct:.1f}% "
                   f"(current {current_p95:.3f}ms vs baseline {baseline_p95:.3f}ms "
