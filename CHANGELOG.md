@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.155.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.154.0...veta-trading-platform-v1.155.0) (2026-12-27)
+
+
+### Features
+
+* **journal:** store desk and visibility masks on journal events (ADR 0022 phase 2a) ([#1594](https://github.com/milesburton/veta-trading-platform/issues/1594)) ([6fb9d80](https://github.com/milesburton/veta-trading-platform/commit/6fb9d8010f25b956ebcd3a1ff6e4e8d0e2dbca26)), closes [#1584](https://github.com/milesburton/veta-trading-platform/issues/1584)
+
 ## [1.154.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.3...veta-trading-platform-v1.154.0) (2026-12-27)
 
 
