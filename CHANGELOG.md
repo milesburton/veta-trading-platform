@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.153.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.0...veta-trading-platform-v1.153.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **frontend:** make panel linking work in every preset workspace ([#1578](https://github.com/milesburton/veta-trading-platform/issues/1578)) ([6d99605](https://github.com/milesburton/veta-trading-platform/commit/6d9960596c564f10846abe28de123193711d2849))
+
 ## [1.153.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.152.1...veta-trading-platform-v1.153.0) (2026-12-27)
 
 
