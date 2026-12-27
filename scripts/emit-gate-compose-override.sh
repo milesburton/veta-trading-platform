@@ -13,6 +13,10 @@ mapfile -t SERVICES < <(grep -v '^\s*$' "$SERVICES_FILE")
   echo "    volumes: !override"
   echo "      - /var/run/docker.sock:/var/run/docker.sock:ro"
   echo "      - ./traefik.gate.yml:/traefik.yml:ro"
+  # The gate is plain HTTP on :80. Publishing 443/8888 as well only lets a stray
+  # listener on the runner fail the whole gate ("address already in use").
+  echo "    ports: !override"
+  echo "      - \"80:80\""
   for svc in "${SERVICES[@]}"; do
     echo "  ${svc}:"
     echo "    image: ghcr.io/milesburton/veta-trading-platform/${svc}:${TAG}"

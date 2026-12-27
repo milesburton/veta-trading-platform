@@ -1993,12 +1993,19 @@ jobs:
       - name: Generate ${{ matrix.service }} SBOM
         id: sbom
         if: steps.digest.outcome == 'success'
+        # The image is already pushed; a Syft download outage (503) must not fail the
+        # publish. Signing still runs and skips only the SBOM attestation.
+        continue-on-error: true
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c
         with:
           image: ${{ steps.digest.outputs.ref }}
           format: spdx-json
           output-file: sbom-${{ matrix.service }}.spdx.json
           artifact-name: sbom-${{ matrix.service }}.spdx.json
+
+      - name: Warn that ${{ matrix.service }} has no SBOM
+        if: steps.sbom.outcome == 'failure'
+        run: echo "::warning::SBOM generation failed for ${{ matrix.service }}; image signed without an SBOM attestation."
 
       - name: Sign ${{ matrix.service }} image and attest its SBOM
         if: steps.digest.outcome == 'success'
