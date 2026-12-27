@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.153.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.2...veta-trading-platform-v1.153.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **frontend:** build every layout without panels the user cannot open ([#1586](https://github.com/milesburton/veta-trading-platform/issues/1586)) ([546f573](https://github.com/milesburton/veta-trading-platform/commit/546f57397370746053d9fa1c2bcb356d0696e5b9))
+
 ## [1.153.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.1...veta-trading-platform-v1.153.2) (2026-12-27)
 
 
