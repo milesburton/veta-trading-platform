@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.152.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.152.0...veta-trading-platform-v1.152.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **auth:** always finish logging off, and log sign-ins and log offs ([#1575](https://github.com/milesburton/veta-trading-platform/issues/1575)) ([d33192b](https://github.com/milesburton/veta-trading-platform/commit/d33192b22f77694f82d6b363679e214e1b72e8d9)), closes [#1557](https://github.com/milesburton/veta-trading-platform/issues/1557)
+
 ## [1.152.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.151.0...veta-trading-platform-v1.152.0) (2026-12-27)
 
 
