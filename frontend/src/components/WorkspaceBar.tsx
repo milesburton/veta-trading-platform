@@ -3,6 +3,7 @@ import { publishSharedWorkspace } from "@veta/frontend/hooks/useWorkspaceSync.ts
 import type { TradingStyle } from "@veta/frontend/store/authSlice.ts";
 import type { IJsonModel, Model } from "flexlayout-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { accessFor, withoutBlockedPanels } from "./dashboard/layoutAccess.ts";
 import { CHANNEL_WIRING_VERSION, syncPresetChannels } from "./dashboard/presetChannels.ts";
 import {
   makeAdministrationModel,
@@ -176,6 +177,16 @@ function traderPresetsForStyle(tradingStyle?: TradingStyle) {
   );
 }
 
+// The user's presets, each built without the panels they cannot open.
+function presetsFor(role?: string, tradingStyle?: TradingStyle) {
+  const presets = role === "admin" ? ADMIN_PRESET_WORKSPACES : traderPresetsForStyle(tradingStyle);
+  const canOpen = accessFor(role, tradingStyle);
+  return presets.map((preset) => ({
+    ...preset,
+    makeModel: () => withoutBlockedPanels(preset.makeModel(), canOpen),
+  }));
+}
+
 export function seedWorkspaces(
   role?: string,
   tradingStyle?: TradingStyle
@@ -183,7 +194,7 @@ export function seedWorkspaces(
   workspaces: Workspace[];
   layouts: Record<string, IJsonModel>;
 } {
-  const presets = role === "admin" ? ADMIN_PRESET_WORKSPACES : traderPresetsForStyle(tradingStyle);
+  const presets = presetsFor(role, tradingStyle);
   const workspaces = presets.map(({ id, name, locked }) => ({
     id,
     name,
@@ -226,7 +237,7 @@ export function reconcilePresetWorkspaces(
   removed: string[];
   rewired: string[];
 } {
-  const presets = role === "admin" ? ADMIN_PRESET_WORKSPACES : traderPresetsForStyle(tradingStyle);
+  const presets = presetsFor(role, tradingStyle);
   const canPrune = role === "admin" || !!tradingStyle;
   const allowedIds = new Set(presets.map((preset) => preset.id));
   const isDisallowedPreset = (w: Workspace) =>
@@ -261,7 +272,7 @@ export function reconcilePresetWorkspaces(
     merged.splice(insertAfter + 1, 0, entry);
   }
 
-  const rewiring = rewirePresets(merged, keptLayouts, presets);
+  const rewiring = rewirePresets(merged, keptLayouts, presets, accessFor(role, tradingStyle));
   return {
     workspaces: rewiring.workspaces,
     layouts: { ...keptLayouts, ...rewiring.layouts, ...newLayouts },
@@ -272,11 +283,13 @@ export function reconcilePresetWorkspaces(
 }
 
 // Brings each saved preset layout up to the presets' channel wiring once per
-// CHANNEL_WIRING_VERSION, so channel changes a user makes afterwards are kept.
+// CHANNEL_WIRING_VERSION, so channel changes a user makes afterwards are kept. Panels the
+// user cannot open are dropped at the same time.
 function rewirePresets(
   workspaces: Workspace[],
   layouts: Record<string, IJsonModel>,
-  presets: readonly { id: string; name: string; makeModel: () => IJsonModel }[]
+  presets: readonly { id: string; name: string; makeModel: () => IJsonModel }[],
+  canOpen: Parameters<typeof withoutBlockedPanels>[1]
 ): { workspaces: Workspace[]; layouts: Record<string, IJsonModel>; rewired: string[] } {
   const presetById = new Map(presets.map((preset) => [preset.id, preset]));
   const due = workspaces.filter(
@@ -285,7 +298,10 @@ function rewirePresets(
   const dueIds = new Set(due.map((w) => w.id));
   const synced = due.map((w) => [
     w.id,
-    syncPresetChannels(layouts[w.id], presetById.get(w.id)?.makeModel() ?? layouts[w.id]).model,
+    syncPresetChannels(
+      withoutBlockedPanels(layouts[w.id], canOpen),
+      presetById.get(w.id)?.makeModel() ?? layouts[w.id]
+    ).model,
   ]);
   return {
     workspaces: workspaces.map((w) =>

@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useDashboard } from "./DashboardContext.tsx";
-import { LAYOUT_TEMPLATES } from "./layoutModels.ts";
+import { templatesFor } from "./layoutAccess.ts";
 import type { LayoutItem } from "./layoutUtils.ts";
 import { wouldCreateCycleIn, wouldCreateCycleOut } from "./layoutUtils.ts";
 import { getPanelComponent } from "./panelComponents.ts";
@@ -403,15 +403,12 @@ function CandleChartPanel({ incoming }: { incoming: ChannelNumber | null }) {
   );
 }
 
-const ADMIN_ONLY_TEMPLATE_IDS = new Set(["admin"]);
-
 function EmptyWorkspace() {
   const { resetLayout } = useDashboard();
   const userRole = useAppSelector((s) => s.auth.user?.role);
+  const tradingStyle = useAppSelector((s) => s.auth.limits?.trading_style);
 
-  const templates = LAYOUT_TEMPLATES.filter(
-    (t) => t.id !== "clear" && (!ADMIN_ONLY_TEMPLATE_IDS.has(t.id) || userRole === "admin")
-  );
+  const templates = templatesFor(userRole, tradingStyle).filter((t) => t.id !== "clear");
 
   return (
     <div className="absolute inset-0 z-10 overflow-y-auto bg-page">

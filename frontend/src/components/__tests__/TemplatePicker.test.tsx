@@ -15,6 +15,9 @@ vi.mock("../../store/hooks.ts", () => ({
 
 vi.mock("../DashboardLayout.tsx", () => ({
   useDashboard: () => ({ resetLayout }),
+}));
+
+vi.mock("../dashboard/layoutModels.ts", () => ({
   LAYOUT_TEMPLATES: [
     {
       id: "overview",
@@ -29,6 +32,7 @@ vi.mock("../DashboardLayout.tsx", () => ({
       description: "Admin layout",
       model: { layout: { type: "row", children: [] } },
       locked: true,
+      adminOnly: true,
     },
     {
       id: "fi-trading",

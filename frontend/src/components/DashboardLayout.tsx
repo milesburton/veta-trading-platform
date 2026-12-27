@@ -7,7 +7,6 @@ export {
 export { DashboardLayout } from "./dashboard/DashboardLayout.tsx";
 
 export {
-  LAYOUT_TEMPLATES,
   makeAdministrationModel,
   makeAdminModel,
   makeAdminObservabilityModel,
