@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.155.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.155.0...veta-trading-platform-v1.155.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **user-service:** purge expired sessions and revoke old synthetic trader tokens ([#1601](https://github.com/milesburton/veta-trading-platform/issues/1601)) ([fb042a0](https://github.com/milesburton/veta-trading-platform/commit/fb042a054719dfdceae9fc502577e251dd73563c)), closes [#1573](https://github.com/milesburton/veta-trading-platform/issues/1573)
+
 ## [1.155.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.154.0...veta-trading-platform-v1.155.0) (2026-12-27)
 
 
