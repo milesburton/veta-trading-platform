@@ -2717,6 +2717,8 @@ export const LAYOUT_TEMPLATES: {
   model: IJsonModel;
   locked?: boolean;
   styles?: TradingStyle[];
+  /** Offered to admins only. */
+  adminOnly?: boolean;
 }[] = [
   {
     id: "full",
@@ -2745,8 +2747,7 @@ export const LAYOUT_TEMPLATES: {
     id: "analysis",
     locked: true,
     label: "Equities Analysis",
-    description:
-      "Equities chart, depth, ladder, news, and forward projections, no options or FI panels",
+    description: "Equities chart, depth, ladder, news, and trade ideas, no options or FI panels",
     model: makeAnalysisModel(),
     styles: ["high_touch", "low_touch", "oversight"],
   },
@@ -2771,13 +2772,14 @@ export const LAYOUT_TEMPLATES: {
     id: "commodities-analysis",
     locked: true,
     label: "Commodities Analysis",
-    description: "Heatmap, forward projections, scenario shocks, news, and signal recommendations",
+    description: "Heatmap, chart, forward projections, news, and signal recommendations",
     model: makeCommoditiesAnalysisModel(),
     styles: ["commodities_voice", "oversight"],
   },
   {
     id: "admin",
     locked: true,
+    adminOnly: true,
     label: "Mission Control",
     description: "Heatmap + mission control panels, observability, system config, news sources",
     model: makeAdminModel(),
@@ -2785,6 +2787,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "market-feeds",
     locked: true,
+    adminOnly: true,
     label: "Market Feeds",
     description:
       "Live heatmap with market ladder, data source overrides, feed controls, and news sources",
@@ -2793,6 +2796,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "system-status",
     locked: true,
+    adminOnly: true,
     label: "System Status",
     description: "Service health, throughput gauges, estate overview, and native observability",
     model: makeSystemStatusModel(),
@@ -2800,6 +2804,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "noc",
     locked: true,
+    adminOnly: true,
     label: "NOC Wallboard",
     description:
       "Unattended wall display with estate overview, live alerts, and observability latency/error views",
@@ -2808,6 +2813,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "pipeline-ops",
     locked: true,
+    adminOnly: true,
     label: "Pipeline Ops",
     description:
       "Live algo pipeline, leaderboard, throughput, decision log, fills, and order audit",
@@ -2816,6 +2822,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "administration",
     locked: true,
+    adminOnly: true,
     label: "Administration",
     description: "Desk limits and RBAC, load testing, and LLM subsystem controls",
     model: makeAdministrationModel(),
@@ -2857,7 +2864,8 @@ export const LAYOUT_TEMPLATES: {
     id: "fi-analysis",
     locked: true,
     label: "FI Analysis",
-    description: "Yield curve, price fan, vol profile, and scenario matrix, no order entry",
+    description:
+      "Yield curve, spreads, duration ladder, rate options, and rates book, no order entry",
     model: makeFiAnalysisModel(),
     styles: ["fi_voice", "oversight"],
   },
@@ -2888,6 +2896,7 @@ export const LAYOUT_TEMPLATES: {
   {
     id: "admin-observability",
     locked: true,
+    adminOnly: true,
     label: "Observability (admin)",
     description:
       "Admin superset: estate, service health, throughput, alerts, risk dashboard, observability panel, session replay, algo leaderboard, order progress, decision log, blotter, executions.",

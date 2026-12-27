@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`276` components analysed.
+`277` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -54,11 +54,12 @@ graph TD
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
 | DashboardContext | `components/dashboard/DashboardContext.tsx` | 3 (layoutModels, layoutUtils, panelRegistry) | 4 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout) |
-| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 5 (DashboardContext, layoutModels, layoutUtils, panelComponents, panelRegistry) | 1 (DashboardLayout) |
-| layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, DashboardLayout, layoutUtils) |
+| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 5 (DashboardContext, layoutAccess, layoutUtils, panelComponents, panelRegistry) | 1 (DashboardLayout) |
+| layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
+| layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
-| panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 12 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +6 more) |
+| panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
 | presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
 | DataDepthPanel | `components/DataDepthPanel.tsx` | 1 (DataDepthDrawer) | 0 (n/a) |
@@ -181,13 +182,13 @@ graph TD
 | StatusDot | `components/StatusDot.tsx` | 0 (n/a) | 2 (ServiceRow, ServiceStatus) |
 | StrategyParams | `components/StrategyParams.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | SymbolSearchBar | `components/SymbolSearchBar.tsx` | 0 (n/a) | 0 (n/a) |
-| TemplatePicker | `components/TemplatePicker.tsx` | 1 (DashboardLayout) | 1 (StatusBar) |
+| TemplatePicker | `components/TemplatePicker.tsx` | 2 (layoutAccess, DashboardLayout) | 1 (StatusBar) |
 | ThroughputGaugesPanel | `components/ThroughputGaugesPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | TradeRecommendationPanel | `components/TradeRecommendationPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | UniverseBadge | `components/UniverseBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | VolatilityProfilePanel | `components/VolatilityProfilePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | VolSurfacePanel | `components/VolSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| WorkspaceBar | `components/WorkspaceBar.tsx` | 4 (presetChannels, DashboardLayout, SharedWorkspaceBrowser, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
+| WorkspaceBar | `components/WorkspaceBar.tsx` | 5 (layoutAccess, presetChannels, DashboardLayout, SharedWorkspaceBrowser, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
 | WorkspaceListItem | `components/WorkspaceBar/WorkspaceListItem.tsx` | 1 (WorkspaceBar) | 1 (WorkspaceBar) |
 | WorldClocksPanel | `components/WorldClocksPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | YieldCurvePanel | `components/YieldCurvePanel.tsx` | 0 (n/a) | 0 (n/a) |

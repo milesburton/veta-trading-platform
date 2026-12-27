@@ -1,17 +1,8 @@
 import { useSignal } from "@preact/signals-react";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { useEffect, useRef } from "react";
-import { LAYOUT_TEMPLATES, useDashboard } from "./DashboardLayout.tsx";
-
-// Templates only available to admins
-const ADMIN_ONLY_TEMPLATES = new Set([
-  "admin",
-  "market-feeds",
-  "system-status",
-  "noc",
-  "pipeline-ops",
-  "administration",
-]);
+import { templatesFor } from "./dashboard/layoutAccess.ts";
+import { useDashboard } from "./DashboardLayout.tsx";
 
 export function TemplatePicker() {
   const open = useSignal(false);
@@ -20,11 +11,7 @@ export function TemplatePicker() {
   const userRole = useAppSelector((s) => s.auth.user?.role);
   const tradingStyle = useAppSelector((s) => s.auth.limits?.trading_style);
 
-  const visibleTemplates = LAYOUT_TEMPLATES.filter((tpl) => {
-    if (ADMIN_ONLY_TEMPLATES.has(tpl.id)) return userRole === "admin";
-    if (!tpl.styles) return true;
-    return !!tradingStyle && tpl.styles.includes(tradingStyle);
-  });
+  const visibleTemplates = templatesFor(userRole, tradingStyle);
 
   useEffect(() => {
     if (!open.value) return;

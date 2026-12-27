@@ -79,6 +79,6 @@ The Panel Reference page in the Astro docs picks up the new panel automatically 
   - a panel showing an instrument must hear a broadcaster that sends one;
   - channels may only be set where `PANEL_CHANNEL_CAPS` allows them.
 
-  Saved copies of preset workspaces take the template's channels once per `CHANNEL_WIRING_VERSION` (`presetChannels.ts`, matched by tab id). Bump that version when you change a template's wiring, so the fix reaches existing users. Later channel changes a user makes are kept.
+  Saved copies of preset workspaces take the template's channels once per `CHANNEL_WIRING_VERSION` (`presetChannels.ts`, matched by tab id). Bump that version when you change a template's wiring or panels, so the fix reaches existing users; the same pass drops panels the user cannot open (`layoutAccess.ts`). Later channel changes a user makes are kept.
 - **Test-state shape**, many tests preload Redux state; if your panel reads a slice that test fixtures haven't populated, you'll see `Cannot read properties of undefined`. Either add the field to the fixture or default it in the panel.
 - **Stale screenshots**, if you edit the panel, re-run `panel-walkthrough.spec.ts` before merging or the docs site will show the old screenshot. CI does this automatically on main.

@@ -18,6 +18,7 @@ Every panel has a `PANEL_PERMISSIONS` entry defining which roles can access it, 
 The `canAccessPanel(panelId, role, tradingStyle)` function is the single source of truth, used by:
 
 - **ComponentPicker**: filters the "Add Panel" dropdown
+- **Layouts** (`layoutAccess.ts`): preset workspaces, saved copies of presets, the ⊞ Layout picker and the empty-workspace grid are all built without the panels the user cannot open. A template is offered only if it is not admin-only (`adminOnly`), matches the user's trading style, and the user can open at least half of its panels.
 - **DashboardLayout factory**: renders "no permission" message for unauthorised panels in saved layouts
 
 ## Enforcement points

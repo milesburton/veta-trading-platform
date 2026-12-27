@@ -16,7 +16,7 @@ async function switchLayout(app: AppPage, label: string) {
 test.describe("Observability layout", () => {
   test("switching to Observability shows Service Health and Throughput tabs", async ({ page }) => {
     const app = new AppPage(page);
-    await app.gotoAsTrader();
+    await app.gotoAsAdmin();
 
     await switchLayout(app, "Observability");
 
@@ -26,7 +26,7 @@ test.describe("Observability layout", () => {
 
   test("Observability layout includes Estate Overview and Observability tabs", async ({ page }) => {
     const app = new AppPage(page);
-    await app.gotoAsTrader();
+    await app.gotoAsAdmin();
 
     await switchLayout(app, "Observability");
 
@@ -46,6 +46,19 @@ test.describe("Observability layout", () => {
     await expect(
       page.locator(".flexlayout__tab_button", { hasText: /Market Ladder/i })
     ).not.toBeVisible();
+  });
+
+  test("a trader's Observability layout leaves out panels they cannot open", async ({ page }) => {
+    const app = new AppPage(page);
+    await app.gotoAsTrader();
+
+    await switchLayout(app, "Observability");
+
+    await expect(await app.panelByTitle(/Service Health/i)).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator(".flexlayout__tab_button", { hasText: /Throughput/i })).toHaveCount(
+      0
+    );
+    await expect(page.getByText("You do not have permission to view this panel")).toHaveCount(0);
   });
 
   test("Observability layout shows Algo Leaderboard and Decision Log", async ({ page }) => {

@@ -1,6 +1,6 @@
 {
-  "totalComponents": 276,
-  "totalEdges": 239,
+  "totalComponents": 277,
+  "totalEdges": 243,
   "nodes": [
     {
       "name": "App",
@@ -665,7 +665,7 @@
     {
       "name": "TemplatePicker",
       "path": "components/TemplatePicker.tsx",
-      "importCount": 1,
+      "importCount": 2,
       "importedByCount": 1
     },
     {
@@ -707,7 +707,7 @@
     {
       "name": "WorkspaceBar",
       "path": "components/WorkspaceBar.tsx",
-      "importCount": 4,
+      "importCount": 5,
       "importedByCount": 2
     },
     {
@@ -735,6 +735,12 @@
       "importedByCount": 1
     },
     {
+      "name": "layoutAccess",
+      "path": "components/dashboard/layoutAccess.ts",
+      "importCount": 2,
+      "importedByCount": 3
+    },
+    {
       "name": "layoutModels",
       "path": "components/dashboard/layoutModels.ts",
       "importCount": 1,
@@ -756,7 +762,7 @@
       "name": "panelRegistry",
       "path": "components/dashboard/panelRegistry.ts",
       "importCount": 0,
-      "importedByCount": 12
+      "importedByCount": 13
     },
     {
       "name": "presetChannels",
