@@ -1,7 +1,9 @@
 import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
 import {
+  GUEST_PURGE_BATCH_SQL,
   PURGE_BATCH_SQL,
+  purgeAbandonedGuests,
   purgeExpiredSessions,
   runSessionPurge,
   startSessionPurge,
@@ -78,7 +80,38 @@ test("[session-purge] runSessionPurge swallows database errors and releases the 
       },
     });
   await runSessionPurge({ connect });
-  assertEquals(released, 1);
+  assertEquals(released, 2, "both the session and the guest purge ran and released");
+});
+
+test("[guest-purge] deletes only guests with no session, with their own rows, bounded by LIMIT", () => {
+  const sql = GUEST_PURGE_BATCH_SQL;
+  assert(sql.includes("u.role = 'guest'"));
+  assert(sql.includes("NOT EXISTS (SELECT 1 FROM users.sessions s WHERE s.user_id = u.id)"));
+  assert(sql.includes("LIMIT $1"));
+  for (const table of ["trading_limits", "user_preferences", "user_alerts", "shared_workspaces"]) {
+    assert(sql.includes(`DELETE FROM users.${table}`), `${table} rows go with the guest`);
+  }
+  assert(sql.endsWith("DELETE FROM users.users WHERE id IN (SELECT id FROM doomed)"));
+});
+
+test("[guest-purge] loops in batches like the session purge", async () => {
+  const pool = fakePool([2, 1]);
+  const total = await purgeAbandonedGuests({
+    connect: pool.connect,
+    batchSize: 2,
+    sleep: () => Promise.resolve(),
+  });
+  assertEquals(total, 3);
+  assert(pool.calls.every((c) => c.sql === GUEST_PURGE_BATCH_SQL));
+});
+
+test("[session-purge] runSessionPurge purges sessions before guests", async () => {
+  const pool = fakePool([0, 0]);
+  await runSessionPurge({ connect: pool.connect });
+  assertEquals(
+    pool.calls.map((c) => c.sql),
+    [PURGE_BATCH_SQL, GUEST_PURGE_BATCH_SQL]
+  );
 });
 
 test("[session-purge] startSessionPurge runs at once, then on the interval, and stops", async () => {

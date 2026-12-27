@@ -13,6 +13,18 @@ export function forwardedCookieHeader(req: Request): string | null {
   return forwarded.length > 0 ? forwarded.join("; ") : null;
 }
 
+// Who is calling, for services that log sign-ins (scripted guest sign-ins, #1574).
+const CLIENT_HEADERS: readonly string[] = ["user-agent", "cf-connecting-ip", "x-forwarded-for"];
+
+export function clientHeaders(req: Request): Record<string, string> {
+  return Object.fromEntries(
+    CLIENT_HEADERS.flatMap((name) => {
+      const value = req.headers.get(name);
+      return value ? [[name, value]] : [];
+    })
+  );
+}
+
 export async function proxyPost(
   internalUrl: string,
   req: Request,
@@ -26,6 +38,7 @@ export async function proxyPost(
     const res = await fetch(internalUrl, {
       method: "POST",
       headers: {
+        ...clientHeaders(req),
         "Content-Type": "application/json",
         ...(cookie ? { Cookie: cookie } : {}),
         ...extraHeaders,
