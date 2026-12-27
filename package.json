@@ -77,6 +77,7 @@
     "#veta/settlement": "./backend/src/lib/settlement.ts",
     "#veta/time-scale": "./backend/src/lib/time-scale.ts",
     "#veta/rate-limit": "./backend/src/lib/rate-limit.ts",
+    "#veta/entitlements": "./backend/src/lib/entitlements.ts",
     "#veta/wait-for": "./backend/src/lib/wait-for.ts",
     "#veta/schemas": "./backend/src/schemas/index.ts",
     "#veta/schemas/primitives": "./backend/src/schemas/primitives.ts",

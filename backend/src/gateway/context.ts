@@ -17,6 +17,8 @@ export interface UserLimits {
   dark_pool_access?: boolean;
   trading_style?: string;
   primary_desk?: string;
+  /** Entitlement group mask as a decimal string (ADR 0022); parse with parseMask. */
+  entitlements?: string;
 }
 
 export interface AuthResult {
