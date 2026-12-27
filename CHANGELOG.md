@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.158.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.157.0...veta-trading-platform-v1.158.0) (2026-12-27)
+
+
+### Features
+
+* **frontend:** add a tiles view to the market ladder ([#1614](https://github.com/milesburton/veta-trading-platform/issues/1614)) ([4c48a22](https://github.com/milesburton/veta-trading-platform/commit/4c48a22208d7573f12b82c977af139c000242485))
+
+
+### Bug Fixes
+
+* **ci:** make the scheduled load test tolerant of a saturated runner ([#1620](https://github.com/milesburton/veta-trading-platform/issues/1620)) ([cfd74ae](https://github.com/milesburton/veta-trading-platform/commit/cfd74ae9ef4a9875a0a090ece04f52508db4de3e))
+* **ci:** stop the deploy gate and publish failing on runner noise ([#1616](https://github.com/milesburton/veta-trading-platform/issues/1616)) ([3b15e2b](https://github.com/milesburton/veta-trading-platform/commit/3b15e2b24fcdc774d9231cf087fb9c175654dbac)), closes [#1600](https://github.com/milesburton/veta-trading-platform/issues/1600) [#1603](https://github.com/milesburton/veta-trading-platform/issues/1603)
+* **user-service:** purge guests with no session and stop the probe leaving them ([#1617](https://github.com/milesburton/veta-trading-platform/issues/1617)) ([d053f41](https://github.com/milesburton/veta-trading-platform/commit/d053f412c5005ab49be1f605e3e89d70c52ec145)), closes [#1574](https://github.com/milesburton/veta-trading-platform/issues/1574)
+
 ## [1.157.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.156.0...veta-trading-platform-v1.157.0) (2026-12-27)
 
 
