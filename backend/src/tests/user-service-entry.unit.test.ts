@@ -399,12 +399,12 @@ test("[user-service] a machine account never accepts the shared secret", async (
   );
 });
 
-test("[user-service] the personas query leaves out the loadgen machine account", async () => {
+test("[user-service] the personas query leaves out the loadgen and integration-test accounts", async () => {
   when(/FROM users\.users u\s+LEFT JOIN/, () => []);
   await call("/personas", { cookie: false });
   const query = h.queries.find((q) => q.sql.includes("LEFT JOIN users.trading_limits"));
   assert(query);
-  assert(query.sql.includes("u.id <> 'loadgen'"));
+  assert(query.sql.includes("u.id NOT IN ('loadgen', 'test-full-trader')"));
 });
 
 test("[user-service] verifies stored password hashes before falling back to secrets", async () => {
@@ -491,7 +491,7 @@ test("[user-service] registers a new trader with starter limits and audits it", 
     call("/oauth/register", { method: "POST", cookie: false, body });
   const valid = {
     username: "New_User",
-    name: " New ",
+    name: " New  Trader ",
     password: "long-enough-pw",
     archetype: "equity-high-touch",
   };
@@ -499,6 +499,9 @@ test("[user-service] registers a new trader with starter limits and audits it", 
   assertEquals((await register({ ...valid, username: "n" })).status, 400);
   assertEquals((await register({ ...valid, password: "short" })).status, 400);
   assertEquals((await register({ ...valid, archetype: "nope" })).status, 400);
+  for (const name of ["a1234", "New", "testerertesterer", "Trader 7"]) {
+    assertEquals((await register({ ...valid, name })).status, 400);
+  }
 
   when(/SELECT id FROM users\.users WHERE id = \$1/, () => [["taken"]]);
   assertEquals((await register(valid)).status, 409);

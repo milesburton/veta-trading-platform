@@ -24,7 +24,7 @@ async function registerUser(us: string, username: string, archetype: string): Pr
   return await fetch(`${us}/oauth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, name: username, password: PASSWORD, archetype }),
+    body: JSON.stringify({ username, name: "Registered Trader", password: PASSWORD, archetype }),
     signal: T(),
   });
 }
