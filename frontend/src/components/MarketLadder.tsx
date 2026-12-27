@@ -1,9 +1,11 @@
 import { useSignal } from "@preact/signals-react";
 import { ExchangeBadge, useExchangeStatus } from "@veta/frontend/components/ExchangeBadge.tsx";
 import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
-import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
-import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useColumnLayout } from "@veta/frontend/hooks/useColumnLayout.ts";
+import { useColumnResize } from "@veta/frontend/hooks/useColumnResize.ts";
+import { useElementSize } from "@veta/frontend/hooks/useElementSize.ts";
+import { useLadderSelection } from "@veta/frontend/hooks/useLadderSelection.ts";
+import { useTabSetting } from "@veta/frontend/hooks/useTabSetting.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type {
@@ -14,11 +16,20 @@ import type {
 } from "@veta/frontend/types.ts";
 import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { formatPrice } from "@veta/frontend/utils/formatPrice.ts";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useMemo } from "react";
 import { List, useListRef } from "react-window";
 import type { ContextMenuEntry } from "./ContextMenu.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
+import { PriceFlash, Sparkline } from "./LadderCells.tsx";
+import {
+  filterAssets,
+  LADDER_VIEWS,
+  type LadderView,
+  showTiles,
+  tileGrid,
+} from "./ladderLayout.ts";
+import { MarketLadderTiles, type TileData } from "./MarketLadderTiles.tsx";
 import { PopOutButton } from "./PopOutButton.tsx";
 import { SignalIndicator } from "./SignalIndicator.tsx";
 
@@ -65,68 +76,6 @@ const LADDER_COLS: ColDef[] = [
     align: "right",
   },
 ];
-
-function PriceFlash({ value, asset }: { value: number; asset: string }) {
-  const prevRef = useRef<number | null>(null);
-  const flashClass = useSignal("");
-
-  useEffect(() => {
-    if (prevRef.current === null) {
-      prevRef.current = value;
-      return;
-    }
-    const dir =
-      value > prevRef.current ? "flash-green" : value < prevRef.current ? "flash-red" : "";
-    prevRef.current = value;
-    if (!dir) return;
-    flashClass.value = dir;
-    const t = setTimeout(() => {
-      flashClass.value = "";
-    }, 400);
-    return () => clearTimeout(t);
-  }, [value, flashClass]);
-
-  const colorClass =
-    flashClass.value === "flash-green"
-      ? "text-emerald-400"
-      : flashClass.value === "flash-red"
-        ? "text-red-400"
-        : "text-primary";
-
-  return (
-    <span className={`tabular-nums transition-colors duration-300 ${colorClass}`}>
-      {formatPrice(asset, value)}
-    </span>
-  );
-}
-
-function Sparkline({ data }: { data: number[] }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || data.length < 2) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const { width, height } = canvas;
-    ctx.clearRect(0, 0, width, height);
-    const min = Math.min(...data);
-    const max = Math.max(...data);
-    const range = max - min || 1;
-    const isUp = data[data.length - 1] >= data[0];
-    ctx.strokeStyle = isUp ? COLOR.UP : COLOR.DOWN;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    for (let i = 0; i < data.length; i++) {
-      const x = (i / (data.length - 1)) * width;
-      const y = height - ((data[i] - min) / range) * height;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }, [data]);
-  return <canvas ref={canvasRef} width={60} height={28} className="block" />;
-}
 
 interface RowData {
   filtered: AssetDef[];
@@ -297,8 +246,6 @@ const Row = memo(function Row({
 });
 
 export function MarketLadder() {
-  const broadcast = useChannelOut();
-  const channelIn = useChannelIn();
   const { outgoing } = useChannelContext();
   const channelHex = outgoing !== null ? (CHANNEL_COLOURS[outgoing]?.hex ?? null) : null;
   const assets = useAppSelector((s) => s.market.assets);
@@ -312,41 +259,15 @@ export function MarketLadder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [getWidth]
   );
-  const resizeDragKey = useSignal<string | null>(null);
-  const resizeStartX = useRef(0);
-  const resizeStartW = useRef(0);
+  const startColResize = useColumnResize(getWidth, onResize);
 
   const search = useSignal("");
   const sectorFilter = useSignal("All");
-  const localSelected = useSignal<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useListRef(null);
-  const scrollPending = useRef(false);
-  const listHeight = useSignal(400);
+  const bodySize = useElementSize();
+  const listBox = useElementSize();
+  const [view, setView] = useTabSetting<LadderView>("ladderView", "auto");
   const ctxMenu = useSignal<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null);
-
-  function startColResize(e: React.MouseEvent, key: string) {
-    e.preventDefault();
-    resizeDragKey.value = key;
-    resizeStartX.current = e.clientX;
-    resizeStartW.current = getWidth(key);
-
-    function onMove(me: MouseEvent) {
-      const newW = Math.max(40, resizeStartW.current + me.clientX - resizeStartX.current);
-      onResize(resizeDragKey.value ?? key, newW);
-    }
-    function onUp() {
-      resizeDragKey.value = null;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseup", onUp);
-    }
-    document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseup", onUp);
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-  }
 
   const sectors = useMemo(
     () => ["All", ...Array.from(new Set(assets.map((a) => a.sector))).sort()],
@@ -354,106 +275,33 @@ export function MarketLadder() {
   );
 
   const filtered = useMemo(
-    () =>
-      assets.filter((a) => {
-        const matchSearch =
-          a.symbol.toLowerCase().includes(search.value.toLowerCase()) ||
-          a.sector.toLowerCase().includes(search.value.toLowerCase());
-        const matchSector = sectorFilter.value === "All" || a.sector === sectorFilter.value;
-        return matchSearch && matchSector;
-      }),
+    () => filterAssets(assets, search.value, sectorFilter.value),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [assets, search.value, sectorFilter.value]
   );
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const ro = new ResizeObserver((entries) => {
-      listHeight.value = entries[0].contentRect.height;
-    });
-    ro.observe(containerRef.current);
-    return () => ro.disconnect();
-  }, [listHeight]);
+  const grid = tileGrid(bodySize.width, bodySize.height, filtered.length);
+  const tiles = showTiles(view, grid);
 
-  const incomingAsset = channelIn.selectedAsset;
-
-  // oxlint-disable react/exhaustive-deps -- localSelected, search and sectorFilter are stable signal refs
-  useEffect(() => {
-    if (!incomingAsset || incomingAsset === localSelected.value) return;
-    const target = assets.find((a) => a.symbol === incomingAsset);
-    if (!target) return;
-    const visible = filtered.some((a) => a.symbol === incomingAsset);
-    if (!visible) {
-      search.value = "";
-      sectorFilter.value = "All";
-    }
-    localSelected.value = incomingAsset;
-    scrollPending.current = true;
-  }, [incomingAsset, assets]);
-  // oxlint-enable react/exhaustive-deps
-
-  useEffect(() => {
-    if (!scrollPending.current) return;
-    const index = filtered.findIndex((a) => a.symbol === localSelected.value);
-    if (index < 0) return;
-    scrollPending.current = false;
-    listRef.current?.scrollToRow({ index, align: "smart" });
-  }, [filtered, listRef, localSelected.value]);
-
-  function onSelectAsset(symbol: string | null) {
-    localSelected.value = symbol;
-    broadcast({ selectedAsset: symbol });
-  }
+  const { selected: localSelected, select: onSelectAsset } = useLadderSelection({
+    assets,
+    filtered,
+    prices,
+    search,
+    sectorFilter,
+    listRef,
+    perRow: tiles ? grid.columns : 1,
+  });
 
   function handleRowContextMenu(e: React.MouseEvent, symbol: string) {
     e.preventDefault();
     e.stopPropagation();
-    const price = prices[symbol] ?? 0;
-    const book = orderBook[symbol];
-    const ask = book?.asks[0]?.price ?? price * 1.0005;
-    const items: ContextMenuEntry[] = [
-      {
-        label: localSelected.value === symbol ? "Deselect" : "Select asset",
-        icon: "↗",
-        onClick: () => onSelectAsset(localSelected.value === symbol ? null : symbol),
-      },
-      { separator: true, label: symbol },
-      {
-        label: `View in order ticket (ask ${price > 0 ? ask.toFixed(2) : "n/a"})`,
-        icon: "▲",
-        title: "Select this asset so it loads in the linked Order Ticket",
-        onClick: () => {
-          onSelectAsset(symbol);
-        },
-      },
-      {
-        label: "View chart & depth",
-        icon: "≡",
-        title: "Select this asset to load it in linked Chart and Market Depth panels",
-        onClick: () => {
-          onSelectAsset(symbol);
-        },
-      },
-      { separator: true },
-      {
-        label: "Copy symbol",
-        icon: "⎘",
-        onClick: () => navigator.clipboard.writeText(symbol),
-      },
-    ];
+    const items = ladderMenuItems(symbol, prices[symbol] ?? 0, orderBook[symbol], {
+      selected: localSelected.value === symbol,
+      onSelectAsset,
+    });
     ctxMenu.value = { x: e.clientX, y: e.clientY, items };
   }
-
-  // oxlint-disable react/exhaustive-deps -- localSelected and broadcast are stable signal/callback refs
-  useEffect(() => {
-    if (localSelected.value !== null) return;
-    const first = assets[0];
-    if (first && prices[first.symbol]) {
-      localSelected.value = first.symbol;
-      broadcast({ selectedAsset: first.symbol });
-    }
-  }, [assets, prices]);
-  // oxlint-enable react/exhaustive-deps
 
   const rowData: RowData = {
     filtered,
@@ -463,6 +311,17 @@ export function MarketLadder() {
     selectedAsset: localSelected.value,
     channelHex,
     colWidths,
+    onSelectAsset,
+    onContextMenu: handleRowContextMenu,
+  };
+
+  const tileData: TileData = {
+    filtered,
+    prices,
+    priceHistory,
+    selectedAsset: localSelected.value,
+    channelHex,
+    grid,
     onSelectAsset,
     onContextMenu: handleRowContextMenu,
   };
@@ -481,6 +340,7 @@ export function MarketLadder() {
       )}
       <div className="px-2 py-1.5 border-b border-panel flex gap-1.5 items-center">
         <PopOutButton panelId="market-ladder" />
+        <LadderViewSwitch view={view} tiles={tiles} onChange={setView} />
         <span className="text-muted text-[10px] tabular-nums ml-auto">
           {filtered.length}/{assets.length}
         </span>
@@ -514,39 +374,136 @@ export function MarketLadder() {
         </select>
       </div>
 
-      <div className="flex text-xs text-muted border-b border-panel bg-page select-none">
-        {LADDER_COLS.map((col) => (
-          <div
-            key={col.key}
-            style={{
-              width: getWidth(col.key),
-              flexShrink: 0,
-              position: "relative",
-            }}
-            className={`px-2 py-1.5 ${col.align === "right" ? "text-right" : "text-left"}`}
-          >
-            {col.label}
-            <div
-              className="resize-handle"
-              onMouseDown={(e) => startColResize(e, col.key)}
-              aria-hidden="true"
-            />
-          </div>
-        ))}
-        <div className="flex-1 text-right pr-2 py-1.5">Trend</div>
-      </div>
+      <LadderBody
+        bodyRef={bodySize.ref}
+        tiles={tiles}
+        tileView={<MarketLadderTiles data={tileData} height={bodySize.height} listRef={listRef} />}
+        table={
+          <>
+            <div className="flex text-xs text-muted border-b border-panel bg-page select-none">
+              {LADDER_COLS.map((col) => (
+                <div
+                  key={col.key}
+                  style={{
+                    width: getWidth(col.key),
+                    flexShrink: 0,
+                    position: "relative",
+                  }}
+                  className={`px-2 py-1.5 ${col.align === "right" ? "text-right" : "text-left"}`}
+                >
+                  {col.label}
+                  <div
+                    className="resize-handle"
+                    onMouseDown={(e) => startColResize(e, col.key)}
+                    aria-hidden="true"
+                  />
+                </div>
+              ))}
+              <div className="flex-1 text-right pr-2 py-1.5">Trend</div>
+            </div>
 
-      <div ref={containerRef} className="flex-1 overflow-hidden" data-testid="ladder-table">
-        <List<RowData>
-          listRef={listRef}
-          rowComponent={Row as Parameters<typeof List<RowData>>[0]["rowComponent"]}
-          rowCount={filtered.length}
-          rowHeight={ROW_HEIGHT}
-          rowProps={rowData}
-          overscanCount={5}
-          style={{ height: `${listHeight.value}px` }}
-        />
-      </div>
+            <div ref={listBox.ref} className="flex-1 overflow-hidden" data-testid="ladder-table">
+              <List<RowData>
+                listRef={listRef}
+                rowComponent={Row as Parameters<typeof List<RowData>>[0]["rowComponent"]}
+                rowCount={filtered.length}
+                rowHeight={ROW_HEIGHT}
+                rowProps={rowData}
+                overscanCount={5}
+                style={{ height: `${listBox.height || 400}px` }}
+              />
+            </div>
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+function ladderMenuItems(
+  symbol: string,
+  price: number,
+  book: OrderBookSnapshot | undefined,
+  { selected, onSelectAsset }: { selected: boolean; onSelectAsset: (s: string | null) => void }
+): ContextMenuEntry[] {
+  const ask = book?.asks[0]?.price ?? price * 1.0005;
+  return [
+    {
+      label: selected ? "Deselect" : "Select asset",
+      icon: "↗",
+      onClick: () => onSelectAsset(selected ? null : symbol),
+    },
+    { separator: true, label: symbol },
+    {
+      label: `View in order ticket (ask ${price > 0 ? ask.toFixed(2) : "n/a"})`,
+      icon: "▲",
+      title: "Select this asset so it loads in the linked Order Ticket",
+      onClick: () => onSelectAsset(symbol),
+    },
+    {
+      label: "View chart & depth",
+      icon: "≡",
+      title: "Select this asset to load it in linked Chart and Market Depth panels",
+      onClick: () => onSelectAsset(symbol),
+    },
+    { separator: true },
+    {
+      label: "Copy symbol",
+      icon: "⎘",
+      onClick: () => navigator.clipboard.writeText(symbol),
+    },
+  ];
+}
+
+function LadderBody({
+  bodyRef,
+  tiles,
+  tileView,
+  table,
+}: {
+  bodyRef: (el: HTMLElement | null) => void;
+  tiles: boolean;
+  tileView: React.ReactNode;
+  table: React.ReactNode;
+}) {
+  return (
+    <div
+      ref={bodyRef}
+      className="flex-1 min-h-0 flex flex-col"
+      data-ladder-view={tiles ? "tiles" : "list"}
+    >
+      {tiles ? tileView : table}
+    </div>
+  );
+}
+
+function LadderViewSwitch({
+  view,
+  tiles,
+  onChange,
+}: {
+  view: LadderView;
+  tiles: boolean;
+  onChange: (v: LadderView) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label="Ladder view" className="flex rounded border border-divider">
+      {LADDER_VIEWS.map((v) => (
+        <button
+          key={v.value}
+          type="button"
+          role="radio"
+          aria-checked={view === v.value}
+          title={v.value === "auto" ? `${v.title} (now ${tiles ? "tiles" : "list"})` : v.title}
+          data-testid={`ladder-view-${v.value}`}
+          onClick={() => onChange(v.value)}
+          className={`px-1.5 py-0.5 text-[10px] ${
+            view === v.value ? "bg-panel text-primary" : "text-muted hover:text-label"
+          }`}
+        >
+          {v.label}
+        </button>
+      ))}
     </div>
   );
 }

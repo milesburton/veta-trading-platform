@@ -18,6 +18,16 @@ Features:
 - **Price flash**: green flash for uptick, red for downtick
 - **Virtualised rendering**: handles hundreds of instruments smoothly
 
+### List and tiles
+
+The ladder has two views, chosen with the **Auto / List / Tiles** switch at the top of each ladder:
+
+- **List**: the table of bid, ask, last price, change and a small trend line.
+- **Tiles**: equal squares, one per instrument, each with its last price, change, a larger activity graph, and a background tinted by the day's move.
+- **Auto** (the default): tiles when every instrument in the current filter fits on screen at once, otherwise the list. Narrowing the search or enlarging the panel can therefore switch it to tiles.
+
+The choice is saved per ladder, with the workspace. Two ladders in the same workspace can show different views, for example a filtered tiles board beside a full list. A popped-out ladder opens in its saved view.
+
 ## Price Charts
 
 The **Candle Chart** panel shows OHLCV candlestick data for the selected instrument. It responds to symbol selection from the market ladder or symbol search.

@@ -1,6 +1,6 @@
 {
-  "totalComponents": 278,
-  "totalEdges": 244,
+  "totalComponents": 285,
+  "totalEdges": 249,
   "nodes": [
     {
       "name": "App",
@@ -231,6 +231,12 @@
       "importedByCount": 1
     },
     {
+      "name": "LadderCells",
+      "path": "components/LadderCells.tsx",
+      "importCount": 0,
+      "importedByCount": 2
+    },
+    {
       "name": "LlmSubsystemPanel",
       "path": "components/LlmSubsystemPanel.tsx",
       "importCount": 0,
@@ -323,7 +329,13 @@
     {
       "name": "MarketLadder",
       "path": "components/MarketLadder.tsx",
-      "importCount": 4,
+      "importCount": 7,
+      "importedByCount": 1
+    },
+    {
+      "name": "MarketLadderTiles",
+      "path": "components/MarketLadderTiles.tsx",
+      "importCount": 2,
       "importedByCount": 1
     },
     {
@@ -879,6 +891,12 @@
       "importedByCount": 0
     },
     {
+      "name": "ladderLayout",
+      "path": "components/ladderLayout.ts",
+      "importCount": 0,
+      "importedByCount": 2
+    },
+    {
       "name": "panelDragState",
       "path": "components/panelDragState.ts",
       "importCount": 0,
@@ -1185,6 +1203,18 @@
       "importedByCount": 0
     },
     {
+      "name": "useColumnResize",
+      "path": "hooks/useColumnResize.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useElementSize",
+      "path": "hooks/useElementSize.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "useFrontendMemoryTelemetry",
       "path": "hooks/useFrontendMemoryTelemetry.ts",
       "importCount": 0,
@@ -1193,6 +1223,12 @@
     {
       "name": "useGridQuery",
       "path": "hooks/useGridQuery.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useLadderSelection",
+      "path": "hooks/useLadderSelection.ts",
       "importCount": 0,
       "importedByCount": 0
     },
@@ -1213,6 +1249,12 @@
       "path": "hooks/useSessionRecording.ts",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "useTabSetting",
+      "path": "hooks/useTabSetting.ts",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "useWorkspaceSync",

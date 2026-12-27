@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`278` components analysed.
+`285` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -96,6 +96,8 @@ graph TD
 | InstrumentAnalysisPanel | `components/InstrumentAnalysisPanel.tsx` | 1 (AdvisoryPanel) | 0 (n/a) |
 | KillSwitchButton | `components/KillSwitchButton.tsx` | 1 (payloads) | 1 (StatusBar) |
 | payloads | `components/KillSwitchButton/payloads.ts` | 0 (n/a) | 1 (KillSwitchButton) |
+| LadderCells | `components/LadderCells.tsx` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
+| ladderLayout | `components/ladderLayout.ts` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
 | LlmSubsystemPanel | `components/LlmSubsystemPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | LoadGenPanel | `components/LoadGenPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | LoadTestPanel | `components/LoadTestPanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -111,7 +113,8 @@ graph TD
 | MarketHolidayBadge | `components/MarketHolidayBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MarketHoursModeBadge | `components/MarketHoursModeBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MarketHoursModeSwitch | `components/MarketHoursModeSwitch.tsx` | 0 (n/a) | 1 (AdminPanel) |
-| MarketLadder | `components/MarketLadder.tsx` | 4 (ContextMenu, panelRegistry, PopOutButton, SignalIndicator) | 1 (PopOutHost) |
+| MarketLadder | `components/MarketLadder.tsx` | 7 (ContextMenu, panelRegistry, LadderCells, ladderLayout, MarketLadderTiles, PopOutButton, +1 more) | 1 (PopOutHost) |
+| MarketLadderTiles | `components/MarketLadderTiles.tsx` | 2 (LadderCells, ladderLayout) | 1 (MarketLadder) |
 | MarketMatch | `components/MarketMatch.tsx` | 2 (ContextMenu, ResizableHeader) | 1 (PopOutHost) |
 | MarketSessionBadge | `components/MarketSessionBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | MyPositionsPanel | `components/MyPositionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
@@ -229,11 +232,15 @@ graph TD
 | useChannelIn | `hooks/useChannelIn.ts` | 0 (n/a) | 0 (n/a) |
 | useChannelOut | `hooks/useChannelOut.ts` | 0 (n/a) | 0 (n/a) |
 | useColumnLayout | `hooks/useColumnLayout.ts` | 0 (n/a) | 0 (n/a) |
+| useColumnResize | `hooks/useColumnResize.ts` | 0 (n/a) | 0 (n/a) |
+| useElementSize | `hooks/useElementSize.ts` | 0 (n/a) | 0 (n/a) |
 | useFrontendMemoryTelemetry | `hooks/useFrontendMemoryTelemetry.ts` | 0 (n/a) | 0 (n/a) |
 | useGridQuery | `hooks/useGridQuery.ts` | 0 (n/a) | 0 (n/a) |
+| useLadderSelection | `hooks/useLadderSelection.ts` | 0 (n/a) | 0 (n/a) |
 | useLinkedSymbol | `hooks/useLinkedSymbol.ts` | 0 (n/a) | 0 (n/a) |
 | usePopOut | `hooks/usePopOut.ts` | 0 (n/a) | 0 (n/a) |
 | useSessionRecording | `hooks/useSessionRecording.ts` | 0 (n/a) | 1 (App) |
+| useTabSetting | `hooks/useTabSetting.ts` | 0 (n/a) | 0 (n/a) |
 | useWorkspaceSync | `hooks/useWorkspaceSync.ts` | 0 (n/a) | 1 (App) |
 | replayVideoExport | `lib/replayVideoExport.ts` | 0 (n/a) | 1 (SessionReplayPanel) |
 | serviceHealth | `lib/serviceHealth.ts` | 0 (n/a) | 0 (n/a) |

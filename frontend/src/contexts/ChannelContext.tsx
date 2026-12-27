@@ -7,6 +7,8 @@ export interface ChannelContextValue {
   panelType: PanelId;
   outgoing: ChannelNumber | null;
   incoming: ChannelNumber | null;
+  /** This tab's saved panel settings, from its layout config. */
+  settings?: Record<string, string>;
 }
 
 const DEFAULT: ChannelContextValue = {

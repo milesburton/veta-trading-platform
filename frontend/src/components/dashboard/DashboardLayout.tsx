@@ -553,7 +553,9 @@ export function DashboardLayout() {
 
       function wrap(content: ReactNode) {
         return (
-          <ChannelContext.Provider value={{ instanceId, panelType, outgoing, incoming }}>
+          <ChannelContext.Provider
+            value={{ instanceId, panelType, outgoing, incoming, settings: cfg?.settings }}
+          >
             <div className="h-full overflow-hidden bg-page">{content}</div>
           </ChannelContext.Provider>
         );

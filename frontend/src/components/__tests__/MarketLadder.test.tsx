@@ -560,3 +560,56 @@ describe("MarketLadder – incoming channel selection", () => {
     expect(screen.getByText("4/4")).toBeInTheDocument();
   });
 });
+
+describe("MarketLadder – view types", () => {
+  const StubObserver = globalThis.ResizeObserver;
+
+  afterEach(() => {
+    globalThis.ResizeObserver = StubObserver;
+  });
+
+  function measureAs(width: number, height: number) {
+    globalThis.ResizeObserver = class {
+      constructor(private cb: ResizeObserverCallback) {}
+      observe() {
+        this.cb(
+          [{ contentRect: { width, height } } as ResizeObserverEntry],
+          this as unknown as ResizeObserver
+        );
+      }
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+
+  it("shows the list by default when the symbols do not all fit", () => {
+    renderLadder();
+    expect(screen.getByTestId("ladder-table")).toBeInTheDocument();
+    expect(screen.queryByTestId("ladder-tiles")).not.toBeInTheDocument();
+  });
+
+  it("auto switches to tiles when every symbol fits", () => {
+    measureAs(600, 600);
+    renderLadder();
+    expect(screen.getByTestId("ladder-tiles")).toBeInTheDocument();
+    expect(screen.getByTestId("asset-tile-AAPL")).toBeInTheDocument();
+  });
+
+  it("List keeps the table even when everything fits", () => {
+    measureAs(600, 600);
+    renderLadder();
+    fireEvent.click(screen.getByTestId("ladder-view-list"));
+    expect(screen.getByTestId("ladder-table")).toBeInTheDocument();
+    expect(screen.getByTestId("ladder-view-list")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("Tiles shows tiles even when they overflow, and a tile selects its symbol", () => {
+    measureAs(240, 120);
+    renderLadder();
+    fireEvent.click(screen.getByTestId("ladder-view-tiles"));
+    expect(screen.getByTestId("ladder-tiles")).toBeInTheDocument();
+    const tile = screen.getByTestId("asset-tile-AAPL");
+    fireEvent.click(tile);
+    expect(tile).toHaveAttribute("aria-pressed");
+  });
+});
