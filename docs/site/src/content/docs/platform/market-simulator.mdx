@@ -36,6 +36,18 @@ The tick loop does not broadcast while any prewarm is running (`isPrewarmInProgr
 
 At startup, `warmUpPrices` keeps the same flag set until seeding from journal candle history has also finished. Prewarm walks every symbol through a full simulated day, and seeding then resets each symbol to its last recorded close. If ticks went out between the two steps, charts would show a jump away from the last close and straight back after every restart.
 
+### Price continuity across restarts
+
+A deploy restarts market-sim, and the risk engine keeps its positions across that restart (`risk.position_snapshot`). If market-sim came back at each asset's `initialPrice` instead of its last price, every held position would book an instant paper loss or gain, and the user P&L breaker would trip on it. That happened in production in December 2026 (#1605): three deploys produced "losses" of $170k to $755k on a synthetic trader that had not traded for over a week.
+
+Seeding (`price-restore.ts`) reads every symbol's latest 1-minute close in one call, `GET /candles/latest` on the journal. The journal often restarts in the same deploy, so a failed call is retried with backoff (2 s doubling to 30 s, 8 attempts by default, `MARKET_SIM_RESTORE_ATTEMPTS`). Ticks stay paused until seeding ends. The log line tells you which way it went:
+
+| Log line | Meaning |
+|---|---|
+| `Restored N prices from the journal` | Prices continue from the last close. |
+| `Journal has no candles yet, starting from initialPrice` | A fresh install. Nothing is lost. |
+| `Price restore failed, starting from initialPrice: held positions will see a price jump` (error) | The journal could not be reached on any attempt. Expect P&L breakers to fire on held positions. Investigate the journal before the next deploy. |
+
 ## Reset-in-progress guard
 
 <CodeBlock

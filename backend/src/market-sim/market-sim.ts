@@ -44,6 +44,7 @@ import {
   snapshotOpenPrices,
   warmUpPrices,
 } from "./price-engine.ts";
+import { journalLatestCloses, type RestoreResult, restorePrices } from "./price-restore.ts";
 import { nextBookRandom, nextRandom } from "./rng.ts";
 import { handleSeedRoute } from "./seed-route.ts";
 import {
@@ -157,31 +158,28 @@ function refreshAssetLists() {
   ({ all: ALL_ASSETS, map: ALL_ASSET_MAP } = buildAssetLists());
 }
 
+const RESTORE_ATTEMPTS = Number(process.env.MARKET_SIM_RESTORE_ATTEMPTS) || 8;
+
+const RESTORE_LOG: Record<RestoreResult["outcome"], (r: RestoreResult) => void> = {
+  restored: (r) =>
+    logger.info(`Restored ${"seeded" in r ? r.seeded : 0} prices from the journal`, {
+      attempts: r.attempts,
+    }),
+  empty: () => logger.info("Journal has no candles yet, starting from initialPrice"),
+  failed: (r) =>
+    logger.error(
+      "Price restore failed, starting from initialPrice: held positions will see a price jump",
+      { attempts: r.attempts, error: "error" in r ? r.error : "" }
+    ),
+};
+
 async function seedFromJournal(): Promise<void> {
-  const symbols = ALL_ASSETS.map((a) => a.symbol);
-  let seeded = 0;
-  await Promise.allSettled(
-    symbols.map(async (symbol) => {
-      try {
-        const res = await fetch(`${JOURNAL_URL}/candles?instrument=${symbol}&interval=1m&limit=1`, {
-          signal: AbortSignal.timeout(5_000),
-        });
-        if (!res.ok) return;
-        const rows = (await res.json()) as { close: number }[];
-        if (rows.length > 0 && rows[rows.length - 1].close > 0) {
-          seedPrice(symbol, rows[rows.length - 1].close);
-          seeded++;
-        }
-      } catch {
-        /* journal unavailable */
-      }
-    })
+  const result = await restorePrices(
+    ALL_ASSETS.map((a) => a.symbol),
+    { fetchLatest: journalLatestCloses(JOURNAL_URL), seed: seedPrice },
+    { attempts: RESTORE_ATTEMPTS }
   );
-  if (seeded > 0) {
-    logger.info(`Seeded ${seeded}/${symbols.length} assets from journal candle history`);
-  } else {
-    logger.info("Journal unavailable or empty, starting from initialPrice");
-  }
+  RESTORE_LOG[result.outcome](result);
 }
 
 snapshotOpenPrices();
