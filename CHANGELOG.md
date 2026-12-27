@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.150.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.149.0...veta-trading-platform-v1.150.0) (2026-12-27)
+
+
+### Features
+
+* **dark-pool:** route algo child orders to the dark pool ([#1559](https://github.com/milesburton/veta-trading-platform/issues/1559)) ([62c5447](https://github.com/milesburton/veta-trading-platform/commit/62c5447eeef4c3386f14065e2d060c5d4bea6bbf)), closes [#1464](https://github.com/milesburton/veta-trading-platform/issues/1464)
+
 ## [1.149.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.148.0...veta-trading-platform-v1.149.0) (2026-12-25)
 
 
