@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.153.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.1...veta-trading-platform-v1.153.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **gateway:** stop leaking order detail through websocket fan-out ([#1585](https://github.com/milesburton/veta-trading-platform/issues/1585)) ([a0560d4](https://github.com/milesburton/veta-trading-platform/commit/a0560d4cb24c1282c3579538ed54d0881981d0bd))
+
 ## [1.153.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.0...veta-trading-platform-v1.153.1) (2026-12-27)
 
 
