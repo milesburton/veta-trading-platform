@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { performLogout } from "@veta/frontend/auth/logout.ts";
 import { NON_TRADING_ROLES } from "@veta/frontend/auth/rbac.ts";
 import { useAllServiceHealth } from "@veta/frontend/hooks/useAllServiceHealth.ts";
 import { useFrontendMemoryTelemetry } from "@veta/frontend/hooks/useFrontendMemoryTelemetry.ts";
@@ -493,17 +494,14 @@ export function AppHeader() {
   }, [bugReportOpen]);
 
   async function handleLogout() {
-    try {
-      await logout();
-    } finally {
-      try {
-        localStorage.removeItem("veta:last-known-user");
-      } catch {}
-      dispatch(clearUser());
-      if (typeof window !== "undefined") {
-        globalThis.location.assign("/");
-      }
-    }
+    await performLogout({
+      request: () => logout(),
+      cleanups: [
+        () => localStorage.removeItem("veta:last-known-user"),
+        () => dispatch(clearUser()),
+      ],
+      navigate: () => globalThis.location.assign("/"),
+    });
   }
 
   return (
