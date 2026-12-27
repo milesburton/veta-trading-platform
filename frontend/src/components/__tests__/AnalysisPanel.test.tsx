@@ -1,6 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AnalysisPanel } from "@veta/frontend/components/AnalysisPanel";
+import { ChannelContext } from "@veta/frontend/contexts/ChannelContext";
+import { channelsSlice, channelUpdated } from "@veta/frontend/store/channelsSlice";
 import { type NewsItem, newsSlice } from "@veta/frontend/store/newsSlice";
 import { uiSlice } from "@veta/frontend/store/uiSlice";
 import { Provider } from "react-redux";
@@ -28,6 +30,7 @@ function makeStore(selectedAsset: string | null = null) {
     reducer: {
       ui: uiSlice.reducer,
       news: newsSlice.reducer,
+      channels: channelsSlice.reducer,
     },
     preloadedState: {
       ui: {
@@ -64,6 +67,22 @@ describe("AnalysisPanel", () => {
     queryState.data = undefined;
     queryState.isFetching = false;
     refetch.mockReset();
+  });
+
+  it("follows its incoming channel rather than the global selection", () => {
+    const store = makeStore("AAPL");
+    store.dispatch(channelUpdated({ channel: 1, patch: { selectedAsset: "US10Y" } }));
+    render(
+      <Provider store={store}>
+        <ChannelContext.Provider
+          value={{ instanceId: "news", panelType: "news", incoming: 1, outgoing: null }}
+        >
+          <AnalysisPanel />
+        </ChannelContext.Provider>
+      </Provider>
+    );
+    expect(screen.getByText(/No news for US10Y yet/i)).toBeInTheDocument();
+    expect(screen.queryByText(/No news for AAPL yet/i)).not.toBeInTheDocument();
   });
 
   it("shows empty state when no asset is selected", () => {

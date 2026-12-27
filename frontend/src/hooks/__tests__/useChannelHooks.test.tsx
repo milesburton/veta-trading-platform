@@ -81,13 +81,14 @@ describe("useChannelIn", () => {
     const store = makeStore();
     store.dispatch(uiSlice.actions.setSelectedAsset("TSLA"));
 
-    // Channel 6 stays at default empty values; this still counts as channel data and should be returned.
+    // Nothing has been broadcast on channel 6 yet, so the panel shows the global selection
+    // instead of starting empty.
     const { result } = renderHook(() => useChannelIn(), {
       wrapper: makeWrapper(store, { incoming: 6, outgoing: null }),
     });
 
     expect(result.current).toEqual({
-      selectedAsset: null,
+      selectedAsset: "TSLA",
       selectedOrderId: null,
     });
   });

@@ -3,6 +3,7 @@ import { publishSharedWorkspace } from "@veta/frontend/hooks/useWorkspaceSync.ts
 import type { TradingStyle } from "@veta/frontend/store/authSlice.ts";
 import type { IJsonModel, Model } from "flexlayout-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CHANNEL_WIRING_VERSION, syncPresetChannels } from "./dashboard/presetChannels.ts";
 import {
   makeAdministrationModel,
   makeAdminObservabilityModel,
@@ -30,6 +31,8 @@ export interface Workspace {
   name: string;
   locked?: boolean;
   userLocked?: boolean;
+  /** Preset channel wiring version this saved layout has been brought up to. */
+  channelWiring?: number;
 }
 
 const TRADER_PRESET_WORKSPACES: {
@@ -185,6 +188,7 @@ export function seedWorkspaces(
     id,
     name,
     locked,
+    channelWiring: CHANNEL_WIRING_VERSION,
   }));
   const layouts: Record<string, IJsonModel> = {};
   for (const preset of presets) {
@@ -205,8 +209,10 @@ const ALL_PRESET_IDS = new Set(
  * Preset workspaces outside the user's role or trading style (e.g. saved before
  * presets were scoped by desk) are removed. Custom user workspaces are kept intact.
  *
+ * Saved preset layouts also get the presets' current channel wiring (see presetChannels.ts).
+ *
  * Returns the merged workspace list, the layout JSON to save alongside it, and the
- * names of presets that were restored or removed.
+ * names of presets that were restored, removed or rewired.
  */
 export function reconcilePresetWorkspaces(
   saved: Workspace[],
@@ -218,6 +224,7 @@ export function reconcilePresetWorkspaces(
   layouts: Record<string, IJsonModel>;
   restored: string[];
   removed: string[];
+  rewired: string[];
 } {
   const presets = role === "admin" ? ADMIN_PRESET_WORKSPACES : traderPresetsForStyle(tradingStyle);
   const canPrune = role === "admin" || !!tradingStyle;
@@ -240,7 +247,12 @@ export function reconcilePresetWorkspaces(
     const preset = presets[i];
     if (savedIds.has(preset.id)) continue;
 
-    const entry: Workspace = { id: preset.id, name: preset.name, locked: true };
+    const entry: Workspace = {
+      id: preset.id,
+      name: preset.name,
+      locked: true,
+      channelWiring: CHANNEL_WIRING_VERSION,
+    };
     newLayouts[preset.id] = preset.makeModel();
     restored.push(preset.name);
 
@@ -249,11 +261,38 @@ export function reconcilePresetWorkspaces(
     merged.splice(insertAfter + 1, 0, entry);
   }
 
+  const rewiring = rewirePresets(merged, keptLayouts, presets);
   return {
-    workspaces: merged,
-    layouts: { ...keptLayouts, ...newLayouts },
+    workspaces: rewiring.workspaces,
+    layouts: { ...keptLayouts, ...rewiring.layouts, ...newLayouts },
     restored,
     removed,
+    rewired: rewiring.rewired,
+  };
+}
+
+// Brings each saved preset layout up to the presets' channel wiring once per
+// CHANNEL_WIRING_VERSION, so channel changes a user makes afterwards are kept.
+function rewirePresets(
+  workspaces: Workspace[],
+  layouts: Record<string, IJsonModel>,
+  presets: readonly { id: string; name: string; makeModel: () => IJsonModel }[]
+): { workspaces: Workspace[]; layouts: Record<string, IJsonModel>; rewired: string[] } {
+  const presetById = new Map(presets.map((preset) => [preset.id, preset]));
+  const due = workspaces.filter(
+    (w) => presetById.has(w.id) && layouts[w.id] && (w.channelWiring ?? 0) < CHANNEL_WIRING_VERSION
+  );
+  const dueIds = new Set(due.map((w) => w.id));
+  const synced = due.map((w) => [
+    w.id,
+    syncPresetChannels(layouts[w.id], presetById.get(w.id)?.makeModel() ?? layouts[w.id]).model,
+  ]);
+  return {
+    workspaces: workspaces.map((w) =>
+      dueIds.has(w.id) ? { ...w, channelWiring: CHANNEL_WIRING_VERSION } : w
+    ),
+    layouts: Object.fromEntries(synced),
+    rewired: due.map((w) => w.name),
   };
 }
 

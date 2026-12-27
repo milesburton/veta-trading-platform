@@ -1,11 +1,11 @@
+import { useSignal } from "@preact/signals-react";
 /**
  * Greeks Surface Panel
  *
  * Visualises delta, gamma, theta, and vega across the strike surface for a
  * given symbol and expiry.  Data from GET /analytics/greeks-surface/:symbol.
  */
-
-import { useSignal } from "@preact/signals-react";
+import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetGreeksSurfaceQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -64,7 +64,7 @@ function SurfaceTooltip({
 
 export function GreeksSurfacePanel() {
   const symbols = useAppSelector(selectSymbols);
-  const symbol = useSignal(symbols[0] ?? "AAPL");
+  const symbol = useLinkedEquity(symbols[0] ?? "AAPL");
   const expirySecs = useSignal(30 * 86_400);
 
   const { data, isFetching, error } = useGetGreeksSurfaceQuery(

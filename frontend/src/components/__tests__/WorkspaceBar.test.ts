@@ -332,6 +332,36 @@ describe("reconcilePresetWorkspaces", () => {
     expect(outLayouts).toEqual(layouts);
   });
 
+  test("gives saved preset layouts the template's current channel wiring", () => {
+    const { workspaces, layouts } = seedWorkspaces(undefined, "fi_voice");
+    type Node = {
+      type: string;
+      component?: string;
+      config?: Record<string, unknown>;
+      children?: Node[];
+    };
+    const tabs = (n: Node): Node[] => (n.type === "tab" ? [n] : (n.children ?? []).flatMap(tabs));
+    const newsOf = (m: IJsonModel) => tabs(m.layout as Node).find((t) => t.component === "news");
+    const [id] = Object.entries(layouts).find(([, m]) => newsOf(m)?.config?.incoming === 1) ?? [];
+    expect(id).toBeDefined();
+    const stale = structuredClone(layouts);
+    delete (newsOf(stale[id as string]) as Node).config?.incoming;
+
+    // Saved before channel wiring was versioned.
+    const savedBefore = workspaces.map(({ channelWiring: _v, ...w }) => w);
+
+    const first = reconcilePresetWorkspaces(savedBefore, stale, undefined, "fi_voice");
+    expect(first.rewired).toContain(workspaces.find((w) => w.id === id)?.name);
+    expect(newsOf(first.layouts[id as string])?.config?.incoming).toBe(1);
+
+    // Once migrated, a channel the user changes afterwards is kept.
+    const edited = structuredClone(first.layouts);
+    (newsOf(edited[id as string]) as Node).config = { panelType: "news", incoming: 4 };
+    const second = reconcilePresetWorkspaces(first.workspaces, edited, undefined, "fi_voice");
+    expect(second.rewired).toEqual([]);
+    expect(newsOf(second.layouts[id as string])?.config?.incoming).toBe(4);
+  });
+
   test("restores missing admin preset for role=admin", () => {
     const { workspaces, layouts } = seedWorkspaces("admin");
     const withoutOverview = workspaces.filter((w) => w.id !== "ws-overview");

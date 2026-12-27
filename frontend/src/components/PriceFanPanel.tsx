@@ -6,8 +6,10 @@
  */
 
 import { useSignal } from "@preact/signals-react";
+import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetPriceFanQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
+import { useEffect } from "react";
 import {
   Area,
   CartesianGrid,
@@ -40,9 +42,18 @@ function formatStepLabel(tSecs: number, stepSecs: number): string {
   return `+${Math.round(total / 60)}m`;
 }
 
+// The symbol text box shows the linked instrument whenever the link changes.
+function useInputFollowing(value: string) {
+  const input = useSignal(value);
+  useEffect(() => {
+    input.value = value;
+  }, [value, input]);
+  return input;
+}
+
 export function PriceFanPanel() {
-  const symbol = useSignal("AAPL");
-  const inputValue = useSignal("AAPL");
+  const symbol = useLinkedSymbol("AAPL");
+  const inputValue = useInputFollowing(symbol.value);
   const horizonIdx = useSignal(2);
 
   const horizon = HORIZONS[horizonIdx.value];

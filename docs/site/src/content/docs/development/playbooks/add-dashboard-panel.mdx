@@ -71,5 +71,14 @@ The Panel Reference page in the Astro docs picks up the new panel automatically 
 
 - **Forgetting the panel-id type union**, `PanelId` is a string-literal union derived from `PANEL_IDS`. If you add a panel but forget to update the registry, every consumer using `PanelId` will silently miss it.
 - **Channel capabilities**: `PANEL_CHANNEL_CAPS` only says whether a panel can broadcast (`out`) or listen (`in`) on a workspace channel. A panel with both set to `false` ignores channels entirely.
+- **Following a link**: read the selection with `useChannelIn()`, never `s.ui.selectedAsset`. A panel with no incoming channel, or on a channel nothing has broadcast an instrument on yet, gets the global selection, so it is never empty on load. A panel with its own instrument picker should use `useLinkedSymbol(fallback, accepts)`: the picker keeps working, and a linked choice replaces it only when `accepts` allows it. Equity-option panels pass `selectEquitySymbols`, so a bond or FX pair never reaches Black-Scholes maths.
+- **Broadcasting an order**: send the order's instrument with its id (`orderSelection` in `utils/orderSelection.ts`), so charts and depth on the same channel follow the order.
+- **Preset wiring**: `layoutWiring.test.ts` checks every preset workspace:
+  - every broadcast needs a listener, and every listener a broadcaster;
+  - order panels must follow an order source;
+  - a panel showing an instrument must hear a broadcaster that sends one;
+  - channels may only be set where `PANEL_CHANNEL_CAPS` allows them.
+
+  Saved copies of preset workspaces take the template's channels once per `CHANNEL_WIRING_VERSION` (`presetChannels.ts`, matched by tab id). Bump that version when you change a template's wiring, so the fix reaches existing users. Later channel changes a user makes are kept.
 - **Test-state shape**, many tests preload Redux state; if your panel reads a slice that test fixtures haven't populated, you'll see `Cannot read properties of undefined`. Either add the field to the fixture or default it in the panel.
 - **Stale screenshots**, if you edit the panel, re-run `panel-walkthrough.spec.ts` before merging or the docs site will show the old screenshot. CI does this automatically on main.

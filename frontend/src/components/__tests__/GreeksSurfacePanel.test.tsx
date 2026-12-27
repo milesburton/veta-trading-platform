@@ -11,13 +11,18 @@ vi.mock("../../store/analyticsApi.ts", () => ({
 
 vi.mock("../../store/hooks.ts", () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => {
-    const state = { market: { symbols: ["AAPL", "MSFT"] } };
+    const state = {
+      ui: { selectedAsset: null },
+      channels: { data: {} },
+      market: { symbols: ["AAPL", "MSFT"] },
+    };
     return selector(state);
   },
 }));
 
 vi.mock("../../store/selectors.ts", () => ({
   selectSymbols: (_state: unknown) => ["AAPL", "MSFT"],
+  selectEquitySymbols: (_state: unknown) => new Set(["AAPL", "MSFT"]),
 }));
 
 vi.mock("recharts", () => {

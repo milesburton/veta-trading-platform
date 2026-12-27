@@ -8,6 +8,7 @@ import type { ChildOrder, LiquidityFlag, OrderRecord } from "@veta/frontend/type
 import { ORDER_STATUS_DESCRIPTIONS } from "@veta/frontend/types.ts";
 import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
+import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
@@ -114,7 +115,7 @@ export function ChildOrdersPanel() {
   function selectChild(id: string) {
     const next = selectedChildId.value === id ? null : id;
     selectedChildId.value = next;
-    broadcast({ selectedOrderId: next });
+    broadcast(orderSelection(children, next));
   }
 
   return (

@@ -10,11 +10,14 @@ vi.mock("../../store/analyticsApi.ts", () => ({
 
 vi.mock("../../store/selectors.ts", () => ({
   selectSymbols: () => ["AAPL", "MSFT"],
+  selectEquitySymbols: () => new Set(["AAPL", "MSFT"]),
 }));
 
 vi.mock("../../store/hooks.ts", () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => {
     const state = {
+      ui: { selectedAsset: null },
+      channels: { data: {} },
       market: {
         prices: {
           AAPL: 150,

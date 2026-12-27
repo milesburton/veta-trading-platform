@@ -25,6 +25,7 @@ import { fillPct } from "@veta/frontend/utils/fillPct.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
 import { applyCfRules } from "@veta/frontend/utils/gridFilter.ts";
 import { DEFAULT_PIVOT, type PivotPrefs } from "@veta/frontend/utils/orderPivot.ts";
+import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
 import {
   openOrderTicketWindow,
@@ -261,7 +262,7 @@ export function OrderBlotter() {
       selectedOrderId.value === id && !e?.shiftKey && !e?.ctrlKey && !e?.metaKey ? null : id;
     selectedOrderId.value = next;
     userPinnedId.value = next;
-    broadcast({ selectedOrderId: next });
+    broadcast(orderSelection(displayOrders, next));
   }
 
   function toggleSelectAll() {

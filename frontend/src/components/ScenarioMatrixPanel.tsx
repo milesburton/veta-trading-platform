@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetScenarioMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -106,7 +107,7 @@ export function ScenarioMatrixPanel() {
   const currentPrice = useAppSelector((s) =>
     symbols.length > 0 ? s.market.prices[symbols[0]] : undefined
   );
-  const symbol = useSignal(symbols[0] ?? "AAPL");
+  const symbol = useLinkedEquity(symbols[0] ?? "AAPL");
   const optionType = useSignal<OptionType>("call");
   const strike = useSignal(currentPrice ? currentPrice.toFixed(2) : "");
   const expirySecs = useSignal(30 * 86_400);
