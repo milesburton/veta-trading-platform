@@ -1734,6 +1734,8 @@ jobs:
           # The gate serves the app at http://localhost; without this the CSRF check
           # refuses every signed-in browser mutation (e.g. log out) as cross-origin.
           CORS_ALLOWED_ORIGINS: http://localhost
+          # Lets the password gate spec create a people-created (password) trader.
+          OAUTH_ALLOW_PUBLIC_REGISTER: "true"
         run: |
           set -euo pipefail
           docker compose -f compose.yml -f compose.gate.yml --profile trading up -d

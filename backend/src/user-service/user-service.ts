@@ -41,6 +41,11 @@ import {
   userIdFromClaims,
   verifyIdToken,
 } from "./oidc.ts";
+import {
+  makePasswordChangeRoute,
+  makePasswordStatusRoute,
+  type PasswordSave,
+} from "./password-change.ts";
 
 const AUTH_ROLES = [
   "trader",
@@ -461,6 +466,84 @@ const withDirectory =
     req.method === "GET" && new URL(req.url).pathname === "/directory"
       ? handleDirectory(req)
       : next(req);
+
+async function sessionCaller(req: Request) {
+  const token = getCookieToken(req);
+  const user = await getUserFromToken(token);
+  return user && token ? { user, token } : null;
+}
+
+async function loadPasswordTarget(userId: string) {
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryArray<[string | null, string]>(
+      "SELECT password_hash, auth_source FROM users.users WHERE id = $1",
+      [userId]
+    );
+    return rows.length === 0 ? null : { passwordHash: rows[0][0], authSource: rows[0][1] };
+  } finally {
+    client.release();
+  }
+}
+
+async function changeablePasswordIds(): Promise<string[]> {
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryArray<[string]>(
+      "SELECT id FROM users.users WHERE password_hash IS NOT NULL AND auth_source = 'local' ORDER BY id"
+    );
+    return rows.map(([id]) => id);
+  } finally {
+    client.release();
+  }
+}
+
+// Sets the new hash, ends the user's other sessions and records the audit event.
+async function savePassword(change: PasswordSave): Promise<void> {
+  const client = await usersPool.connect();
+  try {
+    await client.queryArray("BEGIN");
+    await client.queryArray("UPDATE users.users SET password_hash = $1 WHERE id = $2", [
+      change.passwordHash,
+      change.userId,
+    ]);
+    await client.queryArray(
+      "DELETE FROM users.sessions WHERE user_id = $1 AND ($2::text IS NULL OR token <> $2)",
+      [change.userId, change.keepToken]
+    );
+    await insertAuditEvent(client, change.audit);
+    await client.queryArray("COMMIT");
+  } catch (err) {
+    await client.queryArray("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+const passwordRoutes = [
+  makePasswordChangeRoute({
+    caller: sessionCaller,
+    loadTarget: loadPasswordTarget,
+    verify: verifyPassword,
+    hash: hashPassword,
+    save: savePassword,
+    publishRevoked: (userId) => {
+      producer?.send("user.session", { event: "revoked", userId, ts: Date.now() }).catch(() => {});
+    },
+    now: Date.now,
+  }),
+  makePasswordStatusRoute({ caller: sessionCaller, changeableIds: changeablePasswordIds }),
+];
+
+const withPasswordRoutes =
+  (next: (req: Request) => Promise<Response>) =>
+  async (req: Request): Promise<Response> => {
+    const pending = passwordRoutes.map((route) => route(req)).find((r) => r !== null);
+    if (!pending) return next(req);
+    const reply = await pending;
+    return json(reply.body, reply.status);
+  };
 
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -1302,4 +1385,6 @@ async function handle(req: Request): Promise<Response> {
 }
 
 logger.info(`running on port ${PORT}`);
-serveFetch({ port: PORT }, async (req) => applyCors(await withDirectory(handle)(req), req));
+serveFetch({ port: PORT }, async (req) =>
+  applyCors(await withDirectory(withPasswordRoutes(handle))(req), req)
+);

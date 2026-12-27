@@ -58,6 +58,8 @@ vi.mock("../../store/userApi", async (importOriginal) => {
   return {
     ...original,
     useLogoutMutation: () => [logoutMock, { isLoading: false }],
+    useGetPasswordStatusQuery: () => ({ data: { changeable: [] } }),
+    useChangePasswordMutation: () => [vi.fn(), { isLoading: false }],
   };
 });
 

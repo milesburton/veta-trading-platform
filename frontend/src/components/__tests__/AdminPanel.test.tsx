@@ -47,6 +47,8 @@ vi.mock("../../store/gatewayApi.ts", () => ({
 }));
 
 vi.mock("../../store/userApi.ts", () => ({
+  useGetPasswordStatusQuery: () => ({ data: { changeable: ["dana"] } }),
+  useChangePasswordMutation: () => [vi.fn(), { isLoading: false }],
   useGetUsersQuery: () => ({
     data: [
       {

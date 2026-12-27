@@ -1,6 +1,6 @@
 {
-  "totalComponents": 270,
-  "totalEdges": 235,
+  "totalComponents": 271,
+  "totalEdges": 237,
   "nodes": [
     {
       "name": "App",
@@ -17,7 +17,7 @@
     {
       "name": "AdminPanel",
       "path": "components/AdminPanel.tsx",
-      "importCount": 1,
+      "importCount": 2,
       "importedByCount": 1
     },
     {
@@ -435,6 +435,12 @@
       "importedByCount": 0
     },
     {
+      "name": "PasswordChange",
+      "path": "components/PasswordChange.tsx",
+      "importCount": 0,
+      "importedByCount": 2
+    },
+    {
       "name": "PlatformStatusPanel",
       "path": "components/PlatformStatusPanel.tsx",
       "importCount": 0,
@@ -623,7 +629,7 @@
     {
       "name": "StatusBar",
       "path": "components/StatusBar.tsx",
-      "importCount": 17,
+      "importCount": 18,
       "importedByCount": 2
     },
     {

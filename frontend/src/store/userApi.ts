@@ -47,6 +47,12 @@ export interface UserLimits extends TradingLimits {
   userId: string;
 }
 
+interface ChangePasswordRequest {
+  userId: string;
+  currentPassword?: string;
+  newPassword: string;
+}
+
 interface UpdateLimitsRequest {
   userId: string;
   max_order_qty: number;
@@ -60,7 +66,7 @@ export const userApi = createApi({
     baseUrl: import.meta.env.VITE_USER_SERVICE_URL ?? "/api/gateway/api/user-service",
     credentials: "include",
   }),
-  tagTypes: ["UserLimits"],
+  tagTypes: ["UserLimits", "PasswordStatus"],
   endpoints: (builder) => ({
     authorizeOAuth: builder.mutation<OAuthAuthorizeResponse, OAuthAuthorizeRequest>({
       query: (body) => ({
@@ -108,6 +114,17 @@ export const userApi = createApi({
       }),
       invalidatesTags: (_result, _error, { userId }) => [{ type: "UserLimits", id: userId }],
     }),
+    getPasswordStatus: builder.query<{ changeable: string[] }, void>({
+      query: () => "/users/password-status",
+      providesTags: ["PasswordStatus"],
+    }),
+    changePassword: builder.mutation<{ success: boolean }, ChangePasswordRequest>({
+      query: ({ userId, ...body }) => ({
+        url: `/users/${encodeURIComponent(userId)}/password`,
+        method: "PUT",
+        body,
+      }),
+    }),
     getDemoPersonas: builder.query<{ personas: DemoPersona[] }, void>({
       query: () => "/personas",
     }),
@@ -148,6 +165,8 @@ export const {
   useAuthorizeOAuthMutation,
   useExchangeOAuthCodeMutation,
   useLogoutMutation,
+  useGetPasswordStatusQuery,
+  useChangePasswordMutation,
   useLoginAsGuestMutation,
   useGetUsersQuery,
   useGetUserLimitsQuery,
