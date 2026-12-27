@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.159.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.158.0...veta-trading-platform-v1.159.0) (2026-12-27)
+
+
+### Features
+
+* **frontend:** return a popped-out panel to its place when its window closes ([#1619](https://github.com/milesburton/veta-trading-platform/issues/1619)) ([a230820](https://github.com/milesburton/veta-trading-platform/commit/a2308204f9faaa6457d492f7855784b05b24c64d))
+
 ## [1.158.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.157.0...veta-trading-platform-v1.158.0) (2026-12-27)
 
 
