@@ -8,6 +8,8 @@ import {
 } from "../fill-progress.ts";
 import {
   type AlgoPlugin,
+  type DarkProbe,
+  type Decision,
   EMPTY_MARKET,
   type MarketContext,
   type Quote,
@@ -31,6 +33,8 @@ export interface ChildPlan {
   readonly quantity: number;
   readonly limitPrice?: number;
   readonly sliceIndex: number;
+  /** Set for a dark probe: rest in DARK1 until `expiresAt`, executing at least `minQty`. */
+  readonly dark?: { readonly expiresAt: number; readonly minQty: number };
 }
 
 export type StepResult =
@@ -53,6 +57,16 @@ export function childLimit(
   return round(tighterLimit(pluginLimit, order.limitPrice, order.side));
 }
 
+/** A dark probe needs a limit price: the pool crosses at the mid only within it. */
+function darkPlan(
+  probe: DarkProbe | undefined,
+  limitPrice: number | undefined,
+  now: number
+): ChildPlan["dark"] {
+  if (!probe || limitPrice === undefined) return undefined;
+  return { expiresAt: now + probe.restMs, minQty: probe.minQty };
+}
+
 export function startRuntime(
   order: WorkingOrder,
   params: PluginParamValues,
@@ -67,6 +81,91 @@ export function startRuntime(
     childCount: 0,
     lastDecisionAt: 0,
   };
+}
+
+/** What a decision sees besides the runtime and plugin. */
+interface StepInputs {
+  readonly progress: OrderProgress;
+  readonly quote: Quote;
+  readonly depthCap: number;
+  readonly now: number;
+  readonly market: MarketContext;
+  readonly signals: SignalContext;
+}
+
+const stillWorking = (runtime: OrderRuntime): StepResult => ({ kind: "working", runtime });
+
+/** The journal's progress and a price, once the plugin's pace allows a decision. */
+function readyInputs(
+  runtime: OrderRuntime,
+  plugin: AlgoPlugin<unknown>,
+  progress: OrderProgress | null,
+  quote: Quote | null,
+  now: number
+): { progress: OrderProgress; quote: Quote } | null {
+  // Without the journal or a price, wait: never send blind.
+  if (!progress || !quote) return null;
+  return now - runtime.lastDecisionAt < plugin.minIntervalMs ? null : { progress, quote };
+}
+
+/** The child for a "send" decision, and the runtime with it in flight. */
+function sendChild(
+  decided: OrderRuntime,
+  decision: Extract<Decision<unknown>, { action: "send" }>,
+  quantity: number,
+  now: number
+): StepResult {
+  const sliceIndex = decided.childCount;
+  const childId = `${decided.order.orderId}-${decided.order.strategy.toLowerCase()}-${sliceIndex + 1}`;
+  const limitPrice = childLimit(decided.order, decision.limitPrice);
+  const dark = darkPlan(decision.dark, limitPrice, now);
+  return {
+    kind: "working",
+    runtime: {
+      ...decided,
+      inFlight: { childId, quantity, sentAt: now, restsUntil: dark?.expiresAt },
+      childCount: sliceIndex + 1,
+    },
+    child: { childId, quantity, limitPrice, sliceIndex, dark },
+  };
+}
+
+function decideNext(
+  settled: OrderRuntime,
+  plugin: AlgoPlugin<unknown>,
+  inputs: StepInputs,
+  remaining: number
+): StepResult {
+  const { progress, quote, market, signals, now } = inputs;
+  const decision = plugin.decide({
+    order: settled.order,
+    params: settled.params,
+    quote,
+    market,
+    signals,
+    filledQty: progress.filledQty,
+    remaining,
+    now,
+    state: settled.state,
+  });
+  const decided = { ...settled, state: decision.state, lastDecisionAt: now };
+  if (decision.action === "wait") return stillWorking(decided);
+
+  const quantity = Math.floor(Math.min(decision.quantity, remaining, inputs.depthCap));
+  return quantity <= 0 ? stillWorking(decided) : sendChild(decided, decision, quantity, now);
+}
+
+function workOrder(
+  runtime: OrderRuntime,
+  plugin: AlgoPlugin<unknown>,
+  inputs: StepInputs
+): StepResult {
+  const inFlight = settleInFlight(runtime.inFlight, inputs.progress, inputs.now);
+  const settled = { ...runtime, inFlight };
+  if (inFlight) return stillWorking(settled);
+
+  const remaining = remainingQty(runtime.order.quantity, inputs.progress, null);
+  return remaining <= 0 ? stillWorking(settled) : decideNext(settled, plugin, inputs, remaining);
 }
 
 /**
@@ -87,48 +186,8 @@ export function step(
   if (outcome === "complete" && progress) return { kind: "complete", progress };
   if (outcome === "expired") return { kind: "expired", progress };
 
-  // Without the journal or a price, wait: never send blind.
-  if (!progress || !quote) return { kind: "working", runtime };
-  if (now - runtime.lastDecisionAt < plugin.minIntervalMs) return { kind: "working", runtime };
-
-  const inFlight = settleInFlight(runtime.inFlight, progress, now);
-  const settled = { ...runtime, inFlight };
-  if (inFlight) return { kind: "working", runtime: settled };
-
-  const remaining = remainingQty(runtime.order.quantity, progress, null);
-  if (remaining <= 0) return { kind: "working", runtime: settled };
-
-  const decision = plugin.decide({
-    order: runtime.order,
-    params: runtime.params,
-    quote,
-    market,
-    signals,
-    filledQty: progress.filledQty,
-    remaining,
-    now,
-    state: runtime.state,
-  });
-  const decided = { ...settled, state: decision.state, lastDecisionAt: now };
-  if (decision.action === "wait") return { kind: "working", runtime: decided };
-
-  const quantity = Math.floor(Math.min(decision.quantity, remaining, depthCap));
-  if (quantity <= 0) return { kind: "working", runtime: decided };
-
-  const sliceIndex = runtime.childCount;
-  const childId = `${runtime.order.orderId}-${runtime.order.strategy.toLowerCase()}-${sliceIndex + 1}`;
-  return {
-    kind: "working",
-    runtime: {
-      ...decided,
-      inFlight: { childId, quantity, sentAt: now },
-      childCount: sliceIndex + 1,
-    },
-    child: {
-      childId,
-      quantity,
-      limitPrice: childLimit(runtime.order, decision.limitPrice),
-      sliceIndex,
-    },
-  };
+  const ready = readyInputs(runtime, plugin, progress, quote, now);
+  return ready
+    ? workOrder(runtime, plugin, { ...ready, depthCap, now, market, signals })
+    : stillWorking(runtime);
 }

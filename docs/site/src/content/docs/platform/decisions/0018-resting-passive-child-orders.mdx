@@ -55,6 +55,7 @@ A child that rests would be sent again while it is still working, which over-fil
 | EMS rests passive children (`EMS_RESTING_ORDERS`, `backend/src/ems/resting-orders.ts`) | Built, off by default |
 | Display changes | Not started |
 | Switched on | Not yet |
+| Dark children: the dark pool rests them and sends their done records ([#1464](https://github.com/milesburton/veta-trading-platform/issues/1464), [dark pool](../../dark-pool/#algo-child-probes)) | Built |
 
 The EMS rests a child only when both flags are on, the child has a limit price and **its own
 expiry**, it was sent after the EMS started, and part of it is left after the immediate match.

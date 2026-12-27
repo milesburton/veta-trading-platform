@@ -8,6 +8,8 @@ import "#veta/bootstrap";
  *   - "fix.execution", FIX-style execution report for the archive
  *   - "orders.child.done", once per child when EMS_CHILD_DONE_EVENTS=true
  *
+ * Children with marketType "dark" are left to the dark pool.
+ *
  * With EMS_RESTING_ORDERS=true (and done records on), a passive child that sets its own expiry
  * waits at its limit price after the immediate match and fills on later ticks (ADR 0018).
  *
@@ -27,9 +29,9 @@ import {
   OrderChildSchema,
 } from "#veta/schemas/orders";
 import { type Desk, settlementDate } from "#veta/settlement";
+import { cancellationApplies, createCancellationTracker } from "../lib/cancellation-tracker.ts";
+import { childDoneEvent, childDoneEventsEnabled } from "../lib/child-done.ts";
 import { nowMicros } from "../lib/clock.ts";
-import { cancellationApplies, createCancellationTracker } from "./cancellation-tracker.ts";
-import { childDoneEvent, childDoneEventsEnabled } from "./child-done.ts";
 import {
   computeFees,
   computeFill,
@@ -177,6 +179,8 @@ async function publishDone(
 }
 
 async function handleChildOrder(child: ChildOrder): Promise<void> {
+  // Dark children belong to the dark pool, which fills them and reports them done (#1464).
+  if (child.marketType === "dark") return;
   const outcome = await executeChild(child);
   // A resting child reports done when it fills, expires or is cancelled.
   if (outcome === "resting") return;

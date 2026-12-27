@@ -452,7 +452,7 @@ test("OPEN sends its opening share at once, then front-loads the remainder", () 
   assertEquals(waitingAuction.action, "wait");
 });
 
-test("LIQUIDITY_SEEKING takes a share of displayed size within tolerance, ignoring slivers", () => {
+test("LIQUIDITY_SEEKING with no dark probe takes a share of displayed size within tolerance, ignoring slivers", () => {
   const depth = market({
     asks: [
       { price: 100.03, size: 400 },
@@ -462,13 +462,13 @@ test("LIQUIDITY_SEEKING takes a share of displayed size within tolerance, ignori
   assertEquals(availableWithin(depth, "BUY", 100.05), 400);
   const take = decideWith(
     "LIQUIDITY_SEEKING",
-    { maxTakePct: 50, minFillQty: 100, toleranceBps: 5 },
+    { maxTakePct: 50, minFillQty: 100, toleranceBps: 5, darkProbeSeconds: 0 },
     { market: depth }
   );
   assert(take.action === "send" && take.quantity === 200);
   const sliver = decideWith(
     "LIQUIDITY_SEEKING",
-    { maxTakePct: 50, minFillQty: 300, toleranceBps: 5 },
+    { maxTakePct: 50, minFillQty: 300, toleranceBps: 5, darkProbeSeconds: 0 },
     { market: depth }
   );
   assertEquals(sliver.action, "wait");
