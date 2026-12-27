@@ -143,6 +143,21 @@ user-service logs a `session.login` line (user and role) and a `session.logout` 
 a session existed, status) for every sign-in and log off, so a failed log off can be traced with
 `docker logs veta-user-service-1`. These lines are logs, not audit events.
 
+## Expired sessions
+
+<Source path="backend/src/user-service/session-purge.ts" label="startSessionPurge" />
+
+A session lasts 8 hours. An expired one is refused at once, and user-service deletes its row at
+start-up and then every hour. Rows go in batches of 5,000 (`DELETE ... WHERE token IN (SELECT ...
+WHERE expires_at < now() LIMIT 5000)`), with a short pause between batches, so locks stay short.
+`idx_sessions_expires_at` finds the rows. Each run logs `session.purge` with the number deleted.
+The clean-up lives in code, not a migration, because migrations may not run unbounded deletes.
+
+The synthetic traders take a new token every 45 minutes. After switching to it, each one calls
+`DELETE /sessions` with its previous token, so it keeps one live session instead of piling up
+rows ([#1573](https://github.com/milesburton/veta-trading-platform/issues/1573)). A failed revoke
+is logged and the row is left for the purge.
+
 ## Changing a password
 
 <Source path="backend/src/user-service/password-change.ts" label="makePasswordChangeRoute" />

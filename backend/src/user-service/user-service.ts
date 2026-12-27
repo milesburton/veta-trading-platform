@@ -46,6 +46,7 @@ import {
   makePasswordStatusRoute,
   type PasswordSave,
 } from "./password-change.ts";
+import { startSessionPurge } from "./session-purge.ts";
 
 const AUTH_ROLES = [
   "trader",
@@ -1418,6 +1419,7 @@ async function handle(req: Request): Promise<Response> {
 }
 
 logger.info(`running on port ${PORT}`);
+startSessionPurge({ connect: () => usersPool.connect() });
 serveFetch({ port: PORT }, async (req) =>
   applyCors(await withDirectory(withPasswordRoutes(withLogoutLog(handle)))(req), req)
 );

@@ -41,6 +41,7 @@ export class TokenClient {
   #config: Required<TokenClientConfig>;
   #timer: ReturnType<typeof setInterval> | undefined;
   #onToken: ((token: string) => void) | undefined;
+  #current: string | undefined;
 
   constructor(config: TokenClientConfig) {
     this.#config = {
@@ -97,11 +98,33 @@ export class TokenClient {
     return access_token;
   }
 
+  /**
+   * Ends a session on the user service (`DELETE /sessions`). Each refresh creates a session, so
+   * the previous one is revoked once the new token is in use; otherwise rows pile up (#1573).
+   */
+  async revoke(token: string): Promise<void> {
+    const res = await fetch(`${this.#config.userServiceUrl}/sessions`, {
+      method: "DELETE",
+      headers: { Cookie: `veta_user=${token}` },
+    });
+    if (!res.ok) throw new Error(`session revoke failed: ${res.status}`);
+  }
+
+  async #revokeQuietly(token: string | undefined): Promise<void> {
+    if (token === undefined) return;
+    await this.revoke(token).catch((err) => {
+      logger.warn("synthetic-trader: previous session revoke failed", { err });
+    });
+  }
+
   async #refresh(onToken: (token: string) => void): Promise<void> {
     try {
       const token = await this.acquire();
       logger.info("synthetic-trader: token acquired");
+      const previous = this.#current;
+      this.#current = token;
       onToken(token);
+      await this.#revokeQuietly(previous);
     } catch (err) {
       logger.error("synthetic-trader: token acquisition failed", { err });
     }
