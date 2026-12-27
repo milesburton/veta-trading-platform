@@ -1,0 +1,72 @@
+// Row-level entitlements (ADR 0022): one rule decides who sees a row, here and in SQL.
+// Masks are BigInt: `&` on plain numbers truncates to 32 bits and would drop groups.
+
+export type Mask = bigint;
+
+export interface Viewer {
+  id: string;
+  role: string;
+  mask: Mask;
+}
+
+export interface EntitledRow {
+  userId?: string | null;
+  visibleTo: Mask;
+  requires: Mask;
+}
+
+const MAX_MASK = (1n << 63n) - 1n;
+const SEES_ALL = new Set(["admin", "compliance"]);
+const SEES_GROUPS = new Set(["desk-head", "risk-manager"]);
+
+const inRange = (mask: Mask): Mask => (mask >= 0n && mask <= MAX_MASK ? mask : 0n);
+
+const CONVERT: Record<string, (value: never) => Mask | null> = {
+  bigint: (value: bigint) => value,
+  number: (value: number) => (Number.isSafeInteger(value) ? BigInt(value) : null),
+  string: (value: string) => (/^\d+$/.test(value) ? BigInt(value) : null),
+};
+
+const toBigInt = (value: unknown): Mask | null => CONVERT[typeof value]?.(value as never) ?? null;
+
+/** A mask from a bigint, a safe integer or a decimal string; anything else is no groups. */
+export const parseMask = (value: unknown): Mask => inRange(toBigInt(value) ?? 0n);
+
+/** Masks travel as decimal strings: JSON has no BigInt. */
+export const formatMask = (mask: Mask): string => mask.toString();
+
+/** The mask with exactly these group bits set. */
+export const maskOf = (bits: readonly number[]): Mask =>
+  bits.reduce((mask, bit) => mask | (1n << BigInt(bit)), 0n);
+
+const holdsAll = (mask: Mask, required: Mask): boolean => (mask & required) === required;
+
+const ownsOrSeesAll = (row: EntitledRow, viewer: Viewer): boolean =>
+  row.userId === viewer.id || SEES_ALL.has(viewer.role);
+
+const sharesGroup = (row: EntitledRow, viewer: Viewer): boolean =>
+  SEES_GROUPS.has(viewer.role) &&
+  (row.visibleTo & viewer.mask) !== 0n &&
+  holdsAll(viewer.mask, row.requires);
+
+/** Owner, admin and compliance see a row; desk heads and risk managers see it by group. */
+export const canSee = (row: EntitledRow, viewer: Viewer): boolean =>
+  ownsOrSeesAll(row, viewer) || sharesGroup(row, viewer);
+
+/**
+ * The same rule as a SQL condition on `user_id`, `visible_to` and `requires`, with its
+ * parameters numbered from `firstParam`. Masks are passed as decimal strings.
+ */
+export function visibilitySql(
+  viewer: Viewer,
+  firstParam: number
+): { clause: string; values: string[] } {
+  if (SEES_ALL.has(viewer.role)) return { clause: "TRUE", values: [] };
+  const id = `$${firstParam}`;
+  if (!SEES_GROUPS.has(viewer.role)) return { clause: `user_id = ${id}`, values: [viewer.id] };
+  const mask = `$${firstParam + 1}::bigint`;
+  return {
+    clause: `(user_id = ${id} OR ((visible_to & ${mask}) <> 0 AND (requires & ${mask}) = requires))`,
+    values: [viewer.id, formatMask(viewer.mask)],
+  };
+}

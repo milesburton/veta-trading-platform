@@ -420,13 +420,14 @@ const DEFAULT_TRADING_LIMITS = {
   primary_desk: "equity-cash",
   client_code: null,
   decision_maker_code: null,
+  entitlements: "0",
 };
 
 async function loadLimits(userId: string) {
   const client = await usersPool.connect();
   try {
     const { rows } = await client.queryArray(
-      "SELECT max_order_qty, max_daily_notional, allowed_strategies, allowed_desks, dark_pool_access, trading_style, primary_desk, client_code, decision_maker_code FROM users.trading_limits WHERE user_id = $1",
+      "SELECT max_order_qty, max_daily_notional, allowed_strategies, allowed_desks, dark_pool_access, trading_style, primary_desk, client_code, decision_maker_code, entitlements::text FROM users.trading_limits WHERE user_id = $1",
       [userId]
     );
     if (rows.length === 0) return DEFAULT_TRADING_LIMITS;
@@ -440,6 +441,7 @@ async function loadLimits(userId: string) {
       primary_desk: rows[0][6] as string,
       client_code: (rows[0][7] as string | null) ?? null,
       decision_maker_code: (rows[0][8] as string | null) ?? null,
+      entitlements: rows[0][9] as string,
     };
   } finally {
     client.release();
@@ -740,7 +742,7 @@ async function handle(req: Request): Promise<Response> {
       const client = await usersPool.connect();
       try {
         const { rows } = await client.queryArray(
-          "SELECT max_order_qty, max_daily_notional, allowed_strategies, allowed_desks, dark_pool_access, trading_style, primary_desk, client_code, decision_maker_code FROM users.trading_limits WHERE user_id = $1",
+          "SELECT max_order_qty, max_daily_notional, allowed_strategies, allowed_desks, dark_pool_access, trading_style, primary_desk, client_code, decision_maker_code, entitlements::text FROM users.trading_limits WHERE user_id = $1",
           [userId]
         );
         if (rows.length === 0) return json({ error: "user not found" }, 404);
@@ -754,6 +756,7 @@ async function handle(req: Request): Promise<Response> {
           primary_desk,
           client_code,
           decision_maker_code,
+          entitlements,
         ] = rows[0];
         return json({
           userId,
@@ -766,6 +769,7 @@ async function handle(req: Request): Promise<Response> {
           primary_desk: primary_desk as string,
           client_code: (client_code as string | null) ?? null,
           decision_maker_code: (decision_maker_code as string | null) ?? null,
+          entitlements: entitlements as string,
         });
       } finally {
         client.release();

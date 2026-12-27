@@ -41,6 +41,7 @@ All shared backend modules use Node subpath imports (`#veta/...`) defined in the
 | `#veta/run-node` | `test-support/run-node.ts` | `runNode()`, runs a script in a child Node process |
 | `#veta/test-server` | `test-support/server.ts` | `listeningPort()`, `closeServer()` for tests that start a server on port 0 |
 | `#veta/rate-limit` | `lib/rate-limit.ts` | `RateLimiter`, `clientIp()`, `rateLimitResponse()` |
+| `#veta/entitlements` | `lib/entitlements.ts` | `canSee()`, `visibilitySql()`, `parseMask()`, `formatMask()`, `maskOf()` (row-level entitlements, ADR 0022) |
 | `#veta/wait-for` | `lib/wait-for.ts` | `waitForUrl()` |
 | `#veta/schemas` | `schemas/index.ts` | Zod schemas, re-exporting the five files below |
 | `#veta/schemas/primitives` | `schemas/primitives.ts` | Shared primitive schemas |
