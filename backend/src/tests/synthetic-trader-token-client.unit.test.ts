@@ -4,6 +4,19 @@ import { TokenClient } from "../synthetic-trader/token-client.ts";
 
 const realFetch = globalThis.fetch;
 
+// Answers authorize and token like the user service; any other call goes to `other`.
+function fakeOAuth(nextToken: () => string, other: (init?: RequestInit) => Response) {
+  const routes: Record<string, () => Response> = {
+    "/oauth/authorize": () => new Response(JSON.stringify({ code: "c" }), { status: 200 }),
+    "/oauth/token": () =>
+      new Response(JSON.stringify({ access_token: nextToken() }), { status: 200 }),
+  };
+  return (async (url: string | URL, init?: RequestInit) => {
+    const route = routes[new URL(String(url)).pathname];
+    return route ? route() : other(init);
+  }) as typeof fetch;
+}
+
 test("[synthetic-trader-token-client] acquire performs authorize then token exchange and returns access_token", async () => {
   const calls: { url: string; body: Record<string, unknown> }[] = [];
   globalThis.fetch = (async (url: string | URL, init?: RequestInit) => {
@@ -103,6 +116,69 @@ test("[synthetic-trader-token-client] skips scheduled refreshes while paused, re
     client.refreshNow();
     await settle(20);
     assertEquals(tokens, ["t1", "t2"]);
+  } finally {
+    client.stop();
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("[synthetic-trader-token-client] a refresh revokes the previous session, not the new one", async () => {
+  let issued = 0;
+  const revoked: string[] = [];
+  globalThis.fetch = fakeOAuth(
+    () => `t${++issued}`,
+    (init) => {
+      revoked.push((new Headers(init?.headers).get("cookie") ?? "").replace("veta_user=", ""));
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
+  );
+  const tokens: string[] = [];
+  const client = new TokenClient({
+    userServiceUrl: "http://user-service:5008",
+    clientId: "veta-automation",
+    username: "synthetic-trader-1",
+    password: "secret",
+    refreshIntervalMs: 60_000,
+  });
+  const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    client.start((t) => tokens.push(t));
+    await settle(20);
+    assertEquals(revoked, []);
+    client.refreshNow();
+    await settle(20);
+    client.refreshNow();
+    await settle(20);
+    assertEquals(tokens, ["t1", "t2", "t3"]);
+    assertEquals(revoked, ["t1", "t2"]);
+  } finally {
+    client.stop();
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("[synthetic-trader-token-client] a failed revoke does not stop the new token being used", async () => {
+  let issued = 0;
+  globalThis.fetch = fakeOAuth(
+    () => `t${++issued}`,
+    () => new Response("boom", { status: 500 })
+  );
+  const tokens: string[] = [];
+  const client = new TokenClient({
+    userServiceUrl: "http://user-service:5008",
+    clientId: "veta-automation",
+    username: "synthetic-trader-1",
+    password: "secret",
+    refreshIntervalMs: 60_000,
+  });
+  const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    client.start((t) => tokens.push(t));
+    await settle(20);
+    client.refreshNow();
+    await settle(20);
+    assertEquals(tokens, ["t1", "t2"]);
+    await assertRejects(() => client.revoke("t1"));
   } finally {
     client.stop();
     globalThis.fetch = realFetch;
