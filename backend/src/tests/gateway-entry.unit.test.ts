@@ -511,6 +511,23 @@ test("[gateway] fans bus messages out to websocket clients", () => {
   ]);
 });
 
+test("[gateway] strips order detail from algo heartbeats", () => {
+  const algo = h.consumers.get("gateway-algo");
+  assert(algo);
+  algo("algo.heartbeat", {
+    algo: "VWAP",
+    ts: 5,
+    orderId: "o-1",
+    asset: "AAPL",
+    filled: 100,
+    avgFillPrice: "190.0000",
+  });
+  assertEquals(h.broadcastAll.mock.calls.at(-1)?.[0], {
+    event: "algoHeartbeat",
+    data: { algo: "VWAP", ts: 5 },
+  });
+});
+
 test("[gateway] routes order events to the owner and to compliance", () => {
   const orders = h.consumers.get("gateway-orders");
   assert(orders);
@@ -522,8 +539,10 @@ test("[gateway] routes order events to the owner and to compliance", () => {
   orders("orders.new", { userId: "a-1", userRole: "admin" });
   assertEquals(h.broadcastToRoles.mock.calls.length, 0);
 
+  const broadcastsBefore = h.broadcastAll.mock.calls.length;
   orders("orders.new", { orderId: "anonymous" });
-  assertEquals(h.broadcastAll.mock.calls.at(-1)?.[0].event, "orderEvent");
+  assertEquals(h.broadcastAll.mock.calls.length, broadcastsBefore);
+  assertEquals(h.broadcastToRoles.mock.calls.at(-1)?.[0], ["compliance", "admin"]);
 });
 
 test("[gateway] routes rfq, dark pool and ccp events to the right audience", () => {

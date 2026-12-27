@@ -90,11 +90,13 @@ Every gate decision publishes a `user.access` event to Kafka (the audit trail) a
 
 The gateway's primary market-data path is a Kafka consumer on `market.ticks`. It also opens a direct WebSocket to `market-sim` as a fallback: if no Kafka tick has arrived in the last 3 seconds, ticks from the fallback WebSocket are broadcast instead. Once Kafka resumes flowing, the fallback WebSocket's messages are silently dropped again. This keeps the dashboard live during a Redpanda outage without the fallback path fighting the primary path for which tick wins.
 
-Order events for a specific user are additionally broadcast to `compliance` and `admin` roles (unless the acting user already holds one of those roles), giving oversight roles visibility into every trader's order flow without those roles needing to poll each trader individually.
+Order events for a specific user are additionally broadcast to `compliance` and `admin` roles (unless the acting user already holds one of those roles), giving oversight roles visibility into every trader's order flow without those roles needing to poll each trader individually. An order event with no `userId` goes to `compliance` and `admin` only, never to everyone.
+
+Algo heartbeats are trimmed to `{ algo, ts }` before they are broadcast. Some strategies put an order id, asset and fills in the heartbeat, and the browser needs only to know the algo is alive.
 
 ## Health check refresh
 
-<Source path="backend/src/gateway/gateway.ts" line={763} label="HEALTH_REFRESH_MS" />
+<Source path="backend/src/gateway/gateway.ts" line={766} label="HEALTH_REFRESH_MS" />
 
 The gateway polls `/health` on every service in `shared/serviceRegistry.ts`. Fetching health from all of them on every request would mean dozens of concurrent fetches per call; instead, health is polled on a 5-second background interval and `/ready` serves the cached result. Anonymous callers get a single aggregate boolean; authenticated callers get per-service detail, since per-service detail would otherwise let an anonymous scanner map the backend topology.
 
