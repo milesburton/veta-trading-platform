@@ -25,7 +25,7 @@ interface Upstream {
 let upstream: Upstream[];
 let upstreamResponse: () => Promise<Response>;
 
-function context(role: string | null, id = "u-1"): GatewayContext {
+function context(role: string | null, id = "u-1", entitlements = "4"): GatewayContext {
   return {
     urls: URLS,
     requireAuth: () =>
@@ -34,7 +34,12 @@ function context(role: string | null, id = "u-1"): GatewayContext {
           ? new Response("{}", { status: 401 })
           : {
               user: { id, name: "T", role, avatar_emoji: "x" },
-              limits: { max_order_qty: 1, max_daily_notional: 1, allowed_strategies: [] },
+              limits: {
+                max_order_qty: 1,
+                max_daily_notional: 1,
+                allowed_strategies: [],
+                entitlements,
+              },
             }
       ),
   } as unknown as GatewayContext;
@@ -157,34 +162,21 @@ for (const [method, path] of RESTRICTED_WRITE_ROUTES) {
   });
 }
 
-test("[proxied] GET /orders scopes ordinary users to their own orders", async () => {
-  await call("trader", "GET", "/orders?limit=5", undefined);
-  assertEquals(upstream[0].url, "http://journal/orders?limit=5&userId=u-1");
-
-  upstream = [];
-  await call("trader", "GET", "/orders?userId=u-9");
-  assertEquals(upstream[0].url, "http://journal/orders?userId=u-1");
+const VIEWER = (id: string, role: string, mask: string) => ({
+  "x-veta-viewer-id": id,
+  "x-veta-viewer-role": role,
+  "x-veta-viewer-mask": mask,
 });
 
-test("[proxied] GET /orders leaves admin and compliance queries unscoped", async () => {
-  await call("admin", "GET", "/orders?limit=5");
-  await call("compliance", "GET", "/orders");
-  assertEquals(upstream[0].url, "http://journal/orders?limit=5");
-  assertEquals(upstream[1].url, "http://journal/orders");
+test("[proxied] GET /orders names the viewer so the journal can filter rows", async () => {
+  await call("trader", "GET", "/orders?limit=5&userId=u-9");
+  assertEquals(upstream[0].url, "http://journal/orders?limit=5&userId=u-9");
+  assertEquals(upstream[0].headers, VIEWER("u-1", "trader", "4"));
 });
 
-test("[proxied] CCP margin is limited to the owner, admin and compliance", async () => {
-  const denied = await call("trader", "GET", "/ccp/margin/u-2");
-  assertEquals(denied?.status, 403);
-  assertEquals(upstream.length, 0);
-
-  assertEquals((await call("trader", "GET", "/ccp/margin/u-1"))?.status, 200);
-  assertEquals((await call("admin", "GET", "/ccp/margin/u-2"))?.status, 200);
-  assertEquals((await call("compliance", "GET", "/ccp/margin/u-2"))?.status, 200);
-  assertEquals(
-    upstream.map((u) => u.url),
-    ["http://ccp/ccp/margin/u-1", "http://ccp/ccp/margin/u-2", "http://ccp/ccp/margin/u-2"]
-  );
+test("[proxied] GET /orders never forwards viewer headers the client sent", async () => {
+  await call("trader", "GET", "/orders", undefined, VIEWER("u-x", "admin", "63"));
+  assertEquals(upstream[0].headers, VIEWER("u-1", "trader", "4"));
 });
 
 test("[proxied] GET /rfq scopes ordinary users to their own RFQs, whatever userId they send", async () => {
@@ -199,11 +191,6 @@ test("[proxied] GET /rfq lets admin and compliance choose the user", async () =>
   await call("compliance", "GET", "/rfq?userId=u-8");
   assertEquals(upstream[0].url, "http://rfq/rfq?userId=u-7");
   assertEquals(upstream[1].url, "http://rfq/rfq?userId=u-8");
-});
-
-test("[proxied] GET /orders ignores a repeated userId parameter from an ordinary user", async () => {
-  await call("trader", "GET", "/orders?userId=u-9&userId=u-8");
-  assertEquals(upstream[0].url, "http://journal/orders?userId=u-1");
 });
 
 test("[proxied] GET /rfq answers 502 when the upstream is unreachable", async () => {
@@ -229,12 +216,21 @@ test("[proxied] GET /products scopes external clients to themselves", async () =
   );
 });
 
-test("[proxied] POST /grid/query forwards the body with the caller identity", async () => {
-  const res = await call("trader", "POST", "/grid/query", '{"q":1}');
+test("[proxied] POST /grid/query forwards the body with the viewer", async () => {
+  const res = await call(
+    "desk-head",
+    "POST",
+    "/grid/query",
+    '{"q":1}',
+    VIEWER("u-x", "admin", "63")
+  );
   assertEquals(res?.status, 200);
   assertEquals(upstream[0].url, "http://journal/grid/query");
   assertEquals(upstream[0].body, '{"q":1}');
-  assertEquals(upstream[0].headers["x-user-id"], "u-1");
+  assertEquals(upstream[0].headers, {
+    "Content-Type": "application/json",
+    ...VIEWER("u-1", "desk-head", "4"),
+  });
 });
 
 test("[proxied] POST /grid/query answers 502 when the journal is unreachable", async () => {

@@ -17,14 +17,19 @@ export async function proxyPost(
   internalUrl: string,
   req: Request,
   presetBody?: string,
-  timeoutMs: number = POST_TIMEOUT_MS
+  timeoutMs: number = POST_TIMEOUT_MS,
+  extraHeaders: Record<string, string> = {}
 ): Promise<Response> {
   try {
     const body = presetBody ?? (await req.text());
     const cookie = forwardedCookieHeader(req);
     const res = await fetch(internalUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
+      headers: {
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...extraHeaders,
+      },
       body,
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -44,13 +49,14 @@ export async function proxyPost(
 export async function proxyPut(
   internalUrl: string,
   req: Request,
-  presetBody?: string
+  presetBody?: string,
+  extraHeaders: Record<string, string> = {}
 ): Promise<Response> {
   try {
     const body = presetBody ?? (await req.text());
     const res = await fetch(internalUrl, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...extraHeaders },
       body,
       signal: AbortSignal.timeout(GET_PUT_TIMEOUT_MS),
     });
@@ -70,13 +76,15 @@ export async function proxyPut(
 export async function proxyGet(
   internalUrl: string,
   req: Request,
-  search?: string
+  search?: string,
+  headers: Record<string, string> = {}
 ): Promise<Response> {
   const target = new URL(internalUrl);
   target.search = search ?? new URL(req.url).search;
   try {
     const res = await fetch(target.toString(), {
       method: req.method,
+      headers,
       signal: AbortSignal.timeout(GET_PUT_TIMEOUT_MS),
     });
     const body = await res.arrayBuffer();

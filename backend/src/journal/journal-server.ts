@@ -1,6 +1,6 @@
 import "#veta/bootstrap";
 import { auditPool, journalPool } from "#veta/db";
-import { deskMask, formatMask } from "#veta/entitlements";
+import { deskMask, formatMask, viewerFromHeaders } from "#veta/entitlements";
 import { applyExprGroup, applySort } from "#veta/grid-query";
 import { CORS_HEADERS, corsOptions, json, jsonError, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
@@ -25,6 +25,7 @@ import { computeLatencyMetrics } from "./latency-metrics.ts";
 import { createDeskResolver } from "./order-desks.ts";
 import { decodeOrderId, summariseFills } from "./order-progress.ts";
 import { reconstructOrdersFromRows } from "./order-reconstruction.ts";
+import { eventScope, viewerIdOf, visibleOrders } from "./order-visibility.ts";
 import { exportMissingDays } from "./regulatory-export.ts";
 import { hotRetentionMs, pruneJournalEvents, resolveRetention } from "./retention.ts";
 import {
@@ -692,6 +693,11 @@ async function handle(req: Request): Promise<Response> {
       params.push(algo);
     }
 
+    const scope = eventScope(viewerFromHeaders(req.headers), p);
+    conditions.push(scope.clause);
+    params.push(...scope.values);
+    p += scope.values.length;
+
     const where = conditions.join(" AND ");
     const client = await journalPool.connect();
     try {
@@ -720,13 +726,15 @@ async function handle(req: Request): Promise<Response> {
   if (req.method === "GET" && progressMatch) {
     const orderId = decodeOrderId(progressMatch[1]);
     if (orderId === null) return jsonError("invalid order id");
+    const scope = eventScope(viewerFromHeaders(req.headers), 2);
     const client = await journalPool.connect();
     try {
       const { rows } = await client.queryArray(
         `SELECT child_id, filled_qty, fill_price, event_type, side
          FROM journal.events
-         WHERE order_id = $1 AND event_type IN ('orders.filled', 'orders.child.done')`,
-        [orderId]
+         WHERE order_id = $1 AND event_type IN ('orders.filled', 'orders.child.done')
+           AND ${scope.clause}`,
+        [orderId, ...scope.values]
       );
       return json(
         summariseFills(
@@ -742,13 +750,14 @@ async function handle(req: Request): Promise<Response> {
 
   const orderMatch = path.match(/^\/journal\/order\/([^/]+)$/);
   if (req.method === "GET" && orderMatch) {
+    const scope = eventScope(viewerFromHeaders(req.headers), 2);
     const client = await journalPool.connect();
     try {
       const { rows } = await client.queryArray(
         `SELECT id, event_id, event_type, ts, user_id, algo, instrument, side, order_id, child_id,
                 quantity, limit_price, fill_price, filled_qty, market_price, market_impact_bps, algo_params, raw
-         FROM journal.events WHERE order_id = $1 ORDER BY ts ASC`,
-        [orderMatch[1]]
+         FROM journal.events WHERE order_id = $1 AND ${scope.clause} ORDER BY ts ASC`,
+        [orderMatch[1], ...scope.values]
       );
       return json({ orderId: orderMatch[1], entries: rows.map(rowToEntry) });
     } finally {
@@ -764,7 +773,10 @@ async function handle(req: Request): Promise<Response> {
         ? Math.min(lookbackMsParam, RETENTION_MS)
         : RETENTION_MS;
     const userIdFilter = url.searchParams.get("userId");
-    const allOrders = await reconstructOrders(lookbackMs);
+    const allOrders = visibleOrders(
+      await reconstructOrders(lookbackMs),
+      viewerFromHeaders(req.headers)
+    );
     const filtered = userIdFilter
       ? allOrders.filter((o) => (o as { userId?: string }).userId === userIdFilter)
       : allOrders;
@@ -795,7 +807,7 @@ async function handle(req: Request): Promise<Response> {
 
     const safeLimit = Math.min(Number(limit) || 200, 500);
     const safeOffset = Math.max(Number(offset) || 0, 0);
-    const allOrders = await reconstructOrders();
+    const allOrders = visibleOrders(await reconstructOrders(), viewerFromHeaders(req.headers));
     const dataset: Record<string, unknown>[] =
       gridId === "executions"
         ? allOrders.flatMap((o) =>
@@ -826,7 +838,7 @@ async function handle(req: Request): Promise<Response> {
         gridId,
         total,
         evalMs,
-        userId: req.headers.get("x-user-id") ?? null,
+        userId: viewerIdOf(req.headers),
         ts: Date.now(),
       })
       .catch(() => {});

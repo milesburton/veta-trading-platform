@@ -84,3 +84,24 @@ export function visibilitySql(
     values: [viewer.id, formatMask(viewer.mask)],
   };
 }
+
+/** Headers the gateway sets on internal calls so a service can apply `canSee`. */
+export const VIEWER_HEADERS = {
+  id: "x-veta-viewer-id",
+  role: "x-veta-viewer-role",
+  mask: "x-veta-viewer-mask",
+} as const;
+
+export const viewerHeaders = (viewer: Viewer): Record<string, string> => ({
+  [VIEWER_HEADERS.id]: viewer.id,
+  [VIEWER_HEADERS.role]: viewer.role,
+  [VIEWER_HEADERS.mask]: formatMask(viewer.mask),
+});
+
+/** The viewer the gateway named, or null for an internal caller that named none. */
+export function viewerFromHeaders(headers: Headers): Viewer | null {
+  const id = headers.get(VIEWER_HEADERS.id);
+  const role = headers.get(VIEWER_HEADERS.role);
+  if (!id || !role) return null;
+  return { id, role, mask: parseMask(headers.get(VIEWER_HEADERS.mask)) };
+}

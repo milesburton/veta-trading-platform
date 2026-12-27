@@ -79,8 +79,10 @@ who holds the wrong desk, or to wall off a restricted instrument. `journal.event
    write path and leaves wall bits alone (migration `0046_entitlement_groups`).
 2. Order, fill, RFQ and position masks; enforcement in the fan-out and the journal. Migration
    `0047_journal_visibility_masks` adds `visible_to` and `requires` to `journal.events`, which the
-   journal fills for each new event. Desk
-   heads and risk managers see their desks' orders. This replaces a separate "desk heads see
+   journal fills for each new event. The gateway names the viewer on every journal call, and
+   the journal filters order reads with `canSee` (see
+   [Per-user record scoping](../../security/#per-user-record-scoping)). Desk heads and risk
+   managers see their desks' orders. This replaces a separate "desk heads see
    desk orders" change, so nothing is built twice. `journal.events` (about 513,000 rows) is
    backfilled in batches from each instrument's desk; rows with no known desk get the
    `equity` group, which matches today's default.

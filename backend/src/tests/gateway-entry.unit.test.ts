@@ -401,6 +401,26 @@ test("[gateway] proxies service routes by method after a role check", async () =
   assertEquals(await put.text(), "put-ok");
 });
 
+test("[gateway] names the signed-in viewer on every proxied service call", async () => {
+  h.validateToken.mockResolvedValue(TRADER);
+  const viewer = {
+    "x-veta-viewer-id": "t-1",
+    "x-veta-viewer-role": "trader",
+    "x-veta-viewer-mask": "0",
+  };
+  await call("/api/journal/journal?limit=5", { headers: { "x-veta-viewer-role": "admin" } });
+  await call("/api/journal/grid/query", { method: "POST", origin: "http://app.test", body: "{}" });
+  h.validateToken.mockResolvedValue(ADMIN);
+  await call("/api/ems/orders", { method: "PUT", origin: "http://app.test", body: "{}" });
+  assertEquals(h.proxyGet.mock.calls[0][3], viewer);
+  assertEquals(h.proxyPost.mock.calls[0][4], viewer);
+  assertEquals(h.proxyPut.mock.calls[0][3], {
+    ...viewer,
+    "x-veta-viewer-id": "admin-1",
+    "x-veta-viewer-role": "admin",
+  });
+});
+
 test("[gateway] lets public service paths through without a session", async () => {
   const res = await call("/api/user-service/oauth/token", { cookie: false });
   assertEquals(await res.text(), "get-ok");
