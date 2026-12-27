@@ -144,6 +144,8 @@ The new password needs at least 8 characters. The change, the session deletion a
 
 `GET /users/password-status` lists the accounts the caller may change: every changeable account for an admin, otherwise only the caller's own. The header shows a **Password** button when the caller's own account has a password, and the Admin panel has a **Passwords** section for resets.
 
+These traders sign in from the login page with **Sign in with a username and password**, which runs the same OAuth authorize and token exchange as a demo persona, using the typed credentials.
+
 ## Per-user record scoping
 
 `GET /orders` and `GET /rfq` return only the caller's own records. For every role except admin and compliance the gateway overwrites the `userId` query parameter with the caller's id, so a trader cannot read another user's orders or RFQs by supplying a different id, or a repeated one. Admin and compliance can pass any `userId`, or none to read everything on `/orders`. The rule lives in `scopeToCaller` in `backend/src/gateway/routes/proxied.ts` and is covered by unit tests in `gateway-proxied-routes.unit.test.ts`.
