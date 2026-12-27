@@ -8,11 +8,19 @@ import { ASSET_MAP as EQUITY_ASSET_MAP, SP500_ASSETS } from "./sp500-assets.ts";
 // #region docs:gbm-constants
 const TICKS_PER_DAY = 93_600;
 
-const MEAN_REVERSION_SPEED = 0.0002;
+// Pull toward the anchor, with a half-life in trading days, not ticks.
+const REVERSION_HALF_LIFE_DAYS = 5;
+const MEAN_REVERSION_SPEED = Math.LN2 / (REVERSION_HALF_LIFE_DAYS * TICKS_PER_DAY);
+
+// Most a day's reversion may move a price, as a share of daily volatility.
+const MAX_REVERSION_PER_DAY = 0.5;
 
 const PRICE_FLOOR_RATIO = 0.1;
 
 const SECTOR_CORRELATION = 0.35;
+
+// Regime drift is set for a 2% daily-vol stock and scaled to each asset's volatility.
+const REGIME_REFERENCE_VOL = 0.02;
 // #endregion docs:gbm-constants
 
 const ALL_SEEDED_ASSETS = [...SP500_ASSETS, ...FX_ASSETS, ...COMMODITY_ASSETS, ...BOND_ASSETS];
@@ -76,9 +84,9 @@ function refreshRegime() {
   regimeCountdown = 30 + Math.floor(nextRandom() * 270);
   const r = nextRandom();
   if (r < 0.4) marketDrift = 0;
-  else if (r < 0.65) marketDrift = 0.000_000_8;
+  else if (r < 0.625) marketDrift = 0.000_000_8;
   else if (r < 0.85) marketDrift = -0.000_000_8;
-  else if (r < 0.93) marketDrift = 0.000_002_5;
+  else if (r < 0.925) marketDrift = 0.000_002_5;
   else marketDrift = -0.000_002_5;
 }
 
@@ -180,6 +188,13 @@ export function refreshSectorShocks() {
   }
 }
 
+// Capped so a far-off anchor (a real-price override) is reached over days, not minutes.
+export function reversionPerTick(anchor: number, current: number, dailyVol: number): number {
+  const cap = (MAX_REVERSION_PER_DAY * dailyVol) / TICKS_PER_DAY;
+  const pull = MEAN_REVERSION_SPEED * Math.log(anchor / current);
+  return Math.max(-cap, Math.min(cap, pull));
+}
+
 /** GBM step with mean reversion, sector correlation, regime drift, and price floor. */
 export function generatePrice(asset: string): number {
   const def = ALL_ASSET_MAP.get(asset);
@@ -195,13 +210,16 @@ export function generatePrice(asset: string): number {
     Math.sqrt(SECTOR_CORRELATION) * sectorShock + Math.sqrt(1 - SECTOR_CORRELATION) * idioShock;
 
   const logReturn =
-    marketDrift + MEAN_REVERSION_SPEED * Math.log(anchor / current) + tickVol * combinedShock;
+    (marketDrift * dailyVol) / REGIME_REFERENCE_VOL +
+    reversionPerTick(anchor, current, dailyVol) +
+    tickVol * combinedShock;
 
   let next = current * Math.exp(logReturn);
   const floor = anchor * PRICE_FLOOR_RATIO;
   if (next < floor) next = floor;
 
-  marketData[asset] = parseFloat(next.toFixed(4));
+  // Significant figures, not fixed decimals: a 4dp round swallows sub-pip FX ticks.
+  marketData[asset] = parseFloat(next.toPrecision(8));
   return marketData[asset];
 }
 
