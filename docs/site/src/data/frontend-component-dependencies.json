@@ -1,6 +1,6 @@
 {
-  "totalComponents": 285,
-  "totalEdges": 249,
+  "totalComponents": 286,
+  "totalEdges": 251,
   "nodes": [
     {
       "name": "App",
@@ -479,7 +479,7 @@
     {
       "name": "PopOutHost",
       "path": "components/PopOutHost.tsx",
-      "importCount": 17,
+      "importCount": 18,
       "importedByCount": 1
     },
     {
@@ -737,7 +737,7 @@
     {
       "name": "DashboardContext",
       "path": "components/dashboard/DashboardContext.tsx",
-      "importCount": 3,
+      "importCount": 4,
       "importedByCount": 4
     },
     {
@@ -775,6 +775,12 @@
       "path": "components/dashboard/panelRegistry.ts",
       "importCount": 0,
       "importedByCount": 13
+    },
+    {
+      "name": "popOut",
+      "path": "components/dashboard/popOut.ts",
+      "importCount": 0,
+      "importedByCount": 2
     },
     {
       "name": "presetChannels",

@@ -18,6 +18,7 @@ import {
   PANEL_TITLES,
   type TabChannelConfig,
 } from "./dashboard/panelRegistry.ts";
+import { parsePopOutConfig } from "./dashboard/popOut.ts";
 import type { LayoutItem, PanelId } from "./DashboardLayout.tsx";
 import { modelToLayoutItems } from "./DashboardLayout.tsx";
 import { DecisionLog } from "./DecisionLog.tsx";
@@ -137,6 +138,18 @@ function loadChannelContext(
   return { instanceId, panelType, outgoing: null, incoming: null };
 }
 
+// The opener passes the tab's config in the URL (the tab leaves its layout as the window opens);
+// older links fall back to the saved layout.
+function contextFor(
+  instanceId: string,
+  panelType: PanelId,
+  layoutKey: string
+): ChannelContextValue {
+  const cfg = parsePopOutConfig(new URLSearchParams(globalThis.location.search).get("cfg"));
+  if (!cfg) return loadChannelContext(instanceId, panelType, layoutKey);
+  return { instanceId, panelType, ...cfg };
+}
+
 function PopOutHeader({
   panelType,
   outgoing,
@@ -208,7 +221,7 @@ export function PopOutHost({
   const theme = useAppSelector((s) => s.theme.theme);
   const dispatch = useAppDispatch();
   const PanelComponent = PANEL_MAP[panelType];
-  const channelCtx = loadChannelContext(instanceId, panelType as PanelId, layoutKey);
+  const channelCtx = contextFor(instanceId, panelType as PanelId, layoutKey);
 
   useEffect(() => {
     const title = PANEL_TITLES[panelType as PanelId] ?? panelType;

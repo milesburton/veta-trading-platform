@@ -68,6 +68,7 @@ function renderIndicator() {
           addPanel: vi.fn(),
           removePanel: vi.fn(),
           removeTabById: vi.fn(),
+          popOutTab: vi.fn(),
           resetLayout: vi.fn(),
           storageKey: "dashboard-layout",
           model: Model.fromJson({

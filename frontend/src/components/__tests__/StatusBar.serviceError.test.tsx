@@ -94,6 +94,7 @@ describe("StatusBar – when services return errors", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({

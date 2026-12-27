@@ -6,13 +6,10 @@ import { windowSlice } from "@veta/frontend/store/windowSlice";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-const removeTabById = vi.fn();
+const popOutTab = vi.fn(() => true);
 
 vi.mock("../DashboardLayout.tsx", () => ({
-  useDashboard: () => ({
-    storageKey: "dashboard-layout",
-    removeTabById,
-  }),
+  useDashboard: () => ({ popOutTab }),
 }));
 
 function makeStore() {
@@ -43,7 +40,7 @@ function renderMenu(store = makeStore()) {
 
 describe("PanelMenu", () => {
   beforeEach(() => {
-    removeTabById.mockReset();
+    popOutTab.mockClear();
   });
 
   it("opens actions menu and closes on Escape", () => {
@@ -68,21 +65,14 @@ describe("PanelMenu", () => {
     });
   });
 
-  it("opens new window and removes tab when popup is created", async () => {
-    const openSpy = vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
+  it("New window pops the tab out through the dashboard (which restores it on close)", () => {
     renderMenu();
 
     fireEvent.click(screen.getByRole("button", { name: /Panel actions/i }));
     fireEvent.click(screen.getByRole("menuitem", { name: /New window/i }));
 
-    await waitFor(() => {
-      expect(openSpy).toHaveBeenCalledWith(
-        expect.stringContaining("panel=panel-123"),
-        "panel-panel-123",
-        expect.stringContaining("width=1200")
-      );
-      expect(removeTabById).toHaveBeenCalledWith("panel-123");
-    });
+    expect(popOutTab).toHaveBeenCalledWith("panel-123", "market-ladder");
+    expect(screen.queryByRole("menu", { name: /Panel actions menu/i })).not.toBeInTheDocument();
   });
 
   it("shows and handles close dialog action when already open", async () => {
@@ -112,14 +102,5 @@ describe("PanelMenu", () => {
     fireEvent.mouseDown(document.body);
     // No throw, backdrop click handled
     expect(screen.queryByRole("menu", { name: /Panel actions menu/i })).not.toBeInTheDocument();
-  });
-
-  it("popup that closes immediately doesn't remove tab", async () => {
-    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
-    renderMenu();
-    fireEvent.click(screen.getByRole("button", { name: /Panel actions/i }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /New window/i }));
-    expect(openSpy).toHaveBeenCalled();
-    expect(removeTabById).not.toHaveBeenCalled();
   });
 });

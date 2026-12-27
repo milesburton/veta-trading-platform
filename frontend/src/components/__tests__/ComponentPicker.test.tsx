@@ -79,6 +79,7 @@ function renderPicker(overrides?: {
           addPanel,
           removePanel,
           removeTabById: vi.fn(),
+          popOutTab: vi.fn(),
           resetLayout,
           storageKey: "dashboard-layout",
           model: Model.fromJson({
@@ -147,6 +148,7 @@ describe("ComponentPicker – toggle open/closed", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({ global: {}, layout: { type: "row", children: [] } }),

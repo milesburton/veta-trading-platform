@@ -16,7 +16,7 @@ import { useDashboard } from "./DashboardLayout.tsx";
 export function PanelMenu({ panelId }: { panelId?: string }) {
   const dispatch = useAppDispatch();
   const ctx = useChannelContext();
-  const { storageKey, removeTabById } = useDashboard();
+  const { popOutTab } = useDashboard();
   const instanceId = panelId ?? ctx.instanceId;
   const panelType = ctx.panelType;
 
@@ -53,17 +53,7 @@ export function PanelMenu({ panelId }: { panelId?: string }) {
 
   function openNewWindow() {
     open.value = false;
-    const params = new URLSearchParams({
-      panel: instanceId,
-      type: panelType,
-      layout: storageKey,
-    });
-    const url = `${globalThis.location.origin}${globalThis.location.pathname}?${params}`;
-    const w = globalThis.open(url, `panel-${instanceId}`, "width=1200,height=700,resizable=yes");
-    if (w) {
-      // Remove the tab from the host layout immediately so the space is reclaimed.
-      removeTabById(instanceId);
-    }
+    popOutTab(instanceId, panelType);
   }
 
   function openDialog() {

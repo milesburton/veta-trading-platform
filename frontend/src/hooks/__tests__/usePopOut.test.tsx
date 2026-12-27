@@ -1,11 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { renderHook } from "@testing-library/react";
-import type { DashboardContextValue } from "@veta/frontend/components/DashboardLayout";
-import {
-  DashboardContext,
-  DEFAULT_LAYOUT,
-  STORAGE_KEY,
-} from "@veta/frontend/components/DashboardLayout";
+import { DashboardProvider } from "@veta/frontend/components/dashboard/DashboardContext";
 import { ChannelContext } from "@veta/frontend/contexts/ChannelContext";
 import { usePopOut } from "@veta/frontend/hooks/usePopOut";
 import { windowSlice } from "@veta/frontend/store/windowSlice";
@@ -20,24 +15,13 @@ function makeStore() {
   });
 }
 
-const dashCtx: DashboardContextValue = {
-  layout: DEFAULT_LAYOUT,
-  setLayout: () => {},
-  activePanelIds: new Set(),
-  addPanel: () => {},
-  removePanel: () => {},
-  removeTabById: () => {},
-  resetLayout: () => {},
-  storageKey: STORAGE_KEY,
-  model: Model.fromJson({ global: {}, layout: { type: "row", children: [] } }),
-  setModel: () => {},
-};
-
 function wrapper(store: ReturnType<typeof makeStore>) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <Provider store={store}>
-        <DashboardContext.Provider value={dashCtx}>
+        <DashboardProvider
+          model={Model.fromJson({ global: {}, layout: { type: "row", children: [] } })}
+        >
           <ChannelContext.Provider
             value={{
               instanceId: "unknown",
@@ -48,7 +32,7 @@ function wrapper(store: ReturnType<typeof makeStore>) {
           >
             {children}
           </ChannelContext.Provider>
-        </DashboardContext.Provider>
+        </DashboardProvider>
       </Provider>
     );
   };
