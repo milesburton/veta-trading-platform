@@ -47,9 +47,9 @@ function sendTo(ws: WebSocket, frame: string): void {
   }
 }
 
+/** Every signed-in socket. Anonymous sockets get nothing until they authenticate. */
 export function broadcastAll(msg: unknown): void {
   const frame = JSON.stringify(msg);
-  for (const ws of anonymousClients) sendTo(ws, frame);
   for (const sockets of userConnections.values()) {
     for (const ws of sockets) sendTo(ws, frame);
   }
