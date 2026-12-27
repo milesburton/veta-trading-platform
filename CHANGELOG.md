@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.153.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.152.1...veta-trading-platform-v1.153.0) (2026-12-27)
+
+
+### Features
+
+* **synthetic-trader:** pause while the desk's market is closed ([#1580](https://github.com/milesburton/veta-trading-platform/issues/1580)) ([e04f4ca](https://github.com/milesburton/veta-trading-platform/commit/e04f4caecbae80dbfc78288006b27acf4281edda)), closes [#1579](https://github.com/milesburton/veta-trading-platform/issues/1579) [#1573](https://github.com/milesburton/veta-trading-platform/issues/1573)
+
 ## [1.152.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.152.0...veta-trading-platform-v1.152.1) (2026-12-27)
 
 
