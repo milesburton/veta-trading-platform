@@ -13,9 +13,11 @@ permissions:
   pages: write
   id-token: write
 
+# Serialise deploys and never cancel one mid-flight. GitHub keeps one pending
+# run per group, so a burst of docs pushes still collapses to the newest one.
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:

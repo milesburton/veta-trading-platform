@@ -26,9 +26,17 @@ on:
   # downstream workflows automatically.
   workflow_dispatch:
 
+# Pull requests: one group per branch, and a new push cancels the superseded run.
+# main: one group per commit, never cancelled. Merges land minutes apart, so a
+# per-branch group cancelled most main runs (release commits included) and left
+# auto-pull refusing their SHAs. A shared group without cancellation is no fix:
+# GitHub keeps one pending run per group and cancels the older pending one.
+# Parallel main runs can publish out of order, so publish-latest and docker-base
+# leave :latest alone when a newer main commit already owns it
+# (scripts/latest-superseded.sh). See docs/development/ci-cd#concurrency.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   github-health:
@@ -1432,6 +1440,13 @@ jobs:
           # The mirror is maintained by .github/workflows/mirror-buildkit.yml.
           driver-opts: image=ghcr.io/${{ github.repository }}/buildkit:buildx-stable-1
 
+      - name: Check whether a newer main commit owns :latest
+        id: latest
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "superseded=$(scripts/latest-superseded.sh "$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+
       - name: Extract metadata
         id: meta
         uses: Wandalen/wretry.action@v3.8.0
@@ -1443,7 +1458,7 @@ jobs:
             images: ghcr.io/milesburton/veta-trading-platform/base
             tags: |
               type=sha,prefix=
-              type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+              type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' && steps.latest.outputs.superseded != 'true' }}
 
       - name: Build and push base image
         uses: docker/build-push-action@v7
@@ -1927,15 +1942,25 @@ jobs:
           driver-opts: image=ghcr.io/${{ github.repository }}/buildkit:buildx-stable-1
 
       - name: Push ${{ matrix.service }} (:sha + :latest from cache)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
+          image="ghcr.io/milesburton/veta-trading-platform/${{ matrix.service }}"
+          tags=(--tag "${image}:${{ steps.sha.outputs.short }}")
+          # main runs in parallel, so an older run can get here after a newer one.
+          if [[ "$(scripts/latest-superseded.sh "$GITHUB_SHA")" == "true" ]]; then
+            echo "::notice::A newer main commit already owns :latest; pushing :${{ steps.sha.outputs.short }} only."
+          else
+            tags+=(--tag "${image}:latest")
+          fi
 
           for attempt in 1 2 3; do
             if docker buildx build . \
               --file "${{ matrix.file }}" \
               --push \
-              --tag "ghcr.io/milesburton/veta-trading-platform/${{ matrix.service }}:${{ steps.sha.outputs.short }}" \
-              --tag "ghcr.io/milesburton/veta-trading-platform/${{ matrix.service }}:latest" \
+              "${tags[@]}" \
               --build-arg "BASE_TAG=${{ needs.docker-base.outputs.base-tag }}" \
               --build-arg "COMMIT_SHA=${{ github.sha }}" \
               --build-arg "VITE_DEPLOYMENT=prod" \

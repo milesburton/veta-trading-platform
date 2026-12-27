@@ -150,6 +150,41 @@ The production server is the only deployment target. The application is served a
 - Copies screenshots into the build
 - Deploys via `actions/deploy-pages@v4`
 
+## Concurrency
+
+Each workflow's `concurrency` block decides which runs can be cancelled:
+
+| Workflow | Group | Cancels in-progress runs? |
+| --- | --- | --- |
+| CI on a pull request | workflow + PR branch | Yes: a new push replaces the superseded run |
+| CI on `main` (push or dispatch) | workflow + commit SHA | Never |
+| Post-deploy probe | commit SHA | Never |
+| Deploy GitHub Pages | `pages` | No: deploys run one at a time |
+| Load tests, market calendar check | one shared group | No |
+
+Every commit on `main` gets its own full CI run. That includes release-please commits. Until
+2026-12 `main` shared one group with `cancel-in-progress: true`, and merges land minutes apart.
+In one sample, 8 of 10 `main` CI runs and 5 of 10 probe runs were cancelled. Auto-pull refuses to
+deploy a SHA whose CI was cancelled (see [veta-auto-pull](/veta-trading-platform/platform/supporting/veta-auto-pull/#ci-gate)).
+
+A shared group with `cancel-in-progress: false` would not fix this. GitHub keeps only one pending
+run per group, so when a third run arrives it cancels the run that is still waiting. That is
+acceptable for Pages, where only the newest docs matter. For CI it would still cancel commits.
+
+Trade-offs of one group per commit on `main`:
+
+- **More runner load.** Overlapping merges run their full pipelines at the same time and share
+  the account's hosted-runner pool with PR runs.
+- **Out-of-order publishing.** An older run can reach `Publish * :latest (gated)` after a newer
+  one. Before it moves `:latest`, `scripts/latest-superseded.sh` reads the commit baked into
+  `gateway:latest`. If that commit is newer, the job pushes only the `:<sha>` tags. `Build base
+  image` does the same for `base:latest`. Runs that publish within seconds of each other can still
+  interleave. If the check cannot work out the answer, it moves `:latest` as before.
+- **Probe on a skipped commit.** Auto-pull deploys the head of `main`, so an older commit may never
+  go live. Its probe run sees a descendant SHA on `/health`, logs a notice and skips the probe. The
+  newer commit's run probes that deployment.
+- **Badge commits race more often.** Badge pushes already retry and treat failure as non-fatal.
+
 ## Badge generation
 
 Every CI run on `main` generates JSON badge files committed to `docs/badges/`:
@@ -259,7 +294,7 @@ If the status page is clean and the failures correlate with a specific PR or ser
 - **`Detect changed paths` fails with a JSON parse error**: the `paths-filter` step never ran and `fromJSON(...)` saw an empty string. Check the preceding `actions/checkout` step.
 - **`Deploy gate` Playwright test times out at 60s**: usually CI runner slowness, but check the trace artifact under `gate-diagnostics` for what state the page actually reached. Real backend regressions show up as Playwright passing but the test asserting wrong content; CI-load failures show the dashboard rendered but the test gave up.
 - **`Publish *-algo :latest (gated)` fails after `Deploy gate` passed**: a GHCR push flake. Rerun. If it persists across reruns, check whether GHCR has the previous image tag (rare cache-state issue).
-- **`Integration tests (...)` queues for a long time**: both entries run on GitHub-hosted runners, so a long queue means the account's hosted-job concurrency is saturated, usually by the per-service `Build *` and `Publish *` matrices of several runs at once. Superseded runs on the same branch are cancelled automatically.
+- **`Integration tests (...)` queues for a long time**: both entries run on GitHub-hosted runners, so a long queue means the account's hosted-job concurrency is saturated, usually by the per-service `Build *` and `Publish *` matrices of several runs at once. Superseded PR runs are cancelled automatically. Runs on `main` never are (see [Concurrency](#concurrency)).
 - **`Post-deploy probe` is skipped with a warning**: the probe waits up to 40 minutes for the `Publish gateway :latest (gated)` job. It does not wait for the whole CI run, so a stuck `Integration tests` job does not affect it. If the publish job fails, is cancelled, or does not finish in time, the probe is skipped rather than failed.
 - **`Integration tests` fails with a health-check or startup timeout that wasn't present before**: check whether the same step passes on a re-run before changing test code. Hosted runners vary a little in speed; `TC_TIMEOUT_SCALE` (see [Testcontainers integration tests](/development/testing/testcontainers/)) gives `smoke.full.tc.test.ts` headroom for that. A timeout that fails all three attempts is a real regression.
 - **Does a failing `Integration tests` block publishing?** No. `Publish * :latest (gated)` waits only for the image builds and `Deploy gate (compose + smoke)`. Integration results are a signal: check a red run for a genuine regression before the next merge.
