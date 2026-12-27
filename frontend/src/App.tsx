@@ -34,6 +34,7 @@ import type { Alert } from "./store/alertsSlice.ts";
 import {
   alertDismissed,
   alertsLoaded,
+  retireStaleKillAlerts,
   purgeServiceAlerts,
   selectCriticalAlerts,
 } from "./store/alertsSlice.ts";
@@ -254,7 +255,14 @@ function TradingApp() {
       .then(async (res) => {
         if (!res.ok) return;
         const data = (await res.json()) as Alert[];
-        dispatch(alertsLoaded(data.filter((a) => a.source !== "service")));
+        dispatch(
+          alertsLoaded(
+            retireStaleKillAlerts(
+              data.filter((a) => a.source !== "service"),
+              Date.now()
+            )
+          )
+        );
       })
       .catch(() => {});
   }, [authStatus, dispatch]);

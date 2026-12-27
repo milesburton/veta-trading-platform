@@ -157,6 +157,19 @@ export const alertsSlice = createSlice({
   },
 });
 
+const STALE_KILL_ALERT_MS = 12 * 60 * 60 * 1_000;
+
+/**
+ * Kill-switch alerts saved more than 12 hours ago come back acknowledged: they stay in the
+ * drawer as history but no longer pop up as if they were live (#1607).
+ */
+export const retireStaleKillAlerts = (alerts: readonly Alert[], now: number): Alert[] =>
+  alerts.map((a) =>
+    a.source === "kill-switch" && now - a.ts > STALE_KILL_ALERT_MS
+      ? { ...a, acknowledged: true }
+      : a
+  );
+
 export const {
   alertAcknowledged,
   alertAdded,

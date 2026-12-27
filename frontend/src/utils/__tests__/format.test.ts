@@ -1,4 +1,10 @@
-import { formatBps, formatCurrency, formatTime, pnlColor } from "@veta/frontend/utils/format";
+import {
+  formatBps,
+  formatCurrency,
+  formatTime,
+  formatUsd,
+  pnlColor,
+} from "@veta/frontend/utils/format";
 import { describe, expect, it } from "vite-plus/test";
 
 describe("format utilities", () => {
@@ -29,5 +35,13 @@ describe("format utilities", () => {
     expect(pnlColor(1)).toBe("text-emerald-400");
     expect(pnlColor(-1)).toBe("text-red-400");
     expect(pnlColor(0)).toBe("text-muted");
+  });
+});
+
+describe("formatUsd", () => {
+  it("puts the sign before the dollar and groups thousands", () => {
+    expect(formatUsd(-172723.72)).toBe("-$172,723.72");
+    expect(formatUsd(50000)).toBe("$50,000.00");
+    expect(formatUsd(-0.5)).toBe("-$0.50");
   });
 });

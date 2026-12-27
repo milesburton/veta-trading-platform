@@ -25,6 +25,7 @@ import {
   createS3AnchorStore,
 } from "./audit-anchor.ts";
 import { handleSessionEvent, makeValidateToken } from "./auth.ts";
+import { fanOutBreaker } from "./breaker-fanout.ts";
 import { broadcastAll, broadcastToRoles, broadcastToUser } from "./connections.ts";
 import {
   type AuthenticatedUser,
@@ -736,9 +737,9 @@ function startConsumers(): void {
 
   createConsumer("gateway-risk-breaker", ["risk.breaker"])
     .then((c) => {
-      c.onMessage((_topic, value) => {
-        broadcastAll({ event: "riskBreaker", data: value });
-      });
+      c.onMessage((_topic, value) =>
+        fanOutBreaker(value, { all: broadcastAll, user: broadcastToUser, roles: broadcastToRoles })
+      );
     })
     .catch(() => {});
 

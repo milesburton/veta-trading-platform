@@ -5,6 +5,7 @@ import {
   alertDismissed,
   allAlertsDismissed,
 } from "@veta/frontend/store/alertsSlice.ts";
+import type { KillBlock } from "@veta/frontend/store/killSwitchSlice.ts";
 import { allBlocksCleared, blockAdded } from "@veta/frontend/store/killSwitchSlice.ts";
 import { orderBookUpdated } from "@veta/frontend/store/marketSlice.ts";
 import { orderPatched } from "@veta/frontend/store/ordersSlice.ts";
@@ -53,6 +54,20 @@ function spreadBps(book: OrderBookSnapshot): number | null {
   return Number.isFinite(bps) ? bps : null;
 }
 
+const userScopeDetail = (b: KillBlock, viewerId: string | undefined): string =>
+  b.targetUserId === viewerId
+    ? "your trading is halted"
+    : `trading halted for ${b.targetUserId ?? "a user"}`;
+
+const SCOPE_DETAIL: Record<string, (b: KillBlock, viewerId: string | undefined) => string> = {
+  all: () => "all orders halted",
+  user: userScopeDetail,
+};
+
+/** Says whose trading stopped, so nobody mistakes another user's halt for their own (#1607). */
+const killScopeDetail = (b: KillBlock, viewerId: string | undefined): string =>
+  SCOPE_DETAIL[b.scope]?.(b, viewerId) ?? `${b.scope}: ${b.scopeValues.join(", ")}`;
+
 export const alertsMiddleware: Middleware = (storeAPI) => {
   const spreadAlertedAssets = new Set<string>();
 
@@ -74,12 +89,9 @@ export const alertsMiddleware: Middleware = (storeAPI) => {
 
     if (blockAdded.match(action) && action.payload.fromGateway) {
       const b = action.payload;
-      const scopeDetail =
-        b.scope === "all"
-          ? "all orders halted"
-          : b.scope === "user"
-            ? "user trading halted"
-            : `${b.scope}: ${b.scopeValues.join(", ")}`;
+      const viewer = (storeAPI.getState() as { auth?: { user?: { id: string } | null } }).auth
+        ?.user;
+      const scopeDetail = killScopeDetail(b, viewer?.id);
       const detail = b.reason ? `Issued by ${b.issuedBy}: ${b.reason}` : `Issued by ${b.issuedBy}`;
       storeAPI.dispatch(
         alertAdded({

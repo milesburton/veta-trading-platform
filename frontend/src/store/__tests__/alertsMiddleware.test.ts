@@ -104,20 +104,27 @@ describe("alertsMiddleware", () => {
       expect(alert.payload.message).toContain("all orders halted");
     });
 
-    it("formats user scope in kill-switch alert message", () => {
-      const { dispatched, invoke } = createHarness();
-      invoke(
+    it("names the halted user, and tells the viewer when it is them", () => {
+      const userBlock = (id: string, targetUserId: string) =>
         blockAdded({
-          id: "b2",
+          id,
           scope: "user",
-          scopeValues: ["trader1"],
+          scopeValues: [],
+          targetUserId,
           issuedBy: "admin",
           issuedAt: 1000,
           fromGateway: true,
-        })
+        });
+      const other = createHarness();
+      other.invoke(userBlock("b2", "trader1"));
+      expect(findAlert(other.dispatched, "kill-switch").payload.message).toBe(
+        "Kill switch activated, trading halted for trader1"
       );
-      const alert = findAlert(dispatched, "kill-switch");
-      expect(alert.payload.message).toContain("user trading halted");
+      const self = createHarness();
+      self.invoke(userBlock("b3", "u1"));
+      expect(findAlert(self.dispatched, "kill-switch").payload.message).toBe(
+        "Kill switch activated, your trading is halted"
+      );
     });
 
     it("formats symbol scope in kill-switch alert message", () => {
