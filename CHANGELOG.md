@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.157.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.156.0...veta-trading-platform-v1.157.0) (2026-12-27)
+
+
+### Features
+
+* **journal:** backfill desk masks on older journal rows (ADR 0022 phase 2d) ([#1598](https://github.com/milesburton/veta-trading-platform/issues/1598)) ([098063b](https://github.com/milesburton/veta-trading-platform/commit/098063b17715e475880fa5a00004aab7b915a504)), closes [#1584](https://github.com/milesburton/veta-trading-platform/issues/1584)
+
 ## [1.156.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.155.1...veta-trading-platform-v1.156.0) (2026-12-27)
 
 
