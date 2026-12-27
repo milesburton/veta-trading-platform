@@ -160,6 +160,28 @@ test("[journal] filters the journal listing and estimates the total", async () =
   assertEquals(select?.params.slice(2), ["u1", "AAPL", "o1", "TWAP", 1000, 2]);
 });
 
+test("[journal] scopes raw events and order detail to the viewer the gateway names", async () => {
+  when(/reltuples/, () => [[0]]);
+  const desk = {
+    headers: {
+      "x-veta-viewer-id": "u9",
+      "x-veta-viewer-role": "desk-head",
+      "x-veta-viewer-mask": "4",
+    },
+  };
+  const trader = { headers: { "x-veta-viewer-id": "u1", "x-veta-viewer-role": "trader" } };
+  await call("/journal?algo=TWAP&limit=5", desk);
+  await call("/journal/order/o1", trader);
+  await call("/journal/order/o1/progress", trader);
+  const [listing, detail, progress] = h.queries.filter((q) => !q.sql.includes("reltuples"));
+  assert(listing.sql.includes("AND (user_id = $4 OR ((visible_to & $5::bigint) <> 0"));
+  assertEquals(listing.params.slice(2), ["TWAP", "u9", "4", 5, 0]);
+  assert(detail.sql.includes("WHERE order_id = $1 AND user_id = $2 ORDER BY"));
+  assertEquals(detail.params, ["o1", "u1"]);
+  assert(progress.sql.includes("AND user_id = $2"));
+  assertEquals(progress.params, ["o1", "u1"]);
+});
+
 test("[journal] returns BIGSERIAL ids as numbers so the listing serialises", async () => {
   const row = [...JOURNAL_ROW];
   row[0] = 42n;
@@ -179,7 +201,7 @@ test("[journal] rebuilds raw payloads for fills and falls back to stored ones", 
   other[2] = "orders.submitted";
   const stored = [...JOURNAL_ROW];
   stored[17] = { kept: true };
-  when(/WHERE order_id = \$1 ORDER BY ts ASC/, () => [fill, other, stored]);
+  when(/WHERE order_id = \$1 AND TRUE ORDER BY ts ASC/, () => [fill, other, stored]);
   const body = await json(await call("/journal/order/o1"));
   assertEquals(body.entries[0].raw.filledQty, 10);
   assertEquals(body.entries[1].raw, null);
@@ -212,6 +234,37 @@ test("[journal] lists reconstructed orders for a user within a lookback", async 
   assertEquals(mine.length, 1);
   const none = await json(await call("/orders?userId=someone&lookbackMs=-1"));
   assertEquals(none, []);
+});
+
+test("[journal] filters orders by the viewer the gateway names", async () => {
+  const order = (id: string, userId: string, desk: string) => [
+    id,
+    "orders.submitted",
+    new Date(1000),
+    "AAPL",
+    "BUY",
+    10,
+    150,
+    "LIMIT",
+    userId,
+    null,
+    { userId, desk },
+  ];
+  when(/event_type IN \('orders\.submitted'/, () => [
+    order("o1", "u1", "fi"),
+    order("o2", "u2", "fi"),
+    order("o3", "u3", "equity"),
+  ]);
+  const viewer = (id: string, role: string, mask: string) => ({
+    headers: { "x-veta-viewer-id": id, "x-veta-viewer-role": role, "x-veta-viewer-mask": mask },
+  });
+  const ids = async (init: RequestInit) =>
+    (await json(await call("/orders?lookbackMs=61000", init))).map((o: { id: string }) => o.id);
+
+  assertEquals(await ids(viewer("u1", "trader", "4")), ["o1"]);
+  assertEquals(await ids(viewer("u9", "desk-head", "4")), ["o1", "o2"]);
+  assertEquals(await ids(viewer("u9", "compliance", "0")), ["o1", "o2", "o3"]);
+  assertEquals(await ids({}), ["o1", "o2", "o3"]);
 });
 
 test("[journal] runs grid queries over orders and executions", async () => {

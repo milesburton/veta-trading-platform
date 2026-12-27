@@ -178,7 +178,11 @@ These traders sign in from the login page with **Sign in with a username and pas
 
 ## Per-user record scoping
 
-`GET /orders` and `GET /rfq` return only the caller's own records. For every role except admin and compliance the gateway overwrites the `userId` query parameter with the caller's id, so a trader cannot read another user's orders or RFQs by supplying a different id, or a repeated one. Admin and compliance can pass any `userId`, or none to read everything on `/orders`. The rule lives in `scopeToCaller` in `backend/src/gateway/routes/proxied.ts` and is covered by unit tests in `gateway-proxied-routes.unit.test.ts`.
+Order reads follow the row-level entitlement rule in [ADR 0022](../decisions/0022-row-level-entitlements/). The gateway names the caller on every journal call it makes, including calls through the generic `/api/journal` proxy, with three headers: `x-veta-viewer-id`, `x-veta-viewer-role` and `x-veta-viewer-mask` (the caller's entitlement mask). It builds them from the session, never from the request, so a client cannot claim another identity by sending them.
+
+The journal applies `canSee` from `#veta/entitlements` to `GET /orders` and `POST /grid/query`, and the same rule as SQL to the raw event listing (`GET /journal`), order detail (`GET /journal/order/:id`) and fill progress. A trader sees only their own orders. A desk head or risk manager also sees orders on the desks in their mask. Admin and compliance see everything. A `userId` query parameter narrows the result further and cannot widen it. A call with no viewer headers comes from another service inside the platform and is not filtered.
+
+`GET /rfq` returns only the caller's own RFQs: for every role except admin and compliance the gateway overwrites the `userId` query parameter with the caller's id (`scopeToCaller` in `backend/src/gateway/routes/proxied.ts`). Both rules are covered by `gateway-proxied-routes.unit.test.ts`, `gateway-entry.unit.test.ts` and `journal-entry.unit.test.ts`.
 
 ## Supply chain
 

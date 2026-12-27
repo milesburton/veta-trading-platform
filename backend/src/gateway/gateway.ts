@@ -68,6 +68,7 @@ import {
   withoutMeta,
 } from "./service-status.ts";
 import { handleHealth, handleSystemStatus, makeMarketSimWsProxy } from "./system-status.ts";
+import { actorHeaders } from "./viewer.ts";
 import { proxyWithWake } from "./wake.ts";
 
 const PORT = Number(process.env.GATEWAY_PORT) || 5_011;
@@ -1222,8 +1223,9 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
         }
         return res;
       };
+      const viewer = actorHeaders(proxyActor);
       if (req.method === "GET" || req.method === "DELETE") {
-        const call = () => proxyGet(targetUrl, req);
+        const call = () => proxyGet(targetUrl, req, url.search, viewer);
         return tier >= 1
           ? proxyWithWake(svcName, call, req, SVC_SPEC_BY_COMPOSE_NAME, corsHeaders)
           : call();
@@ -1234,8 +1236,9 @@ serveFetch({ port: PORT }, async (req: Request): Promise<Response> => {
           : undefined;
         const proxyFn =
           req.method === "POST"
-            ? (url: string, r: Request, body?: string) => proxyPost(url, r, body, postTimeoutMs)
-            : proxyPut;
+            ? (url: string, r: Request, body?: string) =>
+                proxyPost(url, r, body, postTimeoutMs, viewer)
+            : (url: string, r: Request, body?: string) => proxyPut(url, r, body, viewer);
         if (tier < 1) return auditedProxy(() => proxyFn(targetUrl, req));
         // req.text() can only be called once, but a wake retry calls proxyFn twice.
         const presetBody = await req.text();

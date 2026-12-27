@@ -1,6 +1,7 @@
 import { CORS_HEADERS } from "#veta/http";
 import { type GatewayContext, isResponse } from "../context.ts";
 import { proxyGet, proxyPost, proxyPut } from "../proxy.ts";
+import { viewerOf } from "../viewer.ts";
 import { withChatRoutes } from "./chat.ts";
 import { withRatesRoutes } from "./rates.ts";
 
@@ -99,9 +100,7 @@ export async function handleProxiedRoutes(
   if (path === "/orders" && req.method === "GET") {
     const auth = await ctx.requireAuth(req);
     if (isResponse(auth)) return auth;
-    const url = new URL(req.url);
-    scopeToCaller(url.searchParams, auth);
-    return proxyGet(`${ctx.urls.journal}/orders`, req, url.search);
+    return proxyGet(`${ctx.urls.journal}/orders`, req, undefined, viewerOf(auth));
   }
 
   // ── Dark pool / CCP ──────────────────────────────────────────
@@ -274,7 +273,7 @@ export async function handleProxiedRoutes(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": auth.user.id,
+          ...viewerOf(auth),
         },
         body,
         signal: AbortSignal.timeout(10_000),
