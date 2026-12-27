@@ -116,7 +116,7 @@ Privileged actions are recorded in `audit.events`, a Postgres table that is appe
 | Anchored | The gateway writes the chain head (sequence and hash) to the `audit-anchors` MinIO bucket and posts it to the operator channel, at most hourly and only when the head has moved. The bucket has object lock in compliance mode with 30 day retention, so anchors cannot be deleted or overwritten in that window. Every five minutes the gateway compares the database with the newest anchor, and a head behind the anchor or a different hash at the anchored sequence raises a critical alert. |
 | Insert-only writer | The journal reads and writes the log as `veta_audit`, a login in the `audit_writer` group. It holds `SELECT` and `INSERT` on `audit.events` and `EXECUTE` on the audit functions, and nothing else. It cannot update, delete, truncate, alter or drop, and cannot read any other table. Its password is `AUDIT_DB_PASSWORD` in `secret/veta/platform`, and `db-migrate` creates or rotates the login on every run. |
 
-Events reach the table through the bus. The gateway publishes an `audit.events` message when a privileged mutation succeeds (a 2xx response from an authenticated caller). The rules live in one table, `PRIVILEGED_RULES`, covering market hours, load generation, upgrade status, intelligence weights, advisory admin actions, market-data overrides and source toggles, product and sell-side RFQ handling, market-sim admin and risk-engine changes. Kill and resume are captured from the existing `orders.kill.audit` and `orders.resume.audit` topics. The journal service consumes all three topics and writes the rows. The user service does not use the bus: it inserts an `account_register` row when a self-registration succeeds, and an `account_limits_update` row with the before and after values when an admin changes a user's trading limits, in the same database transaction as the change.
+Events reach the table through the bus. The gateway publishes an `audit.events` message when a privileged mutation succeeds (a 2xx response from an authenticated caller). The rules live in one table, `PRIVILEGED_RULES`, covering market hours, load generation, upgrade status, intelligence weights, advisory admin actions, market-data overrides and source toggles, product and sell-side RFQ handling, market-sim admin and risk-engine changes. Kill and resume are captured from the existing `orders.kill.audit` and `orders.resume.audit` topics. The journal service consumes all three topics and writes the rows. The user service does not use the bus: it inserts an `account_register` row when a self-registration succeeds, an `account_limits_update` row with the before and after values when an admin changes a user's trading limits, and an `account_password_change` or `account_password_reset` row when a password changes (see [Changing a password](#changing-a-password)), each in the same database transaction as the change.
 
 Admin and compliance users can read the log through `GET /audit/events` (filter with `actorId`, page with `beforeSeq`) and check it with `GET /audit/verify`. Other roles receive 403, including through the generic `/api/journal` proxy.
 
@@ -126,7 +126,23 @@ Known limits, each tracked as an issue:
 - Retention is not yet defined. The log grows without bound, and a regulated deployment would keep it for years. Storage and verification cost at that scale is tracked in the retention work.
 - Gateway and kill-switch events are delivered through the message bus, which is not guaranteed, so a rare dropped message means a missing audit row rather than a broken chain. User service events are written in the transaction that makes the change.
 - Rows written after the last anchor can still be removed undetected, so the window is up to one hour. The anchors share a host with the database, so only the Discord copy survives a full host compromise, and it is a manual check.
-- Only account registration and limit changes are audited in the user service. Login, logout and preferences are not, and the user service has no admin disable, reset or password change yet. Audit events for those should be added with the features, tracked in [#993](https://github.com/milesburton/veta-trading-platform/issues/993).
+- Only account registration, limit changes and password changes are audited in the user service. Login, logout and preferences are not, and there is no admin disable yet. Audit events for those should be added with the features, tracked in [#993](https://github.com/milesburton/veta-trading-platform/issues/993).
+
+## Changing a password
+
+<Source path="backend/src/user-service/password-change.ts" label="makePasswordChangeRoute" />
+
+Only accounts with a locally stored password can change one: traders that people created through registration (`password_hash` set, `auth_source = 'local'`). Demo personas and guests have no stored password, and single sign-on users manage theirs in Authentik, so `PUT /users/{id}/password` answers 409 for them.
+
+| Who | Rule |
+|---|---|
+| The user | Must give the current password. The new hash is stored, the user's **other** sessions are deleted, and this one is kept. |
+| An admin, for another user | No current password needed. All of that user's sessions are deleted. |
+| Anyone else | 403. |
+
+The new password needs at least 8 characters. The change, the session deletion and the audit row commit in one transaction. The user service then publishes `user.session` `revoked`, which drops the user's tokens from the gateway's auth cache, so a deleted session stops working at once.
+
+`GET /users/password-status` lists the accounts the caller may change: every changeable account for an admin, otherwise only the caller's own. The header shows a **Password** button when the caller's own account has a password, and the Admin panel has a **Passwords** section for resets.
 
 ## Per-user record scoping
 

@@ -34,6 +34,7 @@ import { MarketHolidayBadge } from "./MarketHolidayBadge.tsx";
 import { MarketHoursModeBadge } from "./MarketHoursModeBadge.tsx";
 import { MarketSessionBadge } from "./MarketSessionBadge.tsx";
 import { OverflowBar } from "./OverflowBar.tsx";
+import { HeaderPasswordButton } from "./PasswordChange.tsx";
 import { ServiceStatus } from "./ServiceStatus.tsx";
 import { TemplatePicker } from "./TemplatePicker.tsx";
 import { UniverseBadge } from "./UniverseBadge.tsx";
@@ -711,6 +712,7 @@ export function AppHeader() {
                   </span>
                 )}
               </span>
+              <HeaderPasswordButton />
               <button
                 type="button"
                 onClick={handleLogout}

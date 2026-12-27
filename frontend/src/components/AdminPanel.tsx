@@ -17,6 +17,7 @@ import {
 import type { MarketHoursAssetClass } from "@veta/frontend/types/marketHours.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import { MarketHoursModeSwitch } from "./MarketHoursModeSwitch.tsx";
+import { AdminPasswordSection } from "./PasswordChange.tsx";
 
 const ALL_STRATEGIES: readonly string[] = STRATEGIES;
 
@@ -338,6 +339,8 @@ export function AdminPanel() {
           </table>
         </div>
       </div>
+
+      <AdminPasswordSection />
 
       {/* Journal (last 50 entries) */}
       <div>

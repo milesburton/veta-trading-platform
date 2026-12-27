@@ -28,13 +28,13 @@ graph TD
 
 ## Component Inventory
 
-`270` components analysed.
+`271` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
 | App | `App.tsx` | 20 (AlertToast, ConnectionLostBanner, DashboardLayout, DrawersContext, EnvironmentOverlay, LoginPage, +14 more) | 1 (main) |
 | rbac | `auth/rbac.ts` | 0 (n/a) | 0 (n/a) |
-| AdminPanel | `components/AdminPanel.tsx` | 1 (MarketHoursModeSwitch) | 1 (PopOutHost) |
+| AdminPanel | `components/AdminPanel.tsx` | 2 (MarketHoursModeSwitch, PasswordChange) | 1 (PopOutHost) |
 | AdvisoryPanel | `components/AdvisoryPanel.tsx` | 0 (n/a) | 1 (InstrumentAnalysisPanel) |
 | AlertDrawer | `components/AlertDrawer.tsx` | 2 (DashboardContext, Drawer) | 3 (AlertToast, AlertsPanel, StatusBar) |
 | AlertsPanel | `components/AlertsPanel.tsx` | 1 (AlertDrawer) | 0 (n/a) |
@@ -129,6 +129,7 @@ graph TD
 | OverflowBar | `components/OverflowBar.tsx` | 0 (n/a) | 1 (StatusBar) |
 | panelDragState | `components/panelDragState.ts` | 0 (n/a) | 1 (ComponentPicker) |
 | PanelMenu | `components/PanelMenu.tsx` | 1 (DashboardLayout) | 0 (n/a) |
+| PasswordChange | `components/PasswordChange.tsx` | 0 (n/a) | 2 (AdminPanel, StatusBar) |
 | PlatformStatusPanel | `components/PlatformStatusPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | PopOutButton | `components/PopOutButton.tsx` | 0 (n/a) | 9 (AlgoMonitor, ExecutionsPanel, FixSessionsPanel, MarketLadder, MyPositionsPanel, ObservabilityPanel, +3 more) |
 | PopOutHost | `components/PopOutHost.tsx` | 17 (AdminPanel, AlgoMonitor, AnalysisPanel, CandlestickChart, panelRegistry, DashboardLayout, +11 more) | 1 (main) |
@@ -173,7 +174,7 @@ graph TD
 | SpreadAnalysisPanel | `components/SpreadAnalysisPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | StartupOverlay | `components/StartupOverlay.tsx` | 2 (BuildInfo, serviceCatalog) | 1 (App) |
 | serviceCatalog | `components/StartupOverlay/serviceCatalog.ts` | 0 (n/a) | 1 (StartupOverlay) |
-| StatusBar | `components/StatusBar.tsx` | 17 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +11 more) | 2 (App, LoginPage) |
+| StatusBar | `components/StatusBar.tsx` | 18 (AlertDrawer, BugReportModal, BuildInfo, ComponentPicker, DashboardContext, panelRegistry, +12 more) | 2 (App, LoginPage) |
 | StatusDot | `components/StatusDot.tsx` | 0 (n/a) | 2 (ServiceRow, ServiceStatus) |
 | StrategyParams | `components/StrategyParams.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | SymbolSearchBar | `components/SymbolSearchBar.tsx` | 0 (n/a) | 0 (n/a) |
