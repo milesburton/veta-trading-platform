@@ -325,6 +325,14 @@ test("[journal] runs grid queries over orders and executions", async () => {
   assertEquals(h.send.mock.calls.at(-1)?.[0], "grid.query");
 });
 
+test("[journal] serves the latest close per instrument for price restore", async () => {
+  when(/DISTINCT ON \(instrument\) instrument, close/, () => [
+    ["AAPL", 333.5],
+    ["MSFT", "415.2"],
+  ]);
+  assertEquals(await json(await call("/candles/latest")), { AAPL: 333.5, MSFT: 415.2 });
+});
+
 test("[journal] reports data depth from candle history", async () => {
   when(/FROM journal\.candles/, () => [
     ["AAPL", 100, new Date(0), new Date(86_400_000 * 3)],

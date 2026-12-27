@@ -59,7 +59,8 @@ const SERVICES: Record<ServiceName, ServiceDescriptor> = {
     entrypoint: "backend/src/market-sim/market-sim.ts",
     port: 5000,
     health: "/health",
-    readyLog: /Seeded \d+\/\d+ assets from journal|Journal unavailable or empty/,
+    readyLog:
+      /Restored \d+ prices from the journal|Journal has no candles yet|Price restore failed/,
   },
   ems: {
     entrypoint: "backend/src/ems/ems-server.ts",
@@ -285,6 +286,7 @@ function buildBaseEnv(pg: ManagedPostgres, rp: ManagedRedpanda): Record<string, 
     LOCAL_ADMIN_SIGN_IN: "true",
     RISK_ENGINE_ENABLED: "false",
     MARKET_SIM_PREWARM_TICKS: "240",
+    MARKET_SIM_RESTORE_ATTEMPTS: "1",
     MARKET_SIM_ALLOW_OUT_OF_HOURS: "true",
     EMS_CHILD_DONE_EVENTS: "true",
     LOG_LEVEL: process.env.STACK_LOG_LEVEL ?? "info",

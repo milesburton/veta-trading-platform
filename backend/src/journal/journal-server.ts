@@ -18,7 +18,7 @@ import {
 } from "../lib/regulatory-records.ts";
 import { createS3Client } from "../lib/s3.ts";
 import { AUDIT_TOPICS, toAuditEvent } from "./audit-ingest.ts";
-import { candleFromRow, ingestTick, MAX_CANDLES } from "./candles.ts";
+import { ingestTick, serveCandles } from "./candles.ts";
 import { createSingleFlightCache } from "./data-depth-cache.ts";
 import { type ArchivedExecution, fillEventId, missingFillPayloads } from "./fill-reconciliation.ts";
 import { computeLatencyMetrics } from "./latency-metrics.ts";
@@ -639,29 +639,7 @@ async function handle(req: Request): Promise<Response> {
     return json(await dataDepthCache.get());
   }
 
-  if (req.method === "GET" && path === "/candles") {
-    const instrument = url.searchParams.get("instrument");
-    const interval = url.searchParams.get("interval") ?? "1m";
-    const limit = Math.min(Number(url.searchParams.get("limit") ?? MAX_CANDLES), MAX_CANDLES);
-    if (!instrument) return json({ error: "instrument is required" }, 400);
-    if (interval !== "1m" && interval !== "5m") {
-      return json({ error: "interval must be 1m or 5m" }, 400);
-    }
-
-    const client = await journalPool.connect();
-    try {
-      const { rows } = await client.queryArray(
-        `SELECT time, open, high, low, close, volume
-         FROM journal.candles
-         WHERE instrument = $1 AND interval = $2
-         ORDER BY time DESC LIMIT $3`,
-        [instrument, interval, limit]
-      );
-      return json(rows.reverse().map(candleFromRow));
-    } finally {
-      client.release();
-    }
-  }
+  if (req.method === "GET" && path.startsWith("/candles")) return serveCandles(path, url);
 
   if (req.method === "GET" && path === "/journal") {
     const from = new Date(Number(url.searchParams.get("from") ?? 0));
