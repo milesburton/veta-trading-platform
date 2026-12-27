@@ -24,7 +24,7 @@ test.describe("deploy-gate session", () => {
 
     await page.reload();
     await expect(page.getByTestId("login-page")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("app-header")).not.toBeVisible();
+    await expect(page.getByTestId("logout-btn")).not.toBeVisible();
 
     const after = await context.cookies();
     expect(after.find((c) => c.name === "veta_user")).toBeUndefined();
