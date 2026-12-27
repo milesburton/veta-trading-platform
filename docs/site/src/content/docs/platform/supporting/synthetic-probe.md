@@ -52,6 +52,11 @@ timeout window plus WebSocket handshake and order lifecycle latency.
 | 5 | `WS /ws/gateway` | At least one `marketUpdate` frame arrives within timeout |
 | 6 | `WS /ws/gateway` | Auth succeeds, order submit returns `orderAck`, terminal `orderEvent` observed |
 
+After the steps, pass or fail, the probe calls `DELETE /api/gateway/api/user-service/sessions`
+with its guest cookie, so it leaves no live session behind and user-service's guest purge removes
+the guest on its next hourly run ([#1574](https://github.com/milesburton/veta-trading-platform/issues/1574)).
+A failed logout never fails the probe.
+
 Step 2 uses the public-guest-trading endpoint from [PR #234](https://github.com/milesburton/veta-trading-platform/pull/234)
 so the probe does not need long-lived credentials. If the platform's guest
 mode is disabled (`PUBLIC_GUEST_TRADING=false`) step 2 returns 403 and the

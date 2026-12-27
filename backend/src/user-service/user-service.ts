@@ -29,6 +29,7 @@ import {
 import { hashPassword, verifyPassword } from "./credentials.ts";
 import { type DirectoryEntry, directoryFor } from "./directory.ts";
 import { displayNameError } from "./display-name.ts";
+import { guestOrigin, provisionGuest } from "./guest.ts";
 import {
   buildAuthorizationUrl,
   createJwksClient,
@@ -1150,12 +1151,9 @@ async function handle(req: Request): Promise<Response> {
     const guestId = `guest-${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
     const client = await usersPool.connect();
     try {
-      await client.queryArray(
-        "INSERT INTO users.users (id, name, role, avatar_emoji) VALUES ($1, $1, 'guest', '👤')",
-        [guestId]
-      );
-      const session = await createSessionForUser(client, guestId);
+      const session = await provisionGuest(client, guestId, createSessionForUser);
       if (!session) return jsonError("guest provisioning failed", 500);
+      logger.info("guest.created", guestOrigin(guestId, req.headers));
       return json(
         {
           access_token: session.token,

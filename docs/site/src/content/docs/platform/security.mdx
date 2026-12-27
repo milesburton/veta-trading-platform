@@ -158,6 +158,23 @@ The synthetic traders take a new token every 45 minutes. After switching to it, 
 rows ([#1573](https://github.com/milesburton/veta-trading-platform/issues/1573)). A failed revoke
 is logged and the row is left for the purge.
 
+## Guest users
+
+<Source path="backend/src/user-service/session-purge.ts" label="GUEST_PURGE_BATCH_SQL" />
+
+Each `POST /oauth/guest` creates a `guest-<hex>` user. A guest has no password or other
+credential, so once its last session is gone it can never sign in again. Straight after each
+session purge, user-service deletes guests with no session row in batches of 5,000, together with
+their trading limits, preferences, alerts and shared workspaces (scenarios cascade). Their orders,
+fills and audit events keep the id as plain text and stay. Each run logs `guest.purge` with the
+number deleted ([#1574](https://github.com/milesburton/veta-trading-platform/issues/1574)).
+
+A guest's user row and first session are created in one transaction, so the purge cannot catch a
+guest in between. Each sign-in logs `guest.created` with the caller's user agent and address (the
+gateway passes `user-agent`, `cf-connecting-ip` and `x-forwarded-for` on proxied POSTs). The
+[synthetic probe](/veta-trading-platform/platform/supporting/synthetic-probe/) signs in as a guest
+every minute and logs out at the end of each run.
+
 ## Changing a password
 
 <Source path="backend/src/user-service/password-change.ts" label="makePasswordChangeRoute" />

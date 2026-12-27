@@ -19,6 +19,7 @@
 //   4. GET  /api/gateway/api/user-service/personas → 200, non-empty list
 //   5. WS   /ws/gateway → a marketUpdate frame arrives within the timeout
 //   6. WS   /ws/gateway → authenticate, submit order, observe terminal orderEvent
+//   then DELETE /api/gateway/api/user-service/sessions, so no guest session is left behind
 //
 // Steps 4 and 5 were added after the 2026-05-28 outage, which surfaced
 // as "Failed to load personas" (a user-service/DB stall returning 502)
@@ -480,59 +481,65 @@ async function step6OrderJourney(cookie: string | null): Promise<StepResult> {
   }
 }
 
+// Ends the guest session so the probe leaves nothing behind: user-service purges guests
+// that have no session left (#1574). Best effort; a failure here never fails the probe.
+async function endSession(cookie: string | null): Promise<void> {
+  if (!cookie) return;
+  try {
+    await withTimeout(
+      fetch(`${BASE_URL}/api/gateway/api/user-service/sessions`, {
+        method: "DELETE",
+        headers: { Cookie: cookie },
+      }),
+      TIMEOUT_MS,
+      "logout"
+    );
+  } catch {
+    /* the session expires on its own */
+  }
+}
+
+type Step = (cookie: string | null) => Promise<StepResult>;
+
+const STEPS_AFTER_LOGIN: Step[] = [
+  step3GatewayReady,
+  step4Personas,
+  () => step5MarketFeed(),
+  step6OrderJourney,
+];
+
+function finish(runStart: number, failedAtStep?: number): never | void {
+  if (failedAtStep === undefined) {
+    emit({ event: "probe_done", outcome: "ok", totalMs: nowMs() - runStart });
+    return;
+  }
+  emit({ event: "probe_done", outcome: "fail", failedAtStep, totalMs: nowMs() - runStart });
+  process.exit(1);
+}
+
+async function runAfterLogin(cookie: string | null): Promise<number | undefined> {
+  for (const [i, step] of STEPS_AFTER_LOGIN.entries()) {
+    const result = await step(cookie);
+    emit({ event: "step", ...result });
+    if (result.outcome === "fail") return i + 3;
+  }
+  return undefined;
+}
+
 async function main(): Promise<void> {
   const runStart = nowMs();
-  const results: StepResult[] = [];
 
   const r1 = await step1Root();
-  results.push(r1);
   emit({ event: "step", ...r1 });
-  if (r1.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 1, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
+  if (r1.outcome === "fail") finish(runStart, 1);
 
   const { result: r2, cookie } = await step2GuestLogin();
-  results.push(r2);
   emit({ event: "step", ...r2 });
-  if (r2.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 2, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
+  if (r2.outcome === "fail") finish(runStart, 2);
 
-  const r3 = await step3GatewayReady(cookie);
-  results.push(r3);
-  emit({ event: "step", ...r3 });
-  if (r3.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 3, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
-
-  const r4 = await step4Personas(cookie);
-  results.push(r4);
-  emit({ event: "step", ...r4 });
-  if (r4.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 4, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
-
-  const r5 = await step5MarketFeed();
-  results.push(r5);
-  emit({ event: "step", ...r5 });
-  if (r5.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 5, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
-
-  const r6 = await step6OrderJourney(cookie);
-  results.push(r6);
-  emit({ event: "step", ...r6 });
-  if (r6.outcome === "fail") {
-    emit({ event: "probe_done", outcome: "fail", failedAtStep: 6, totalMs: nowMs() - runStart });
-    process.exit(1);
-  }
-
-  emit({ event: "probe_done", outcome: "ok", totalMs: nowMs() - runStart });
+  const failedAt = await runAfterLogin(cookie);
+  await endSession(cookie);
+  finish(runStart, failedAt);
 }
 
 if (import.meta.main) {

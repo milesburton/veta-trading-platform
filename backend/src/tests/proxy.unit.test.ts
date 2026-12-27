@@ -1,6 +1,7 @@
 import { test } from "#veta/test";
 import { assertEquals } from "#veta/test-assert";
 import {
+  clientHeaders,
   forwardedCookieHeader,
   isConnectionRefusedError,
   LONG_POST_TIMEOUT_MS,
@@ -241,4 +242,33 @@ test("[isConnectionRefusedError] true only for a TypeError mentioning connection
     false,
     "must be a TypeError"
   );
+});
+
+test("[clientHeaders] passes the caller's user agent and address, nothing else", () => {
+  const req = new Request("http://localhost/x", {
+    headers: { "user-agent": "probe/1.0", "cf-connecting-ip": "203.0.113.9", cookie: "a=b" },
+  });
+  assertEquals(clientHeaders(req), {
+    "user-agent": "probe/1.0",
+    "cf-connecting-ip": "203.0.113.9",
+  });
+  assertEquals(clientHeaders(new Request("http://localhost/x")), {});
+});
+
+test("[proxyPost] forwards the caller's user agent upstream", async () => {
+  const seen: Array<Record<string, string>> = [];
+  globalThis.fetch = ((_url: string, init?: RequestInit) => {
+    seen.push(init?.headers as Record<string, string>);
+    return Promise.resolve(new Response("{}", { status: 200 }));
+  }) as typeof fetch;
+  try {
+    const req = new Request("http://localhost/api/user-service/oauth/guest", {
+      method: "POST",
+      headers: { "user-agent": "probe/1.0" },
+    });
+    await proxyPost("http://user-service:5008/oauth/guest", req);
+    assertEquals(seen[0]["user-agent"], "probe/1.0");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
