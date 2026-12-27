@@ -1,7 +1,9 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { VolatilityProfilePanel } from "@veta/frontend/components/VolatilityProfilePanel";
+import { channelsSlice } from "@veta/frontend/store/channelsSlice";
 import { marketSlice } from "@veta/frontend/store/marketSlice";
+import { uiSlice } from "@veta/frontend/store/uiSlice";
 import * as React from "react";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -38,7 +40,7 @@ vi.mock("recharts", () => {
 
 function renderPanel() {
   const store = configureStore({
-    reducer: { market: marketSlice.reducer },
+    reducer: { market: marketSlice.reducer, ui: uiSlice.reducer, channels: channelsSlice.reducer },
     preloadedState: {
       market: {
         assets: [

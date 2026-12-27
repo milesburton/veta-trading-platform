@@ -94,7 +94,7 @@ describe("useChannelIn", () => {
 });
 
 describe("useChannelOut", () => {
-  it("broadcasts patch to configured outgoing channel", () => {
+  it("broadcasts to the outgoing channel and keeps the global selection in step", () => {
     const store = makeStore();
 
     const { result } = renderHook(() => useChannelOut(), {
@@ -108,7 +108,7 @@ describe("useChannelOut", () => {
       selectedAsset: "NVDA",
       selectedOrderId: "ord-9",
     });
-    expect(state.ui.selectedAsset).toBeNull();
+    expect(state.ui.selectedAsset).toBe("NVDA");
   });
 
   it("falls back to ui.selectedAsset when no outgoing channel", () => {

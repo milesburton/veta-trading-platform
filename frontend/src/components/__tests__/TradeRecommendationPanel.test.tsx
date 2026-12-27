@@ -15,6 +15,8 @@ vi.mock("../../store/selectors.ts", () => ({
 vi.mock("../../store/hooks.ts", () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => {
     const state = {
+      ui: { selectedAsset: null },
+      channels: { data: {} },
       intelligence: {
         signals: {
           AAPL: {

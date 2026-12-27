@@ -332,6 +332,32 @@ describe("reconcilePresetWorkspaces", () => {
     expect(outLayouts).toEqual(layouts);
   });
 
+  test("gives saved preset layouts the template's current channel wiring", () => {
+    const { workspaces, layouts } = seedWorkspaces(undefined, "fi_voice");
+    type Node = {
+      type: string;
+      component?: string;
+      config?: Record<string, unknown>;
+      children?: Node[];
+    };
+    const tabs = (n: Node): Node[] => (n.type === "tab" ? [n] : (n.children ?? []).flatMap(tabs));
+    const newsOf = (m: IJsonModel) => tabs(m.layout as Node).find((t) => t.component === "news");
+    const [id] = Object.entries(layouts).find(([, m]) => newsOf(m)?.config?.incoming === 1) ?? [];
+    expect(id).toBeDefined();
+    const stale = structuredClone(layouts);
+    delete (newsOf(stale[id as string]) as Node).config?.incoming;
+
+    const { layouts: out, rewired } = reconcilePresetWorkspaces(
+      workspaces,
+      stale,
+      undefined,
+      "fi_voice"
+    );
+
+    expect(rewired).toHaveLength(1);
+    expect(newsOf(out[id as string])?.config?.incoming).toBe(1);
+  });
+
   test("restores missing admin preset for role=admin", () => {
     const { workspaces, layouts } = seedWorkspaces("admin");
     const withoutOverview = workspaces.filter((w) => w.id !== "ws-overview");

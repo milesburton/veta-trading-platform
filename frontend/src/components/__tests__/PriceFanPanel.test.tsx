@@ -1,5 +1,9 @@
+import { configureStore } from "@reduxjs/toolkit";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { PriceFanPanel } from "@veta/frontend/components/PriceFanPanel";
+import { channelsSlice } from "@veta/frontend/store/channelsSlice";
+import { uiSlice } from "@veta/frontend/store/uiSlice";
+import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const useGetPriceFanQuery = vi.fn();
@@ -7,6 +11,18 @@ const useGetPriceFanQuery = vi.fn();
 vi.mock("../../store/analyticsApi.ts", () => ({
   useGetPriceFanQuery: (...args: unknown[]) => useGetPriceFanQuery(...args),
 }));
+
+const renderPanel = () => {
+  const store = configureStore({
+    reducer: { ui: uiSlice.reducer, channels: channelsSlice.reducer },
+  });
+  const panel = () => (
+    <Provider store={store}>
+      <PriceFanPanel />
+    </Provider>
+  );
+  return { ...render(panel()), panel };
+};
 
 describe("PriceFanPanel", () => {
   beforeEach(() => {
@@ -26,7 +42,7 @@ describe("PriceFanPanel", () => {
   });
 
   it("renders summary footer and horizon controls", () => {
-    render(<PriceFanPanel />);
+    renderPanel();
 
     expect(screen.getByText(/Price Fan/i)).toBeInTheDocument();
     expect(screen.getByText(/Vol: 24.0%/i)).toBeInTheDocument();
@@ -35,7 +51,7 @@ describe("PriceFanPanel", () => {
   });
 
   it("submits symbol change and horizon change through query args", () => {
-    render(<PriceFanPanel />);
+    renderPanel();
 
     fireEvent.change(screen.getByPlaceholderText(/AAPL/i), {
       target: { value: "msft" },
@@ -50,22 +66,16 @@ describe("PriceFanPanel", () => {
   });
 
   it("shows no-data and error states", () => {
-    useGetPriceFanQuery
-      .mockReturnValueOnce({
-        data: { spotPrice: 0, impliedVol: 0, steps: [] },
-        isFetching: false,
-        isError: false,
-      })
-      .mockReturnValueOnce({
-        data: undefined,
-        isFetching: false,
-        isError: true,
-      });
-
-    const { rerender } = render(<PriceFanPanel />);
+    useGetPriceFanQuery.mockReturnValue({
+      data: { spotPrice: 0, impliedVol: 0, steps: [] },
+      isFetching: false,
+      isError: false,
+    });
+    const { rerender, panel } = renderPanel();
     expect(screen.getByText(/No data for AAPL/i)).toBeInTheDocument();
 
-    rerender(<PriceFanPanel />);
+    useGetPriceFanQuery.mockReturnValue({ data: undefined, isFetching: false, isError: true });
+    rerender(panel());
     expect(screen.getByText(/Failed to load fan data for AAPL/i)).toBeInTheDocument();
   });
 });

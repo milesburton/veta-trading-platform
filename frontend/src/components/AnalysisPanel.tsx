@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { useGetSignalsQuery } from "@veta/frontend/store/marketDataApi.ts";
 import { useGetNewsBySymbolQuery } from "@veta/frontend/store/newsApi.ts";
@@ -194,7 +195,7 @@ function SignalsList({ symbol }: { symbol: string | null }) {
 
 export function AnalysisPanel() {
   const dispatch = useAppDispatch();
-  const selectedAsset = useAppSelector((s) => s.ui.selectedAsset);
+  const { selectedAsset } = useChannelIn();
   const items = useAppSelector((s) => selectNewsForSymbol(s, selectedAsset));
   const tab = useSignal<Tab>("news");
 

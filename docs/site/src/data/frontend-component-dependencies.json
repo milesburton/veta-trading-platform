@@ -1,6 +1,6 @@
 {
-  "totalComponents": 272,
-  "totalEdges": 238,
+  "totalComponents": 274,
+  "totalEdges": 239,
   "nodes": [
     {
       "name": "App",
@@ -701,7 +701,7 @@
     {
       "name": "WorkspaceBar",
       "path": "components/WorkspaceBar.tsx",
-      "importCount": 3,
+      "importCount": 4,
       "importedByCount": 2
     },
     {
@@ -751,6 +751,12 @@
       "path": "components/dashboard/panelRegistry.ts",
       "importCount": 0,
       "importedByCount": 12
+    },
+    {
+      "name": "presetChannels",
+      "path": "components/dashboard/presetChannels.ts",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "AxeForm",
@@ -1175,6 +1181,12 @@
     {
       "name": "useGridQuery",
       "path": "hooks/useGridQuery.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useLinkedSymbol",
+      "path": "hooks/useLinkedSymbol.ts",
       "importCount": 0,
       "importedByCount": 0
     },

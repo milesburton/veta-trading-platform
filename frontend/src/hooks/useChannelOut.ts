@@ -7,9 +7,8 @@ import { saveUiPrefs, setSelectedAsset } from "@veta/frontend/store/uiSlice.ts";
 import { useCallback } from "react";
 
 /**
- * Returns a broadcast function for the panel's outgoing channel.
- * If no outgoing channel is configured, falls back to the legacy
- * ui.selectedAsset action so unconfigured panels still work.
+ * Returns a broadcast function for the panel's outgoing channel. An instrument
+ * choice is also written to the global ui.selectedAsset, which unlinked panels read.
  */
 export function useChannelOut(): (patch: Partial<ChannelData>) => void {
   const { outgoing } = useChannelContext();
@@ -17,14 +16,12 @@ export function useChannelOut(): (patch: Partial<ChannelData>) => void {
 
   return useCallback(
     (patch: Partial<ChannelData>) => {
-      if (outgoing !== null) {
-        dispatch(channelUpdated({ channel: outgoing, patch }));
-      } else {
-        // Legacy fallback: write directly to ui.selectedAsset
-        if ("selectedAsset" in patch) {
-          dispatch(setSelectedAsset(patch.selectedAsset ?? null));
-          dispatch(saveUiPrefs() as unknown as UnknownAction);
-        }
+      if (outgoing !== null) dispatch(channelUpdated({ channel: outgoing, patch }));
+      // The global selection always follows, so panels without an incoming channel
+      // track the latest pick instead of a stale one.
+      if ("selectedAsset" in patch) {
+        dispatch(setSelectedAsset(patch.selectedAsset ?? null));
+        dispatch(saveUiPrefs() as unknown as UnknownAction);
       }
     },
     [outgoing, dispatch]

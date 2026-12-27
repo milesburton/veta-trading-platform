@@ -3,6 +3,7 @@ import { publishSharedWorkspace } from "@veta/frontend/hooks/useWorkspaceSync.ts
 import type { TradingStyle } from "@veta/frontend/store/authSlice.ts";
 import type { IJsonModel, Model } from "flexlayout-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { syncPresetChannels } from "./dashboard/presetChannels.ts";
 import {
   makeAdministrationModel,
   makeAdminObservabilityModel,
@@ -205,8 +206,10 @@ const ALL_PRESET_IDS = new Set(
  * Preset workspaces outside the user's role or trading style (e.g. saved before
  * presets were scoped by desk) are removed. Custom user workspaces are kept intact.
  *
+ * Saved preset layouts also get the presets' current channel wiring (see presetChannels.ts).
+ *
  * Returns the merged workspace list, the layout JSON to save alongside it, and the
- * names of presets that were restored or removed.
+ * names of presets that were restored, removed or rewired.
  */
 export function reconcilePresetWorkspaces(
   saved: Workspace[],
@@ -218,6 +221,7 @@ export function reconcilePresetWorkspaces(
   layouts: Record<string, IJsonModel>;
   restored: string[];
   removed: string[];
+  rewired: string[];
 } {
   const presets = role === "admin" ? ADMIN_PRESET_WORKSPACES : traderPresetsForStyle(tradingStyle);
   const canPrune = role === "admin" || !!tradingStyle;
@@ -249,11 +253,28 @@ export function reconcilePresetWorkspaces(
     merged.splice(insertAfter + 1, 0, entry);
   }
 
+  const rewiredLayouts = rewirePresets(keptLayouts, presets);
   return {
     workspaces: merged,
-    layouts: { ...keptLayouts, ...newLayouts },
+    layouts: { ...keptLayouts, ...rewiredLayouts.layouts, ...newLayouts },
     restored,
     removed,
+    rewired: rewiredLayouts.rewired,
+  };
+}
+
+// Brings saved preset layouts up to date with the presets' channel wiring.
+function rewirePresets(
+  layouts: Record<string, IJsonModel>,
+  presets: readonly { id: string; name: string; makeModel: () => IJsonModel }[]
+): { layouts: Record<string, IJsonModel>; rewired: string[] } {
+  const updated = presets
+    .filter((preset) => layouts[preset.id])
+    .map((preset) => ({ preset, ...syncPresetChannels(layouts[preset.id], preset.makeModel()) }))
+    .filter((r) => r.changed);
+  return {
+    layouts: Object.fromEntries(updated.map((r) => [r.preset.id, r.model])),
+    rewired: updated.map((r) => r.preset.name),
   };
 }
 

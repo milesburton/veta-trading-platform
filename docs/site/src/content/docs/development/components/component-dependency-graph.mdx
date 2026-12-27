@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`272` components analysed.
+`274` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ graph TD
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 12 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +6 more) |
+| presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
 | DataDepthPanel | `components/DataDepthPanel.tsx` | 1 (DataDepthDrawer) | 0 (n/a) |
 | DecisionLog | `components/DecisionLog.tsx` | 1 (ContextMenu) | 1 (PopOutHost) |
@@ -185,7 +186,7 @@ graph TD
 | UniverseBadge | `components/UniverseBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | VolatilityProfilePanel | `components/VolatilityProfilePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | VolSurfacePanel | `components/VolSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| WorkspaceBar | `components/WorkspaceBar.tsx` | 3 (DashboardLayout, SharedWorkspaceBrowser, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
+| WorkspaceBar | `components/WorkspaceBar.tsx` | 4 (presetChannels, DashboardLayout, SharedWorkspaceBrowser, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
 | WorkspaceListItem | `components/WorkspaceBar/WorkspaceListItem.tsx` | 1 (WorkspaceBar) | 1 (WorkspaceBar) |
 | WorldClocksPanel | `components/WorldClocksPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | YieldCurvePanel | `components/YieldCurvePanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -228,6 +229,7 @@ graph TD
 | useColumnLayout | `hooks/useColumnLayout.ts` | 0 (n/a) | 0 (n/a) |
 | useFrontendMemoryTelemetry | `hooks/useFrontendMemoryTelemetry.ts` | 0 (n/a) | 0 (n/a) |
 | useGridQuery | `hooks/useGridQuery.ts` | 0 (n/a) | 0 (n/a) |
+| useLinkedSymbol | `hooks/useLinkedSymbol.ts` | 0 (n/a) | 0 (n/a) |
 | usePopOut | `hooks/usePopOut.ts` | 0 (n/a) | 0 (n/a) |
 | useSessionRecording | `hooks/useSessionRecording.ts` | 0 (n/a) | 1 (App) |
 | useWorkspaceSync | `hooks/useWorkspaceSync.ts` | 0 (n/a) | 1 (App) |

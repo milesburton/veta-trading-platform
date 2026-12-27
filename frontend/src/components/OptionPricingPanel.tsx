@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetQuoteMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { selectSymbols } from "@veta/frontend/store/selectors.ts";
@@ -96,7 +97,7 @@ const CHART_TOOLTIP_STYLE = {
 
 export function OptionPricingPanel() {
   const symbols = useAppSelector(selectSymbols);
-  const symbol = useSignal(symbols[0] ?? "AAPL");
+  const symbol = useLinkedSymbol(symbols[0] ?? "AAPL", (s) => symbols.includes(s));
   const optionType = useSignal<OptionType>("call");
   const strike = useSignal("");
   const expirySecs = useSignal(30 * 86_400);

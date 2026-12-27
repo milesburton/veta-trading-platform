@@ -1,9 +1,10 @@
 import { useSignal } from "@preact/signals-react";
+import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetVolSurfaceQuery } from "@veta/frontend/store/analyticsApi.ts";
-import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
+import { useAppDispatch } from "@veta/frontend/store/hooks.ts";
 import { setOptionPrefill } from "@veta/frontend/store/uiSlice.ts";
 import type { VolSurfacePoint } from "@veta/frontend/types/analytics.ts";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 const MONEYNESS_LABELS: Record<number, string> = {
   0.7: "70%",
@@ -51,16 +52,11 @@ interface TooltipState {
   y: number;
 }
 
-export function VolSurfacePanel() {
-  const symbol = useSignal("AAPL");
-  const dispatch = useAppDispatch();
-  const selectedAsset = useAppSelector((s) => s.ui.selectedAsset);
+const isVolSymbol = (s: string): boolean => DEFAULT_SYMBOLS.includes(s);
 
-  useEffect(() => {
-    if (selectedAsset && DEFAULT_SYMBOLS.includes(selectedAsset)) {
-      symbol.value = selectedAsset;
-    }
-  }, [selectedAsset, symbol]);
+export function VolSurfacePanel() {
+  const symbol = useLinkedSymbol("AAPL", isVolSymbol);
+  const dispatch = useAppDispatch();
 
   const { data, isFetching, isError } = useGetVolSurfaceQuery(symbol.value, {
     skip: !symbol.value,
