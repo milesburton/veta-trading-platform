@@ -7,6 +7,7 @@
       "risk-manager",
       "trader"
     ],
+    "DELETE /api/user-service/sessions": "all",
     "DELETE /logs/query": [
       "admin",
       "compliance",
@@ -45,6 +46,7 @@
       "risk-manager",
       "trader"
     ],
+    "GET /api/user-service/sessions/me": "all",
     "GET /assets": "all",
     "GET /audit/events": [
       "admin",
