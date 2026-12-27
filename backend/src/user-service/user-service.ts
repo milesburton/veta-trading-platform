@@ -441,7 +441,7 @@ async function loadLimits(userId: string) {
       primary_desk: rows[0][6] as string,
       client_code: (rows[0][7] as string | null) ?? null,
       decision_maker_code: (rows[0][8] as string | null) ?? null,
-      entitlements: (rows[0][9] as string | null) ?? "0",
+      entitlements: rows[0][9] as string,
     };
   } finally {
     client.release();
@@ -769,7 +769,7 @@ async function handle(req: Request): Promise<Response> {
           primary_desk: primary_desk as string,
           client_code: (client_code as string | null) ?? null,
           decision_maker_code: (decision_maker_code as string | null) ?? null,
-          entitlements: (entitlements as string | null) ?? "0",
+          entitlements: entitlements as string,
         });
       } finally {
         client.release();

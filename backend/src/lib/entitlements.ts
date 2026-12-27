@@ -21,12 +21,13 @@ const SEES_GROUPS = new Set(["desk-head", "risk-manager"]);
 
 const inRange = (mask: Mask): Mask => (mask >= 0n && mask <= MAX_MASK ? mask : 0n);
 
-function toBigInt(value: unknown): Mask | null {
-  if (typeof value === "bigint") return value;
-  if (typeof value === "number" && Number.isSafeInteger(value)) return BigInt(value);
-  if (typeof value === "string" && /^\d+$/.test(value)) return BigInt(value);
-  return null;
-}
+const CONVERT: Record<string, (value: never) => Mask | null> = {
+  bigint: (value: bigint) => value,
+  number: (value: number) => (Number.isSafeInteger(value) ? BigInt(value) : null),
+  string: (value: string) => (/^\d+$/.test(value) ? BigInt(value) : null),
+};
+
+const toBigInt = (value: unknown): Mask | null => CONVERT[typeof value]?.(value as never) ?? null;
 
 /** A mask from a bigint, a safe integer or a decimal string; anything else is no groups. */
 export const parseMask = (value: unknown): Mask => inRange(toBigInt(value) ?? 0n);
