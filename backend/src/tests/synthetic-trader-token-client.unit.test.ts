@@ -75,3 +75,36 @@ test("[synthetic-trader-token-client] acquire throws when token exchange returns
     globalThis.fetch = realFetch;
   }
 });
+
+test("[synthetic-trader-token-client] skips scheduled refreshes while paused, refreshNow still works", async () => {
+  let issued = 0;
+  globalThis.fetch = (async (url: string | URL) =>
+    String(url).endsWith("/oauth/authorize")
+      ? new Response(JSON.stringify({ code: "c" }), { status: 200 })
+      : new Response(JSON.stringify({ access_token: `t${++issued}` }), {
+          status: 200,
+        })) as typeof fetch;
+  const tokens: string[] = [];
+  const client = new TokenClient({
+    userServiceUrl: "http://user-service:5008",
+    clientId: "veta-automation",
+    username: "synthetic-trader-1",
+    password: "secret",
+    refreshIntervalMs: 10,
+  });
+  const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  try {
+    client.start(
+      (t) => tokens.push(t),
+      () => false
+    );
+    await settle(60);
+    assertEquals(tokens, ["t1"]);
+    client.refreshNow();
+    await settle(20);
+    assertEquals(tokens, ["t1", "t2"]);
+  } finally {
+    client.stop();
+    globalThis.fetch = realFetch;
+  }
+});

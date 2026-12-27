@@ -285,6 +285,7 @@ async function createSessionForUser(
     [token, id]
   );
   producer?.send("user.session", { event: "login", userId: id, ts: Date.now() }).catch(() => {});
+  logger.info("session.login", { userId: id, role });
   return {
     token,
     user: {
@@ -543,6 +544,34 @@ const withPasswordRoutes =
     if (!pending) return next(req);
     const reply = await pending;
     return json(reply.body, reply.status);
+  };
+
+// Logs every log off with its outcome, so a failed one shows up in `docker logs`.
+const isLogout = (req: Request): boolean =>
+  req.method === "DELETE" && new URL(req.url).pathname === "/sessions";
+
+async function sessionOwner(token: string | null): Promise<string | null> {
+  if (!token) return null;
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryArray(
+      "SELECT user_id FROM users.sessions WHERE token = $1",
+      [token]
+    );
+    return (rows[0]?.[0] as string | undefined) ?? null;
+  } finally {
+    client.release();
+  }
+}
+
+const withLogoutLog =
+  (next: (req: Request) => Promise<Response>) =>
+  async (req: Request): Promise<Response> => {
+    if (!isLogout(req)) return next(req);
+    const userId = await sessionOwner(getCookieToken(req));
+    const res = await next(req);
+    logger.info("session.logout", { userId, hadSession: userId !== null, status: res.status });
+    return res;
   };
 
 async function handle(req: Request): Promise<Response> {
@@ -1386,5 +1415,5 @@ async function handle(req: Request): Promise<Response> {
 
 logger.info(`running on port ${PORT}`);
 serveFetch({ port: PORT }, async (req) =>
-  applyCors(await withDirectory(withPasswordRoutes(handle))(req), req)
+  applyCors(await withDirectory(withPasswordRoutes(withLogoutLog(handle)))(req), req)
 );

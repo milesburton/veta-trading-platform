@@ -40,6 +40,7 @@ async function deriveChallenge(verifier: string): Promise<string> {
 export class TokenClient {
   #config: Required<TokenClientConfig>;
   #timer: ReturnType<typeof setInterval> | undefined;
+  #onToken: ((token: string) => void) | undefined;
 
   constructor(config: TokenClientConfig) {
     this.#config = {
@@ -96,18 +97,31 @@ export class TokenClient {
     return access_token;
   }
 
-  start(onToken: (token: string) => void): void {
-    const refresh = async () => {
-      try {
-        const token = await this.acquire();
-        logger.info("synthetic-trader: token acquired");
-        onToken(token);
-      } catch (err) {
-        logger.error("synthetic-trader: token acquisition failed", { err });
-      }
-    };
-    refresh();
-    this.#timer = setInterval(refresh, this.#config.refreshIntervalMs);
+  async #refresh(onToken: (token: string) => void): Promise<void> {
+    try {
+      const token = await this.acquire();
+      logger.info("synthetic-trader: token acquired");
+      onToken(token);
+    } catch (err) {
+      logger.error("synthetic-trader: token acquisition failed", { err });
+    }
+  }
+
+  /**
+   * Acquires a token now and then on every refresh interval. Scheduled refreshes are skipped
+   * while `shouldRefresh` returns false (each one creates a session on the server).
+   */
+  start(onToken: (token: string) => void, shouldRefresh: () => boolean = () => true): void {
+    this.#onToken = onToken;
+    this.#refresh(onToken);
+    this.#timer = setInterval(() => {
+      if (shouldRefresh()) this.#refresh(onToken);
+    }, this.#config.refreshIntervalMs);
+  }
+
+  /** Acquires a fresh token straight away, e.g. after a long pause. */
+  refreshNow(): void {
+    if (this.#onToken) this.#refresh(this.#onToken);
   }
 
   stop(): void {
