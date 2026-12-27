@@ -139,9 +139,9 @@ test("a new anchor price is reached gradually, without a jump", () => {
   }
   assertEquals(maxMovePct < 0.002, true, `max tick move ${(maxMovePct * 100).toFixed(4)}%`);
   assertEquals(
-    marketData[asset] > 103 && marketData[asset] < 108,
+    marketData[asset] > 98.5 && marketData[asset] < 101.5,
     true,
-    `price ${marketData[asset]} after one half-life should sit between 100 and 110`
+    `price ${marketData[asset]} should not chase a 10% anchor gap within 15 minutes`
   );
   seedPrice(asset, 100);
 });

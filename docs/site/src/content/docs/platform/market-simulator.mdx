@@ -18,9 +18,13 @@ Prices follow a geometric Brownian motion (GBM) step with mean reversion, sector
   title="Price model constants"
 />
 
-- **`TICKS_PER_DAY`**: the simulator emits 4 ticks/second across a 390-minute trading day (390 × 60 × 4 = 93,600). Daily volatility is scaled by `1/√TICKS_PER_DAY` so each tick's shock accumulates into a realistic distribution when aggregated into 1-minute candles.
-- **`MEAN_REVERSION_SPEED`**: the Ornstein-Uhlenbeck reversion constant. At 0.0002, a price displaced from its anchor reverts over roughly 5,000 ticks (about 1.25 trading hours), which keeps prices wandering realistically without drifting away from their seeded reference indefinitely.
+- **`TICKS_PER_DAY`**: the simulator emits 4 ticks/second across a 390-minute trading day (390 × 60 × 4 = 93,600). Daily volatility is scaled by `1/√TICKS_PER_DAY` so each tick's shock accumulates into a realistic distribution when aggregated into 1-minute candles. Prices are rounded to 8 significant figures, not fixed decimals, because a 4-decimal round swallowed sub-pip FX ticks and left EUR/USD at a quarter of its seeded volatility.
+- **`MEAN_REVERSION_SPEED`**: the Ornstein-Uhlenbeck reversion constant, derived from `REVERSION_HALF_LIFE_DAYS` (5 trading days). It keeps prices from wandering away from their anchor indefinitely without dominating the day's random moves.
+- **`MAX_REVERSION_PER_DAY`**: caps the reversion pull at half a daily volatility per day. A real-price override (`setAnchorPrice`) can sit far from the simulated price. Before this cap, the old 14-minute half-life dragged AAPL, MSFT, AMZN, NVDA and GOOGL tens of percent toward their real prices within an hour of a restart, which tripped the market-move breaker thousands of times (#1606). Now a far-off anchor is reached over days.
+- **`REGIME_REFERENCE_VOL`**: regime drift is tuned for a 2% daily-volatility stock and scaled by each asset's own volatility, so low-volatility FX and bonds are not swamped by it. Up and down regimes are equally likely, so there is no built-in upward bias.
 - **`SECTOR_CORRELATION`**: the fraction of each tick's random shock that is shared with the asset's sector (the rest is idiosyncratic). At 0.35, sector-wide moves are visible on the heatmap without every stock in a sector moving in lockstep.
+
+`price-engine-statistics.unit.test.ts` simulates whole trading days with fixed seeds and checks each asset class's daily move and realised volatility against its seeded volatility, and that a far-off anchor is not chased within a day.
 
 ## Async prewarm
 
