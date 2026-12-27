@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import {
   canSee,
+  DESK_BITS,
+  deskMask,
   formatMask,
   maskOf,
   parseMask,
@@ -87,4 +90,19 @@ test("[entitlements] visibilitySql matches the rule for each kind of viewer", ()
       "(user_id = $2 OR ((visible_to & $3::bigint) <> 0 AND (requires & $3::bigint) = requires))",
     values: ["d1", formatMask(maskOf([EQUITY, WALL]))],
   });
+});
+
+test("[entitlements] DESK_BITS match the groups seeded by migration 0046", () => {
+  const sql = readFileSync("backend/db/migrations/0046_entitlement_groups.sql", "utf-8");
+  const seeded = Object.fromEntries(
+    [...sql.matchAll(/\((\d+), '([a-z]+)', 'desk'\)/g)].map(([, bit, name]) => [name, Number(bit)])
+  );
+  assertEquals(seeded, { ...DESK_BITS });
+});
+
+test("[entitlements] deskMask maps a desk to its bit, and anything else to equity", () => {
+  assertEquals(deskMask("fi"), 1n << 2n);
+  assertEquals(deskMask("commodities"), 1n << 4n);
+  assertEquals(deskMask(undefined), 1n);
+  assertEquals(deskMask("nonsense"), 1n);
 });

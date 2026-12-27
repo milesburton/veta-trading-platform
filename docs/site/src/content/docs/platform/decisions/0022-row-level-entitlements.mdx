@@ -38,9 +38,11 @@ who holds the wrong desk, or to wall off a restricted instrument. `journal.event
    - `visible_to`: the desk groups the row belongs to. One matching group is enough.
    - `requires`: wall groups the viewer must **all** hold, usually none.
 
-   The OMS sets them when the order is accepted, from the instrument's desk and any wall flag
-   on the instrument. Children, fills and post-trade rows copy their parent's masks, so a
-   row's visibility never depends on looking up another row.
+   A row's desk mask comes from the order's desk (`deskMask` in `#veta/entitlements`; desk bits
+   are fixed). Child, expiry and fill events that carry no desk take their parent order's desk
+   when the journal stores them, so a row's visibility never depends on looking up another row
+   when it is read. A row whose desk cannot be found gets no groups. Wall masks arrive with
+   phase 4, set by the OMS from the instrument.
 4. **One rule decides who sees a row:**
 
    ```ts
@@ -75,7 +77,9 @@ who holds the wrong desk, or to wall off a restricted instrument. `journal.event
 1. Groups table, user masks seeded from `allowed_desks`, `entitlements.ts` with tests. A database
    trigger on `users.trading_limits` keeps the desk bits in step with `allowed_desks` on every
    write path and leaves wall bits alone (migration `0046_entitlement_groups`).
-2. Order, fill, RFQ and position masks; enforcement in the fan-out and the journal. Desk
+2. Order, fill, RFQ and position masks; enforcement in the fan-out and the journal. Migration
+   `0047_journal_visibility_masks` adds `visible_to` and `requires` to `journal.events`, which the
+   journal fills for each new event. Desk
    heads and risk managers see their desks' orders. This replaces a separate "desk heads see
    desk orders" change, so nothing is built twice. `journal.events` (about 513,000 rows) is
    backfilled in batches from each instrument's desk; rows with no known desk get the

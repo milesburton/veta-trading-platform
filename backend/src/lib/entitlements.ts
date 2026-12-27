@@ -35,6 +35,20 @@ export const parseMask = (value: unknown): Mask => inRange(toBigInt(value) ?? 0n
 /** Masks travel as decimal strings: JSON has no BigInt. */
 export const formatMask = (mask: Mask): string => mask.toString();
 
+/** Desk group bits, as seeded by migration 0046. Bits are never reused, so these are fixed. */
+export const DESK_BITS: Readonly<Record<string, number>> = {
+  equity: 0,
+  derivatives: 1,
+  fi: 2,
+  fx: 3,
+  commodities: 4,
+  rfq: 5,
+};
+
+/** The visibility mask for a row on this desk; a missing or unknown desk counts as equity. */
+export const deskMask = (desk?: string | null): Mask =>
+  1n << BigInt(DESK_BITS[desk ?? ""] ?? DESK_BITS.equity);
+
 /** The mask with exactly these group bits set. */
 export const maskOf = (bits: readonly number[]): Mask =>
   bits.reduce((mask, bit) => mask | (1n << BigInt(bit)), 0n);

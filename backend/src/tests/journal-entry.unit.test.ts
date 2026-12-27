@@ -449,3 +449,20 @@ test("[journal] ingests market ticks into candles", async () => {
   }
   assert(h.queries.some((q) => q.sql === "COMMIT"));
 });
+
+test("[journal] gives child orders their parent's desk and visibility mask", async () => {
+  const consume = h.consumers.get("journal-group");
+  assert(consume);
+  await consume("orders.submitted", { orderId: "fi-parent", userId: "u1", desk: "fi", ts: 1 });
+  await consume("orders.child", { childId: "fi-child", parentOrderId: "fi-parent", userId: "u1" });
+  await consume("orders.rejected", { clientOrderId: "c-9", userId: "u1" });
+  await vi.advanceTimersByTimeAsync(600);
+  const rows = h.queries
+    .filter((q) => q.sql.includes("INSERT INTO journal.events"))
+    .map((q) => [q.params[0], q.params[19], q.params[20], q.params[21]]);
+  assertEquals(rows, [
+    ["orders.submitted:fi-parent", "fi", "4", "0"],
+    ["orders.child:fi-child", "fi", "4", "0"],
+    ["orders.rejected:c-9", null, "0", "0"],
+  ]);
+});

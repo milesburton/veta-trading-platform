@@ -1,5 +1,6 @@
 import "#veta/bootstrap";
 import { auditPool, journalPool } from "#veta/db";
+import { deskMask, formatMask } from "#veta/entitlements";
 import { applyExprGroup, applySort } from "#veta/grid-query";
 import { CORS_HEADERS, corsOptions, json, jsonError, serveFetch } from "#veta/http";
 import { logger } from "#veta/logger";
@@ -21,6 +22,7 @@ import { candleFromRow, ingestTick, MAX_CANDLES } from "./candles.ts";
 import { createSingleFlightCache } from "./data-depth-cache.ts";
 import { type ArchivedExecution, fillEventId, missingFillPayloads } from "./fill-reconciliation.ts";
 import { computeLatencyMetrics } from "./latency-metrics.ts";
+import { createDeskResolver } from "./order-desks.ts";
 import { decodeOrderId, summariseFills } from "./order-progress.ts";
 import { reconstructOrdersFromRows } from "./order-reconstruction.ts";
 import { exportMissingDays } from "./regulatory-export.ts";
@@ -117,9 +119,28 @@ type PendingRow = [
   unknown,
   Date,
   number | null,
+  string | null,
+  string,
+  string,
 ];
 
 const writeQueue: PendingRow[] = [];
+
+const deskResolver = createDeskResolver(async (orderId) => {
+  const client = await journalPool.connect();
+  try {
+    const { rows } = await client.queryArray(
+      "SELECT desk FROM journal.events WHERE order_id = $1 AND desk IS NOT NULL LIMIT 1",
+      [orderId]
+    );
+    return (rows[0]?.[0] as string | undefined) ?? null;
+  } finally {
+    client.release();
+  }
+});
+
+// A row whose desk is unknown gets no groups: only its owner, admin and compliance see it.
+const visibleTo = (desk: string | null): string => formatMask(desk ? deskMask(desk) : 0n);
 let pruneScheduled = false;
 let flushing = false;
 const FLUSH_BATCH_SIZE = 20;
@@ -140,8 +161,9 @@ async function flushWriteQueue() {
         `INSERT INTO journal.events
            (event_id, event_type, ts, user_id, algo, instrument, side, order_id, child_id,
             quantity, limit_price, fill_price, filled_qty, market_price, market_impact_bps,
-            algo_params, raw, arrived_at, ts_micros)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+            algo_params, raw, arrived_at, ts_micros, desk, visible_to, requires)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
+                 $21::bigint,$22::bigint)
          ON CONFLICT (event_id) DO NOTHING`,
         row
       );
@@ -236,6 +258,10 @@ async function ingest(topic: string, value: KafkaEventValue): Promise<void> {
   const ts = new Date(value.ts ?? arrivedAt.getTime());
   const fields = extractFields(topic, value);
   await persistRegulatoryRecord(topic, value, fields, ts);
+  const desk = await deskResolver.resolve(
+    fields.order_id,
+    typeof value.desk === "string" ? value.desk : null
+  );
   writeQueue.push([
     fields.event_id,
     topic,
@@ -256,6 +282,9 @@ async function ingest(topic: string, value: KafkaEventValue): Promise<void> {
     value,
     arrivedAt,
     fields.ts_micros,
+    desk,
+    visibleTo(desk),
+    "0",
   ]);
 }
 
