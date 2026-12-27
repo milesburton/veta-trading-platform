@@ -6,6 +6,7 @@ import {
   broadcastAll,
   broadcastToRoles,
   broadcastToUser,
+  broadcastVisible,
   removeSocket,
 } from "../gateway/connections.ts";
 
@@ -40,4 +41,29 @@ test("[connections] user and role fan-out reach only their audience", () => {
   removeSocket("owner", owner.ws);
   removeSocket("other", other.ws);
   removeSocket("c-1", compliance.ws);
+});
+
+test("[connections] row-level fan-out reaches owner, all-seeing roles and the desk's supervisors", () => {
+  const sockets = {
+    owner: fakeSocket(),
+    peer: fakeSocket(),
+    fiHead: fakeSocket(),
+    fxHead: fakeSocket(),
+    compliance: fakeSocket(),
+  };
+  addUserSocket("owner", sockets.owner.ws, "trader", 4n);
+  addUserSocket("peer", sockets.peer.ws, "trader", 4n);
+  addUserSocket("fi-head", sockets.fiHead.ws, "desk-head", 4n);
+  addUserSocket("fx-head", sockets.fxHead.ws, "desk-head", 8n);
+  addUserSocket("c-1", sockets.compliance.ws, "compliance");
+  broadcastVisible({ userId: "owner", visibleTo: 4n, requires: 0n }, { event: "orderEvent" });
+  assertEquals(
+    Object.values(sockets).map((s) => s.sent.length),
+    [1, 0, 1, 0, 1]
+  );
+  removeSocket("owner", sockets.owner.ws);
+  removeSocket("peer", sockets.peer.ws);
+  removeSocket("fi-head", sockets.fiHead.ws);
+  removeSocket("fx-head", sockets.fxHead.ws);
+  removeSocket("c-1", sockets.compliance.ws);
 });

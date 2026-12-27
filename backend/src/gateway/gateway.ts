@@ -7,6 +7,7 @@ import { clientIp, RateLimiter, rateLimitResponse } from "#veta/rate-limit";
 import { recordGauge } from "#veta/telemetry";
 import { SERVICE_REGISTRY } from "../../../shared/serviceRegistry.ts";
 import { startClockMonitor } from "../lib/clock.ts";
+import { createDeskResolver } from "../lib/order-desks.ts";
 import { createS3Client } from "../lib/s3.ts";
 import { serveDir } from "../lib/static-files.ts";
 import { notifyOperators, sendDailySummary } from "../notifications/discord-notifier.ts";
@@ -26,7 +27,12 @@ import {
 } from "./audit-anchor.ts";
 import { handleSessionEvent, makeValidateToken } from "./auth.ts";
 import { fanOutBreaker } from "./breaker-fanout.ts";
-import { broadcastAll, broadcastToRoles, broadcastToUser } from "./connections.ts";
+import {
+  broadcastAll,
+  broadcastToRoles,
+  broadcastToUser,
+  broadcastVisible,
+} from "./connections.ts";
 import {
   type AuthenticatedUser,
   type AuthResult,
@@ -37,6 +43,7 @@ import {
 import { startDailySummary } from "./daily-summary.ts";
 import { resolveInfraHealthPath } from "./infra-health-paths.ts";
 import { LoadAgent } from "./load-agent.ts";
+import { fanOutOrderEvent } from "./order-fanout.ts";
 import { platformStats } from "./platform-stats.ts";
 import {
   buildAuditEvent,
@@ -477,6 +484,9 @@ function publishAccessEvent(event: {
 
 const producer = await createProducer("gateway");
 
+/** The gateway has no order store: children take a desk it has already seen. */
+const orderDesks = createDeskResolver(() => Promise.resolve(null));
+
 const ORDER_TOPICS = [
   "orders.new",
   "orders.submitted",
@@ -605,19 +615,8 @@ function startConsumers(): void {
   connectWsFallback();
 
   createConsumer("gateway-orders", ORDER_TOPICS).then((c) => {
-    c.onMessage((topic, value) => {
-      const v = value as { userId?: string; userRole?: string };
-      if (v.userId) {
-        broadcastToUser(v.userId, { event: "orderEvent", topic, data: value });
-        // docs: /reference/api-gateway/
-        if (v.userRole !== "compliance" && v.userRole !== "admin") {
-          broadcastToRoles(["compliance", "admin"], { event: "orderEvent", topic, data: value });
-        }
-      } else {
-        logger.warn(`order event without userId on ${topic}, sent to compliance and admin only`);
-        broadcastToRoles(["compliance", "admin"], { event: "orderEvent", topic, data: value });
-      }
-    });
+    // docs: /reference/api-gateway/
+    c.onMessage((topic, value) => fanOutOrderEvent(topic, value, orderDesks, broadcastVisible));
   });
 
   createConsumer("gateway-algo", ["algo.heartbeat"]).then((c) => {

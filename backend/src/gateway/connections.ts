@@ -1,10 +1,13 @@
+import { type EntitledRow, type Mask, canSee } from "#veta/entitlements";
+
 const userConnections = new Map<string, Set<WebSocket>>();
 const anonymousClients = new Set<WebSocket>();
 const socketRoles = new WeakMap<WebSocket, string>();
+const socketMasks = new WeakMap<WebSocket, Mask>();
 
 const MAX_BUFFERED_AMOUNT = 1_048_576;
 
-export function addUserSocket(userId: string, ws: WebSocket, role?: string): void {
+export function addUserSocket(userId: string, ws: WebSocket, role?: string, mask: Mask = 0n): void {
   let sockets = userConnections.get(userId);
   if (!sockets) {
     sockets = new Set();
@@ -12,6 +15,7 @@ export function addUserSocket(userId: string, ws: WebSocket, role?: string): voi
   }
   sockets.add(ws);
   if (role) socketRoles.set(ws, role);
+  socketMasks.set(ws, mask);
 }
 
 export function addAnonymousSocket(ws: WebSocket): void {
@@ -29,6 +33,7 @@ export function removeSocket(userId: string | null, ws: WebSocket): void {
     anonymousClients.delete(ws);
   }
   socketRoles.delete(ws);
+  socketMasks.delete(ws);
 }
 
 export function totalConnections(): number {
@@ -69,6 +74,22 @@ export function broadcastToRoles(roles: string[], msg: unknown): void {
     for (const ws of sockets) {
       const role = socketRoles.get(ws);
       if (role && allowed.has(role)) sendTo(ws, frame);
+    }
+  }
+}
+
+const viewerOfSocket = (userId: string, ws: WebSocket) => ({
+  id: userId,
+  role: socketRoles.get(ws) ?? "",
+  mask: socketMasks.get(ws) ?? 0n,
+});
+
+/** Every signed-in socket whose user may see the row (ADR 0022). */
+export function broadcastVisible(row: EntitledRow, msg: unknown): void {
+  const frame = JSON.stringify(msg);
+  for (const [userId, sockets] of userConnections) {
+    for (const ws of sockets) {
+      if (canSee(row, viewerOfSocket(userId, ws))) sendTo(ws, frame);
     }
   }
 }

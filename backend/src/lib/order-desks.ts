@@ -1,5 +1,6 @@
 // Child orders, expiries and some fills carry no desk; they take their parent order's desk
-// (ADR 0022). Recent orders are remembered; older ones are looked up in the journal.
+// (ADR 0022). Recent orders are remembered; older ones are looked up (the journal reads its
+// table; the gateway has no store and remembers only what it has seen).
 
 export type DeskLookup = (orderId: string) => Promise<string | null>;
 

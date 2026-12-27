@@ -1,4 +1,5 @@
 import { getCookieToken } from "#veta/auth";
+import { type Mask, parseMask } from "#veta/entitlements";
 import { upgradeWebSocket } from "#veta/http";
 import { logger } from "#veta/logger";
 import { clientIp, RateLimiter } from "#veta/rate-limit";
@@ -12,6 +13,9 @@ import {
 } from "../connections.ts";
 import type { AuthResult, GatewayContext } from "../context.ts";
 import { classifyRequestSource } from "../request-source.ts";
+
+/** The socket user's entitlement mask, for row-level fan-out (ADR 0022). */
+const maskOfAuth = (auth: AuthResult | null): Mask => parseMask(auth?.limits.entitlements);
 
 const WS_FRAME_CAPACITY = Number(process.env.WS_FRAME_CAPACITY) || 100;
 const WS_FRAME_REFILL_PER_SECOND = Number(process.env.WS_FRAME_REFILL_PER_SECOND) || 10;
@@ -81,7 +85,7 @@ export async function handleWebSocketRoute(
   });
 
   socket.onopen = () => {
-    if (socketUserId) addUserSocket(socketUserId, socket, auth?.user.role);
+    if (socketUserId) addUserSocket(socketUserId, socket, auth?.user.role, maskOfAuth(auth));
     else addAnonymousSocket(socket);
     logger.info(
       `Client connected user=${socketUserId ?? "anonymous"} (total=${totalConnections()})`
@@ -155,7 +159,7 @@ export async function handleWebSocketRoute(
           removeSocket(socketUserId, socket);
           auth = result;
           socketUserId = result.user.id;
-          addUserSocket(socketUserId, socket, result.user.role);
+          addUserSocket(socketUserId, socket, result.user.role, maskOfAuth(result));
           socket.send(
             JSON.stringify({
               event: "authIdentity",
