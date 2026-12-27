@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.152.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.151.0...veta-trading-platform-v1.152.0) (2026-12-27)
+
+
+### Features
+
+* **auth:** username and password sign-in on the login page ([#1571](https://github.com/milesburton/veta-trading-platform/issues/1571)) ([83b402b](https://github.com/milesburton/veta-trading-platform/commit/83b402b774267014f0c59ffff495c65879640832)), closes [#1570](https://github.com/milesburton/veta-trading-platform/issues/1570)
+
 ## [1.151.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.2...veta-trading-platform-v1.151.0) (2026-12-27)
 
 
