@@ -105,3 +105,11 @@ The OMS account limit (`max_daily_notional`) counts every order when it is place
 Limit prices are set close to the market so that most orders trade. A buy is priced between 0.1% below and 0.3% above the mid price, and a sell between 0.1% above and 0.3% below. That keeps every order well inside the 2% fat-finger check. This applies to every desk's trader.
 
 Each desk runs in its own container and is switched on with `SYNTHETIC_TRADER_<DESK>_ENABLED`. A desk that is not enabled does not connect to the gateway, request tokens or poll prices. It serves only its `/health` endpoint, so it costs almost no CPU while remaining visible in the service status view.
+
+### Market hours
+
+A trader only places orders while its desk's market is open. Equities and derivatives follow the US equity calendar, FX trades from Sunday 22:00 to Friday 22:00 UTC, and FI and commodities have their own calendars, including holidays. In pre-market and after-hours sessions a trader places about one order in ten, as limit orders only.
+
+While its desk is closed, a trader pauses instead of waking up only to skip each tick. It logs `desk closed, pausing` once, with the time the desk next opens, and then sleeps until that time, rechecking at least once an hour. It also stops polling prices and stops refreshing its login token, because every refresh creates a session on the server. When the desk opens, it logs `desk open, resuming`, fetches prices and a fresh token, and carries on.
+
+To let a trader trade at any hour in development, set `SYNTHETIC_TRADER_IGNORE_MARKET_HOURS=true`. It defaults to `false`, and one setting covers all desks.
