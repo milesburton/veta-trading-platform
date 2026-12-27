@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.150.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.1...veta-trading-platform-v1.150.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **ci:** allow the gate origin so signed-in browser mutations pass CSRF ([#1563](https://github.com/milesburton/veta-trading-platform/issues/1563)) ([50d14f0](https://github.com/milesburton/veta-trading-platform/commit/50d14f0ee3c2d078b5c86e0ad900466588a2a2fa)), closes [#1557](https://github.com/milesburton/veta-trading-platform/issues/1557)
+
 ## [1.150.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.150.0...veta-trading-platform-v1.150.1) (2026-12-27)
 
 
