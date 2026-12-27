@@ -449,7 +449,7 @@ export function DashboardLayout() {
   const dialogs = useAppSelector((s) => s.windows.dialogs);
   const userRole = useAppSelector((s) => s.auth.user?.role);
   const tradingStyle = useAppSelector((s) => s.auth.limits?.trading_style);
-  const { model, setModel, layout, removePanel, addPanel, activePanelIds, storageKey } =
+  const { model, setModel, layout, removePanel, addPanel, activePanelIds, popOutTab } =
     useDashboard();
   const dispatch = useAppDispatch();
 
@@ -711,23 +711,7 @@ export function DashboardLayout() {
       const instanceId = tab.getId();
 
       function doPopOut() {
-        const params = new URLSearchParams({
-          panel: instanceId,
-          type: panelType,
-          layout: storageKey,
-        });
-        const url = `${globalThis.location.origin}${globalThis.location.pathname}?${params}`;
-        const w = globalThis.open(
-          url,
-          `panel-${instanceId}`,
-          "width=1200,height=700,resizable=yes"
-        );
-        if (w) {
-          // Remove the tab from the host layout so it leaves no gap.
-          // The panel lives entirely in the new window; the user re-adds it
-          // from the component picker when they want it back on this screen.
-          model.doAction(Actions.deleteTab(instanceId));
-        }
+        popOutTab(instanceId, panelType);
       }
 
       function doDialog() {
@@ -759,7 +743,7 @@ export function DashboardLayout() {
         </button>
       );
     },
-    [dispatch, storageKey, model]
+    [dispatch, popOutTab]
   );
 
   const onContextMenu = useCallback(

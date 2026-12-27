@@ -123,6 +123,7 @@ function renderBar(connected: boolean) {
           addPanel: vi.fn(),
           removePanel: vi.fn(),
           removeTabById: vi.fn(),
+          popOutTab: vi.fn(),
           resetLayout: vi.fn(),
           storageKey: "dashboard-layout",
           model: Model.fromJson({
@@ -201,6 +202,7 @@ describe("StatusBar – alert badge", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -240,6 +242,7 @@ describe("StatusBar – alert badge", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -283,6 +286,7 @@ describe("StatusBar – theme switcher", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -323,6 +327,7 @@ describe("StatusBar – update banner", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -375,6 +380,7 @@ describe("StatusBar – upgrade banner", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -408,6 +414,7 @@ describe("StatusBar – upgrade banner", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -436,6 +443,7 @@ function renderWithStore(store: ReturnType<typeof makeStore>) {
           addPanel: vi.fn(),
           removePanel: vi.fn(),
           removeTabById: vi.fn(),
+          popOutTab: vi.fn(),
           resetLayout: vi.fn(),
           storageKey: "dashboard-layout",
           model: Model.fromJson({
@@ -510,6 +518,7 @@ describe("StatusBar – data freshness", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -545,6 +554,7 @@ function renderWithDashboard(
           addPanel: vi.fn(),
           removePanel: vi.fn(),
           removeTabById: vi.fn(),
+          popOutTab: vi.fn(),
           resetLayout: vi.fn(),
           storageKey: "dashboard-layout",
           model:
@@ -669,6 +679,7 @@ describe("StatusBar – authenticated user", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -708,6 +719,7 @@ describe("StatusBar – authenticated user", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -740,6 +752,7 @@ describe("StatusBar – authenticated user", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -772,6 +785,7 @@ describe("StatusBar – authenticated user", () => {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -865,6 +879,7 @@ function renderWithDrawers(store: ReturnType<typeof makeStore>) {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({
@@ -893,6 +908,7 @@ function drawerTree(store: ReturnType<typeof makeStore>) {
             addPanel: vi.fn(),
             removePanel: vi.fn(),
             removeTabById: vi.fn(),
+            popOutTab: vi.fn(),
             resetLayout: vi.fn(),
             storageKey: "dashboard-layout",
             model: Model.fromJson({

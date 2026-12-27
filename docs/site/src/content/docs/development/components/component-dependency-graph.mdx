@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`285` components analysed.
+`286` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -53,13 +53,14 @@ graph TD
 | ComponentPicker | `components/ComponentPicker.tsx` | 3 (panelRegistry, DashboardLayout, panelDragState) | 1 (StatusBar) |
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
-| DashboardContext | `components/dashboard/DashboardContext.tsx` | 3 (layoutModels, layoutUtils, panelRegistry) | 4 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout) |
+| DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 4 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout) |
 | DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 5 (DashboardContext, layoutAccess, layoutUtils, panelComponents, panelRegistry) | 1 (DashboardLayout) |
 | layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
 | layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
+| popOut | `components/dashboard/popOut.ts` | 0 (n/a) | 2 (PopOutHost, DashboardContext) |
 | presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
 | DataDepthPanel | `components/DataDepthPanel.tsx` | 1 (DataDepthDrawer) | 0 (n/a) |
@@ -139,7 +140,7 @@ graph TD
 | PasswordChange | `components/PasswordChange.tsx` | 0 (n/a) | 2 (AdminPanel, StatusBar) |
 | PlatformStatusPanel | `components/PlatformStatusPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | PopOutButton | `components/PopOutButton.tsx` | 0 (n/a) | 9 (AlgoMonitor, ExecutionsPanel, FixSessionsPanel, MarketLadder, MyPositionsPanel, ObservabilityPanel, +3 more) |
-| PopOutHost | `components/PopOutHost.tsx` | 17 (AdminPanel, AlgoMonitor, AnalysisPanel, CandlestickChart, panelRegistry, DashboardLayout, +11 more) | 1 (main) |
+| PopOutHost | `components/PopOutHost.tsx` | 18 (AdminPanel, AlgoMonitor, AnalysisPanel, CandlestickChart, panelRegistry, popOut, +12 more) | 1 (main) |
 | PopOutPlaceholder | `components/PopOutPlaceholder.tsx` | 0 (n/a) | 0 (n/a) |
 | PriceFanPanel | `components/PriceFanPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | ProductBookPanel | `components/ProductBookPanel.tsx` | 0 (n/a) | 0 (n/a) |

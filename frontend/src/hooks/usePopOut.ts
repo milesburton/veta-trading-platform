@@ -16,29 +16,17 @@ export function usePopOut(overrideId?: string): {
 } {
   const dispatch = useAppDispatch();
   const ctx = useChannelContext();
-  const { storageKey } = useDashboard();
+  const { popOutTab } = useDashboard();
   const instanceId = overrideId ?? ctx.instanceId;
   const panelType = ctx.panelType;
 
   const isPopOut = useAppSelector((s) => s.windows.popOuts[instanceId]?.open ?? false);
 
   function popOut() {
-    const params = new URLSearchParams({
-      panel: instanceId,
-      type: panelType,
-      layout: storageKey,
-    });
-    const url = `${globalThis.location.origin}${globalThis.location.pathname}?${params}`;
-    const w = globalThis.open(url, `panel-${instanceId}`, "width=1200,height=700,resizable=yes");
-    if (w) {
-      dispatch(panelPopped({ panelId: instanceId }));
-      const interval = setInterval(() => {
-        if (w.closed) {
-          clearInterval(interval);
-          dispatch(panelClosed({ panelId: instanceId }));
-        }
-      }, 500);
-    }
+    const opened = popOutTab(instanceId, panelType, () =>
+      dispatch(panelClosed({ panelId: instanceId }))
+    );
+    if (opened) dispatch(panelPopped({ panelId: instanceId }));
   }
 
   function closePopOut() {

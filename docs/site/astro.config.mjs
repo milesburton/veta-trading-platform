@@ -73,6 +73,7 @@ export default defineConfig({
               label: "Markets",
               items: [
                 { label: "Market monitoring", slug: "user-guide/market-monitoring" },
+                { label: "Panels in their own window", slug: "ux/panel-windows" },
                 { label: "Finding instruments", slug: "user-guide/finding-instruments" },
                 { label: "Fixed income", slug: "user-guide/fixed-income" },
               ],
