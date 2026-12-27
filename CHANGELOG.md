@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.154.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.3...veta-trading-platform-v1.154.0) (2026-12-27)
+
+
+### Features
+
+* **user-service:** entitlement groups and user masks (ADR 0022 phase 1) ([#1593](https://github.com/milesburton/veta-trading-platform/issues/1593)) ([42a085b](https://github.com/milesburton/veta-trading-platform/commit/42a085b606f5f13f4f370f07ec0849cc03de4b11))
+
 ## [1.153.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.153.2...veta-trading-platform-v1.153.3) (2026-12-27)
 
 
