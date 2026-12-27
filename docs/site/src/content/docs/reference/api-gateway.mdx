@@ -50,18 +50,19 @@ Example: `GET /api/journal/orders` is proxied to `http://localhost:5009/orders` 
 4. Every HTTP proxy request → cookie re-validated (valid results cached for 60s, failures for 10s)
 ```
 
-### Session routes
+### User-service routes
 
-<Source path="backend/src/gateway/routes/session.ts" label="handleSessionRoute" />
+<Source path="backend/src/gateway/routes/user-service.ts" label="handleUserServiceRoute" />
 
-The generic GET/DELETE proxy forwards no cookies and drops `Set-Cookie`. The two session routes therefore have their own handler, which forwards the `veta_user` cookie (and no other) to `user-service` and passes its `Set-Cookie` back:
+`user-service` identifies the caller from the `veta_user` cookie, but the generic service proxy forwards no cookies and drops `Set-Cookie`. Every signed-in `/api/user-service/*` call therefore has its own handler. It forwards the `veta_user` cookie (and no other), the body and the query string, and passes `Set-Cookie` back. The pre-login paths (`/oauth/*`, `/auth/*`, `/personas`, `/health`) stay on the generic proxy.
 
 | Route | What it does |
 |---|---|
 | `GET /api/user-service/sessions/me` | Returns the signed-in user and their limits. The app calls it on load, so a reload keeps the session. |
 | `DELETE /api/user-service/sessions` | Log out. Deletes the session row, clears the cookie (`Max-Age=0`) and publishes `user.session` `logout`, which drops the token from the gateway's auth cache. |
+| `GET /users`, `GET`/`PUT /users/{id}/limits` | The Admin panel's user list and limits editor. `user-service` checks the caller's role. |
 
-Both require a valid session. An anonymous call gets 401 from the gateway without reaching `user-service`.
+An anonymous call gets 401 from the gateway without reaching `user-service`. A guest may use only the two session routes. Per-endpoint role checks stay in `user-service`.
 
 ## Guest order rate limiting
 

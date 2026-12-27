@@ -8,6 +8,8 @@
       "trader"
     ],
     "DELETE /api/user-service/sessions": "all",
+    "DELETE /api/user-service/sessions/me": "all",
+    "DELETE /api/user-service/x": "all",
     "DELETE /logs/query": [
       "admin",
       "compliance",
@@ -46,7 +48,9 @@
       "risk-manager",
       "trader"
     ],
+    "GET /api/user-service/sessions": "all",
     "GET /api/user-service/sessions/me": "all",
+    "GET /api/user-service/x": "all",
     "GET /assets": "all",
     "GET /audit/events": [
       "admin",
@@ -210,6 +214,9 @@
       "risk-manager",
       "trader"
     ],
+    "POST /api/user-service/sessions": "all",
+    "POST /api/user-service/sessions/me": "all",
+    "POST /api/user-service/x": "all",
     "POST /bug-report": "all",
     "POST /chat/conversations": "all",
     "POST /chat/conversations/x/messages": "all",
@@ -345,6 +352,9 @@
       "risk-manager",
       "trader"
     ],
+    "PUT /api/user-service/sessions": "all",
+    "PUT /api/user-service/sessions/me": "all",
+    "PUT /api/user-service/x": "all",
     "PUT /intelligence/weights": [
       "admin"
     ],
