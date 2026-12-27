@@ -290,6 +290,8 @@ export interface TabChannelConfig {
   outgoing?: ChannelNumber;
   incoming?: ChannelNumber;
   pinned?: boolean;
+  /** Per-tab panel settings, saved with the workspace (e.g. the ladder's view type). */
+  settings?: Record<string, string>;
 }
 
 export const PANEL_CHANNEL_CAPS: Record<PanelId, { out: boolean; in: boolean }> = {

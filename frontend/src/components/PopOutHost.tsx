@@ -4,7 +4,7 @@ import { ChannelContext, useChannelContext } from "@veta/frontend/contexts/Chann
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { DEPLOYMENT } from "@veta/frontend/store/servicesApi.ts";
 import { saveUiPrefs, setOrderTicketWindowSize } from "@veta/frontend/store/uiSlice.ts";
-import type { IJsonModel } from "flexlayout-react";
+import type { IJsonModel, TabNode } from "flexlayout-react";
 import { Model } from "flexlayout-react";
 import type React from "react";
 import { useEffect } from "react";
@@ -12,7 +12,12 @@ import { AdminPanel } from "./AdminPanel.tsx";
 import { AlgoMonitor } from "./AlgoMonitor.tsx";
 import { AnalysisPanel } from "./AnalysisPanel.tsx";
 import { CandlestickChart } from "./CandlestickChart.tsx";
-import { CHANNEL_COLOURS, type ChannelNumber, PANEL_TITLES } from "./dashboard/panelRegistry.ts";
+import {
+  CHANNEL_COLOURS,
+  type ChannelNumber,
+  PANEL_TITLES,
+  type TabChannelConfig,
+} from "./dashboard/panelRegistry.ts";
 import type { LayoutItem, PanelId } from "./DashboardLayout.tsx";
 import { modelToLayoutItems } from "./DashboardLayout.tsx";
 import { DecisionLog } from "./DecisionLog.tsx";
@@ -83,6 +88,11 @@ const PANEL_MAP: Record<string, React.ComponentType> = {
   "market-heatmap": MarketHeatmap,
 };
 
+function tabSettings(model: Model, instanceId: string): Record<string, string> | undefined {
+  const node = model.getNodeById(instanceId) as TabNode | undefined;
+  return (node?.getConfig() as TabChannelConfig | undefined)?.settings;
+}
+
 function loadChannelContext(
   instanceId: string,
   panelType: PanelId,
@@ -103,6 +113,7 @@ function loadChannelContext(
             panelType,
             outgoing: item.outgoing ?? null,
             incoming: item.incoming ?? null,
+            settings: tabSettings(model, instanceId),
           };
         }
       }
