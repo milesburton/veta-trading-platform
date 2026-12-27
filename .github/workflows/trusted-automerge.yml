@@ -8,6 +8,8 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: write
+  issues: write
 
 jobs:
   trusted-automerge:
@@ -16,41 +18,25 @@ jobs:
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # Room for the first CI run plus two re-runs of the failed jobs.
+    timeout-minutes: 150
     steps:
-      # Wait for all REQUIRED status checks to pass before approving. The
-      # approval is auto-dismissed by branch protection on every new push
-      # (dismiss_stale_reviews), so a fresh run gates the approval on a fresh
-      # green build. Without this, the bot approved on push: seconds after the
-      # commit, long before CI finished: so the approval did not mean "green".
-      - name: Wait for required checks to pass
+      # Approve only on a green build: branch protection dismisses the approval on every push,
+      # so each push waits for its own required checks. A failure opens or updates a
+      # ci-failure issue and re-runs the failed jobs, at most twice (scripts/automerge-wait.sh).
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts/automerge-wait.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Wait for required checks, re-running failures at most twice
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: |
-          # Required checks may not be registered the instant this job starts.
-          # Poll briefly for at least one required check to appear before
-          # watching, so we don't race ahead and see "no checks" as success.
-          for i in $(seq 1 30); do
-            if gh pr checks "$PR_URL" --required >/dev/null 2>&1; then
-              break
-            fi
-            echo "Required checks not registered yet (attempt $i)…"
-            sleep 10
-          done
-          # --watch blocks until every required check reaches a terminal
-          # state, and its own exit code already reflects the final result
-          # (0 only if every required check is green). --fail-fast used to
-          # be set here too, but it exits the instant ANY check is seen in a
-          # transient "fail" state: including one still mid-retry on CI's
-          # own internal flake-recovery logic (Integration tests retries up
-          # to 3x). That meant a check which later went green on its own
-          # retry still killed this job permanently, with nothing to
-          # re-trigger it short of a new push, forcing a manual approval/
-          # merge every time. Without --fail-fast, the watch keeps polling
-          # until the real final state is known; the 45min job timeout above
-          # is still the outer bound if a check genuinely never resolves.
-          gh pr checks "$PR_URL" --required --watch --interval 15
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAX_RERUNS: "2"
+        run: scripts/automerge-wait.sh
 
       - name: Auto approve trusted PR
         uses: hmarr/auto-approve-action@v4
