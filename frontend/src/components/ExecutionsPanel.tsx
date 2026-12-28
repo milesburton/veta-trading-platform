@@ -2,6 +2,7 @@ import { useSignal } from "@preact/signals-react";
 import { FILL_TIMELINE_COLUMNS } from "@veta/frontend/components/chartColumns.ts";
 import { ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { ExchangeBadge } from "@veta/frontend/components/ExchangeBadge.tsx";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
 import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
 import { useColumnLayout } from "@veta/frontend/hooks/useColumnLayout.ts";
@@ -495,7 +496,7 @@ export function ExecutionsPanel() {
               : "text-muted hover:text-label hover:bg-panel"
           }`}
         >
-          Format ⚙
+          Format <Glyph g="⚙" />
         </button>
         <PopOutButton panelId="executions" />
       </div>

@@ -102,7 +102,9 @@ export function ComponentPicker() {
         aria-expanded={open.value}
         className="flex items-center gap-1 text-xs text-label hover:text-secondary transition-colors px-1.5 py-0.5 rounded border border-divider hover:border-muted"
       >
-        <span className="text-sm leading-none">⊞</span>
+        <span className="text-sm leading-none" aria-hidden="true">
+          ⊞
+        </span>
         Add Panel
       </button>
 

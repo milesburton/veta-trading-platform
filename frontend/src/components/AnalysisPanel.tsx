@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { useGetSignalsQuery } from "@veta/frontend/store/marketDataApi.ts";
@@ -124,7 +125,7 @@ function SignalsList({ symbol }: { symbol: string | null }) {
           className="ml-auto text-[10px] text-muted hover:text-default transition-colors disabled:opacity-40 px-1 py-0.5 rounded border border-divider hover:border-muted"
           title="Refresh signals"
         >
-          ↺
+          <Glyph g="↺" label="Refresh signals" />
         </button>
       </div>
 
@@ -277,7 +278,7 @@ export function AnalysisPanel() {
                 disabled={isFetching || !selectedAsset}
                 className="text-[10px] text-muted hover:text-default transition-colors disabled:opacity-40 px-1 py-0.5 rounded border border-divider hover:border-muted"
               >
-                ↺
+                <Glyph g="↺" label="Refresh analysis" />
               </button>
             </div>
           </>

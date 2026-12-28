@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import { ExchangeBadge } from "@veta/frontend/components/ExchangeBadge.tsx";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
 import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useColumnLayout } from "@veta/frontend/hooks/useColumnLayout.ts";
@@ -490,7 +491,7 @@ export function OrderBlotter() {
               : "text-muted hover:text-label hover:bg-panel"
           }`}
         >
-          Summary Σ
+          Summary <Glyph g="Σ" />
         </button>
         <button
           type="button"
@@ -504,7 +505,7 @@ export function OrderBlotter() {
               : "text-muted hover:text-label hover:bg-panel"
           }`}
         >
-          Pivot ⊞
+          Pivot <Glyph g="⊞" />
         </button>
         <button
           type="button"
@@ -518,7 +519,7 @@ export function OrderBlotter() {
               : "text-muted hover:text-label hover:bg-panel"
           }`}
         >
-          Format ⚙
+          Format <Glyph g="⚙" />
         </button>
         <PopOutButton panelId="order-blotter" />
       </div>

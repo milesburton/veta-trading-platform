@@ -187,6 +187,7 @@ export function HeaderPasswordButton() {
         type="button"
         title="Change password"
         data-testid="change-password-btn"
+        aria-expanded={open.value}
         onClick={() => (open.value = !open.value)}
         className="text-label hover:text-secondary transition-colors text-[10px] leading-none px-1.5 py-0.5 border border-divider hover:border-muted rounded"
       >

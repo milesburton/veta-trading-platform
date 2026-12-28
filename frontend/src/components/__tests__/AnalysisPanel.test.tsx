@@ -136,7 +136,7 @@ describe("AnalysisPanel", () => {
     expect(screen.getByText("Supply chain concerns persist")).toBeInTheDocument();
     expect(screen.getByText(/▲ 1/i)).toBeInTheDocument();
     expect(screen.getByText(/▼ 1/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "↺" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh analysis" }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

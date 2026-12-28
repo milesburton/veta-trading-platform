@@ -3,6 +3,11 @@ import type { UnknownAction } from "@reduxjs/toolkit";
 import { isPluginStrategy, isTwoSidedStrategy, PLUGIN_ALGO_CATALOGUE } from "@shared/algoCatalogue";
 import { PLUGIN_STRATEGIES } from "@shared/primitives";
 import { ROLE_LABELS } from "@veta/frontend/auth/rbac.ts";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
+import {
+  fieldErrorProps,
+  TICKET_MESSAGES_ID,
+} from "@veta/frontend/components/OrderTicket/fieldErrors.ts";
 import { useTradingContext } from "@veta/frontend/context/TradingContext.tsx";
 import { BOND_UNIVERSE } from "@veta/frontend/data/bondUniverse.ts";
 import { resolveSession } from "@veta/frontend/domain/market/marketSession.ts";
@@ -550,6 +555,7 @@ export function OrderTicket() {
             </label>
             <select
               id="strategy"
+              {...fieldErrorProps(resolution.errors, "strategy")}
               data-testid="strategy-select"
               aria-label="Execution strategy"
               title="Choose how the order is executed. LIMIT sends a single order. TWAP/POV/VWAP are algorithmic strategies that slice the order over time."
@@ -1064,6 +1070,7 @@ export function OrderTicket() {
           </label>
           <input
             id="quantity"
+            {...fieldErrorProps(resolution.errors, "quantity")}
             type="number"
             min="1"
             data-testid="qty-input"
@@ -1102,7 +1109,7 @@ export function OrderTicket() {
                       className="text-[10px] text-sky-400 hover:text-sky-300 transition-colors"
                       title="Snap limit price to current mid"
                     >
-                      ↺
+                      <Glyph g="↺" label="Snap limit price to current mid" />
                     </button>
                   </>
                 )}
@@ -1110,6 +1117,7 @@ export function OrderTicket() {
             </div>
             <input
               id="limitPrice"
+              {...fieldErrorProps(resolution.errors, "limitPrice")}
               type="number"
               step="0.0001"
               min="0"
@@ -1283,11 +1291,13 @@ export function OrderTicket() {
           <div
             className="rounded border border-amber-700/60 bg-amber-950/40 px-2.5 py-2 text-[10px] text-amber-400 space-y-0.5"
             role="alert"
-            aria-label="Trading limit violations"
+            id={TICKET_MESSAGES_ID}
             data-testid="order-warning-msg"
           >
             {limitWarnings.map((w) => (
-              <div key={w}>⚠ {w}</div>
+              <div key={w}>
+                <Glyph g="⚠" /> {w}
+              </div>
             ))}
           </div>
         )}

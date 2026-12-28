@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import { type AuthRole, NON_TRADING_ROLES } from "@veta/frontend/auth/rbac.ts";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
 import { type DemoPersona, useGetDemoPersonasQuery } from "@veta/frontend/store/userApi.ts";
 
 const STYLE_LABELS: Record<string, string> = {
@@ -39,6 +40,16 @@ interface DemoPersonasProps {
   mode?: "compact" | "full";
 }
 
+const HIDE_LIST = (
+  <>
+    <Glyph g="▾" /> hide
+  </>
+);
+const SHOW_LIST = (
+  <>
+    <Glyph g="▸" /> show list
+  </>
+);
 export function DemoPersonas({ onSelect, mode = "compact" }: DemoPersonasProps) {
   const expanded = useSignal(mode === "full");
   const shouldLoad = mode === "full" || expanded.value;
@@ -56,7 +67,7 @@ export function DemoPersonas({ onSelect, mode = "compact" }: DemoPersonasProps) 
 
   const body = (
     <div
-      className={`${mode === "full" ? "p-4" : "px-4 pb-4 pt-1"} space-y-5 ${mode === "full" ? "" : "max-h-[480px]"} overflow-auto`}
+      className={`${mode === "full" ? "p-4" : "px-4 pb-4 pt-1"} space-y-5 ${mode === "full" ? "" : "max-h-120"} overflow-auto`}
     >
       {isLoading && <div className="text-xs text-muted py-2">Loading personas...</div>}
       {error && (
@@ -104,6 +115,7 @@ export function DemoPersonas({ onSelect, mode = "compact" }: DemoPersonasProps) 
       <button
         type="button"
         data-testid="demo-personas-toggle"
+        aria-expanded={expanded.value}
         onClick={() => {
           expanded.value = !expanded.value;
         }}
@@ -112,7 +124,7 @@ export function DemoPersonas({ onSelect, mode = "compact" }: DemoPersonasProps) 
         <span className="font-medium tracking-wide uppercase text-[11px] text-label">
           Demo personas
         </span>
-        <span className="text-muted text-xs">{expanded.value ? "▾ hide" : "▸ show list"}</span>
+        <span className="text-muted text-xs">{expanded.value ? HIDE_LIST : SHOW_LIST}</span>
       </button>
 
       {expanded.value && body}

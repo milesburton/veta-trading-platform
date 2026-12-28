@@ -28,11 +28,11 @@ graph TD
 
 ## Component Inventory
 
-`315` components analysed.
+`320` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
-| App | `App.tsx` | 23 (AlertToast, ConnectionLostBanner, DashboardLayout, DrawersContext, EnvironmentOverlay, LiveAnnouncer, +17 more) | 1 (main) |
+| App | `App.tsx` | 25 (AlertToast, ConnectionLostBanner, DashboardLayout, DrawersContext, EnvironmentOverlay, Glyph, +19 more) | 1 (main) |
 | logout | `auth/logout.ts` | 0 (n/a) | 0 (n/a) |
 | rbac | `auth/rbac.ts` | 0 (n/a) | 0 (n/a) |
 | sessionTimer | `auth/sessionTimer.ts` | 0 (n/a) | 0 (n/a) |
@@ -59,20 +59,22 @@ graph TD
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
 | DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 6 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout, PanelArrangeDialog, ResponsiveLayout) |
-| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 10 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, PanelArrangeDialog, +4 more) | 1 (DashboardLayout) |
+| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 11 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, PanelArrangeDialog, +5 more) | 1 (DashboardLayout) |
 | layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
 | layoutArrange | `components/dashboard/layoutArrange.ts` | 0 (n/a) | 1 (PanelArrangeDialog) |
+| layoutIcons | `components/dashboard/layoutIcons.tsx` | 0 (n/a) | 1 (TabSelectButton) |
 | layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
 | LayoutRoot | `components/dashboard/LayoutRoot.tsx` | 1 (useInertTabStamps) | 1 (DashboardLayout) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
 | narrowLayout | `components/dashboard/narrowLayout.ts` | 0 (n/a) | 1 (ResponsiveLayout) |
 | PanelArrangeDialog | `components/dashboard/PanelArrangeDialog.tsx` | 3 (ModalFocusScope, DashboardContext, layoutArrange) | 1 (DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
+| PanelRegion | `components/dashboard/PanelRegion.tsx` | 0 (n/a) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
 | popOut | `components/dashboard/popOut.ts` | 0 (n/a) | 2 (PopOutHost, DashboardContext) |
 | presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
 | ResponsiveLayout | `components/dashboard/ResponsiveLayout.tsx` | 2 (DashboardContext, narrowLayout) | 1 (DashboardLayout) |
-| TabSelectButton | `components/dashboard/TabSelectButton.tsx` | 0 (n/a) | 1 (DashboardLayout) |
+| TabSelectButton | `components/dashboard/TabSelectButton.tsx` | 1 (layoutIcons) | 1 (DashboardLayout) |
 | useInertTabStamps | `components/dashboard/useInertTabStamps.ts` | 0 (n/a) | 1 (LayoutRoot) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
 | DataDepthPanel | `components/DataDepthPanel.tsx` | 1 (DataDepthDrawer) | 0 (n/a) |
@@ -98,6 +100,7 @@ graph TD
 | ExchangeBadge | `components/ExchangeBadge.tsx` | 0 (n/a) | 0 (n/a) |
 | ExecutionsPanel | `components/ExecutionsPanel.tsx` | 5 (CfRuleEditor, ColumnSettingsButton, FilterBar, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
 | FixSessionsPanel | `components/FixSessionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
+| Glyph | `components/Glyph.tsx` | 0 (n/a) | 1 (App) |
 | GreeksSurfacePanel | `components/GreeksSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | CfRuleEditor | `components/grid/CfRuleEditor.tsx` | 1 (ExpressionBuilder) | 2 (ExecutionsPanel, OrderBlotter) |
 | ColumnSettingsButton | `components/grid/ColumnSettingsButton.tsx` | 1 (ModalFocusScope) | 5 (AlgoMonitor, ChildOrdersPanel, ExecutionsPanel, MarketMatch, OrderBlotter) |
@@ -147,6 +150,7 @@ graph TD
 | buildAlgoParams | `components/OrderTicket/buildAlgoParams.ts` | 0 (n/a) | 2 (PluginStrategyParams, OrderTicket) |
 | buildTrade | `components/OrderTicket/buildTrade.ts` | 0 (n/a) | 1 (OrderTicket) |
 | constants | `components/OrderTicket/constants.ts` | 0 (n/a) | 1 (OrderTicket) |
+| fieldErrors | `components/OrderTicket/fieldErrors.ts` | 0 (n/a) | 0 (n/a) |
 | OptionPreview | `components/OrderTicket/OptionPreview.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | OrderPreview | `components/OrderTicket/OrderPreview.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | PluginStrategyParams | `components/OrderTicket/PluginStrategyParams.tsx` | 1 (buildAlgoParams) | 1 (OrderTicket) |
@@ -211,8 +215,9 @@ graph TD
 | useToastAutoDismiss | `components/useToastAutoDismiss.ts` | 0 (n/a) | 1 (AlertToast) |
 | VolatilityProfilePanel | `components/VolatilityProfilePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | VolSurfacePanel | `components/VolSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| WorkspaceBar | `components/WorkspaceBar.tsx` | 7 (layoutAccess, presetChannels, DashboardLayout, LiveAnnouncer, SharedWorkspaceBrowser, ShareWorkspaceDialog, +1 more) | 2 (App, WorkspaceListItem) |
+| WorkspaceBar | `components/WorkspaceBar.tsx` | 7 (layoutAccess, presetChannels, DashboardLayout, LiveAnnouncer, SharedWorkspaceBrowser, ShareWorkspaceDialog, +1 more) | 3 (App, WorkspaceListItem, WorkspaceMain) |
 | WorkspaceListItem | `components/WorkspaceBar/WorkspaceListItem.tsx` | 1 (WorkspaceBar) | 1 (WorkspaceBar) |
+| WorkspaceMain | `components/WorkspaceMain.tsx` | 1 (WorkspaceBar) | 1 (App) |
 | WorldClocksPanel | `components/WorldClocksPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | YieldCurvePanel | `components/YieldCurvePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | ShortcutOverlay | `context/ShortcutOverlay.tsx` | 0 (n/a) | 1 (TradingContext) |

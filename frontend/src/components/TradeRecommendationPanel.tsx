@@ -130,7 +130,9 @@ function RecommendationRow({ rec }: { rec: Recommendation }) {
           {rec.score > 0 ? "+" : ""}
           {rec.score.toFixed(0)}
         </span>
-        <span className="text-subtle text-xs ml-1">{expanded.value ? "▾" : "▸"}</span>
+        <span className="text-subtle text-xs ml-1" aria-hidden="true">
+          {expanded.value ? "▾" : "▸"}
+        </span>
       </button>
 
       {expanded.value && (

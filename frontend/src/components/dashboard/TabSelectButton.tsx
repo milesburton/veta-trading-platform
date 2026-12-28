@@ -1,5 +1,6 @@
 import type { TabNode } from "flexlayout-react";
 import type { ReactNode } from "react";
+import { TOOLBAR_ICONS } from "./layoutIcons.tsx";
 
 /**
  * flexlayout's tab buttons are divs that cannot take focus, so keyboard
@@ -12,7 +13,7 @@ export function TabSelectButton({ node, children }: { node: TabNode; children: R
     <button
       type="button"
       data-testid="tab-select"
-      aria-pressed={node.isSelected()}
+      aria-current={node.isSelected()}
       className="flex items-center gap-1 bg-transparent border-0 p-0 text-inherit font-inherit cursor-inherit rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500"
     >
       {children}
@@ -39,4 +40,4 @@ function TabCloseIcon(node: TabNode) {
   );
 }
 
-export const LAYOUT_ICONS = { close: TabCloseIcon };
+export const LAYOUT_ICONS = { close: TabCloseIcon, ...TOOLBAR_ICONS };

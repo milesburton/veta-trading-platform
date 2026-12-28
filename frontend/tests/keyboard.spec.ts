@@ -24,18 +24,18 @@ test.describe("keyboard-only layout control", () => {
     await addPanelByKeyboard(page, "news");
     await expect(newsTabs).toHaveCount(1);
 
-    const unselected = tabBars.locator('[data-testid="tab-select"][aria-pressed="false"]').first();
+    const unselected = tabBars.locator('[data-testid="tab-select"][aria-current="false"]').first();
     const name = (await unselected.textContent()) ?? "";
     await unselected.focus();
     await page.keyboard.press("Enter");
     await expect(
-      tabBars.locator('[data-testid="tab-select"][aria-pressed="true"]', { hasText: name }).first()
+      tabBars.locator('[data-testid="tab-select"][aria-current="true"]', { hasText: name }).first()
     ).toBeVisible();
 
     // flexlayout only shows the close button on the selected tab.
     await newsTabs.first().focus();
     await page.keyboard.press("Enter");
-    await expect(newsTabs.first()).toHaveAttribute("aria-pressed", "true");
+    await expect(newsTabs.first()).toHaveAttribute("aria-current", "true");
 
     const close = tabBars.getByRole("button", { name: /^Close News/ }).first();
     await close.focus();
