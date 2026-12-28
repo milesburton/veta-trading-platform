@@ -8,14 +8,16 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 const openOrderTicketWindow = vi.fn();
 const hotkeyHandlers = new Map<string, () => void>();
+const hotkeyOptions = new Map<string, { enabled?: boolean } | undefined>();
 
 vi.mock("../../utils/orderTicketWindow.ts", () => ({
   openOrderTicketWindow: (...args: unknown[]) => openOrderTicketWindow(...args),
 }));
 
 vi.mock("react-hotkeys-hook", () => ({
-  useHotkeys: (keys: string, callback: () => void) => {
+  useHotkeys: (keys: string, callback: () => void, options?: { enabled?: boolean }) => {
     hotkeyHandlers.set(keys, callback);
+    hotkeyOptions.set(keys, options);
   },
 }));
 
@@ -198,7 +200,7 @@ describe("TradingProvider – hotkeys", () => {
     expect(store.getState().ui.activeSide).toBe("BUY");
 
     act(() => {
-      hotkeyHandlers.get("shift+?")?.();
+      hotkeyHandlers.get("shift+slash")?.();
     });
     expect(store.getState().ui.showShortcuts).toBe(true);
 
@@ -208,15 +210,48 @@ describe("TradingProvider – hotkeys", () => {
     expect(store.getState().ui.showShortcuts).toBe(false);
 
     act(() => {
-      hotkeyHandlers.get("tab")?.();
+      hotkeyHandlers.get("alt+t")?.();
     });
     expect(store.getState().ui.activeStrategy).toBe("POV");
 
     act(() => {
-      hotkeyHandlers.get("tab")?.();
+      hotkeyHandlers.get("alt+t")?.();
     });
     expect(store.getState().ui.activeStrategy).toBe("VWAP");
 
     fetchSpy.mockRestore();
+  });
+
+  it("never binds Tab, so Tab keeps moving focus", () => {
+    hotkeyHandlers.clear();
+    render(
+      <Provider store={makeStore()}>
+        <TradingProvider>
+          <div />
+        </TradingProvider>
+      </Provider>
+    );
+    expect([...hotkeyHandlers.keys()].some((k) => k.split(",").includes("tab"))).toBe(false);
+    expect(hotkeyHandlers.has("ctrl+slash")).toBe(true);
+  });
+
+  it("disables single-key shortcuts when the preference is off", () => {
+    hotkeyOptions.clear();
+    const store = configureStore({
+      reducer: { ui: uiSlice.reducer, windows: windowSlice.reducer },
+      preloadedState: { ui: { ...uiSlice.getInitialState(), singleKeyShortcuts: false } },
+    });
+    render(
+      <Provider store={store}>
+        <TradingProvider>
+          <div />
+        </TradingProvider>
+      </Provider>
+    );
+    for (const key of ["f,n", "b", "s", "shift+slash"]) {
+      expect(hotkeyOptions.get(key)?.enabled).toBe(false);
+    }
+    expect(hotkeyOptions.get("alt+t")?.enabled).toBeUndefined();
+    expect(hotkeyOptions.get("ctrl+slash")?.enabled).toBeUndefined();
   });
 });

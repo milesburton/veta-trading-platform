@@ -8,6 +8,7 @@ import type { ChildOrder, LiquidityFlag, OrderRecord } from "@veta/frontend/type
 import { ORDER_STATUS_DESCRIPTIONS } from "@veta/frontend/types.ts";
 import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
@@ -197,6 +198,7 @@ export function ChildOrdersPanel() {
                   <tr
                     key={child.id}
                     onClick={() => selectChild(child.id)}
+                    {...keyActivate(() => selectChild(child.id))}
                     className={`border-b border-panel/40 cursor-pointer transition-colors ${
                       isSelected ? "bg-sky-900/20 border-l-2 border-l-sky-500" : "hover:bg-panel/30"
                     }`}

@@ -9,6 +9,7 @@ import {
 } from "@veta/frontend/store/ratesBookApi.ts";
 import type { LifecycleSummary, RatesTrade, Settlement } from "@veta/frontend/types/ratesBook.ts";
 import { formatUtcDateTime } from "@veta/frontend/utils/clock.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 
 const AFFIRM_ROLES = new Set(["trader", "sales", "admin"]);
 
@@ -146,6 +147,9 @@ function PostTradeRow({ t, selected }: { t: RatesTrade; selected: Signal<string 
       onClick={() => {
         selected.value = t.tradeId;
       }}
+      {...keyActivate(() => {
+        selected.value = t.tradeId;
+      })}
     >
       <td className="whitespace-nowrap py-1 pr-2 font-mono">{t.tradeId}</td>
       <td className="pr-2">{t.description}</td>

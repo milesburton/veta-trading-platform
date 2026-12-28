@@ -10,6 +10,7 @@ import {
   setSelectedAsset,
   setShowHeartbeats,
   setShowOverridesOnly,
+  setSingleKeyShortcuts,
   toggleShortcuts,
   uiSlice,
 } from "@veta/frontend/store/uiSlice";
@@ -377,5 +378,32 @@ describe("uiSlice – saveUiPrefs thunk", () => {
     expect(body.showOverridesOnly).toBe(false);
     expect(body.orderTicketWindowSize).toEqual({ w: 500, h: 800 });
     vi.unstubAllGlobals();
+  });
+});
+
+describe("uiSlice – singleKeyShortcuts (WCAG 2.1.4)", () => {
+  it("defaults to on and can be turned off", () => {
+    expect(initial.singleKeyShortcuts).toBe(true);
+    expect(reducer(initial, setSingleKeyShortcuts(false)).singleKeyShortcuts).toBe(false);
+  });
+
+  it("restores a saved preference and ignores non-boolean values", async () => {
+    const load = async (blob: Record<string, unknown>) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => blob }));
+      const result = await loadUiPrefs()(
+        vi.fn(),
+        vi.fn(() => ({})),
+        undefined
+      );
+      vi.unstubAllGlobals();
+      return result.payload as Record<string, unknown>;
+    };
+    expect((await load({ singleKeyShortcuts: false })).singleKeyShortcuts).toBe(false);
+    expect((await load({ singleKeyShortcuts: "no" })).singleKeyShortcuts).toBeUndefined();
+    const state = reducer(
+      initial,
+      loadUiPrefs.fulfilled({ singleKeyShortcuts: false }, "", undefined)
+    );
+    expect(state.singleKeyShortcuts).toBe(false);
   });
 });

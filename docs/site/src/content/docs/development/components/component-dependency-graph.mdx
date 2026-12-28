@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`288` components analysed.
+`297` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -54,14 +54,17 @@ graph TD
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
 | DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 4 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout) |
-| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 5 (DashboardContext, layoutAccess, layoutUtils, panelComponents, panelRegistry) | 1 (DashboardLayout) |
+| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 8 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, panelComponents, +2 more) | 1 (DashboardLayout) |
 | layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
 | layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
+| LayoutRoot | `components/dashboard/LayoutRoot.tsx` | 1 (useInertTabStamps) | 1 (DashboardLayout) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
 | popOut | `components/dashboard/popOut.ts` | 0 (n/a) | 2 (PopOutHost, DashboardContext) |
 | presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
+| TabSelectButton | `components/dashboard/TabSelectButton.tsx` | 0 (n/a) | 1 (DashboardLayout) |
+| useInertTabStamps | `components/dashboard/useInertTabStamps.ts` | 0 (n/a) | 1 (LayoutRoot) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
 | DataDepthPanel | `components/DataDepthPanel.tsx` | 1 (DataDepthDrawer) | 0 (n/a) |
 | DecisionLog | `components/DecisionLog.tsx` | 1 (ContextMenu) | 1 (PopOutHost) |
@@ -95,7 +98,7 @@ graph TD
 | ResizableHeader | `components/grid/ResizableHeader.tsx` | 0 (n/a) | 5 (AlgoMonitor, ChildOrdersPanel, ExecutionsPanel, MarketMatch, OrderBlotter) |
 | SortableHeader | `components/grid/SortableHeader.tsx` | 0 (n/a) | 0 (n/a) |
 | InstrumentAnalysisPanel | `components/InstrumentAnalysisPanel.tsx` | 1 (AdvisoryPanel) | 0 (n/a) |
-| KillSwitchButton | `components/KillSwitchButton.tsx` | 1 (payloads) | 1 (StatusBar) |
+| KillSwitchButton | `components/KillSwitchButton.tsx` | 2 (payloads, ModalFocusScope) | 1 (StatusBar) |
 | payloads | `components/KillSwitchButton/payloads.ts` | 0 (n/a) | 1 (KillSwitchButton) |
 | LadderCells | `components/LadderCells.tsx` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
 | ladderLayout | `components/ladderLayout.ts` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
@@ -118,6 +121,7 @@ graph TD
 | MarketLadderTiles | `components/MarketLadderTiles.tsx` | 2 (LadderCells, ladderLayout) | 1 (MarketLadder) |
 | MarketMatch | `components/MarketMatch.tsx` | 2 (ContextMenu, ResizableHeader) | 1 (PopOutHost) |
 | MarketSessionBadge | `components/MarketSessionBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
+| ModalFocusScope | `components/ModalFocusScope.tsx` | 0 (n/a) | 4 (KillSwitchButton, ShareWorkspaceDialog, SharedWorkspaceBrowser, DashboardLayout) |
 | MyPositionsPanel | `components/MyPositionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
 | NewsSourcesPanel | `components/NewsSourcesPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | ObservabilityPanel | `components/ObservabilityPanel.tsx` | 1 (PopOutButton) | 1 (PopOutHost) |
@@ -176,7 +180,8 @@ graph TD
 | ServiceRow | `components/ServiceRow.tsx` | 1 (StatusDot) | 1 (ServiceStatus) |
 | ServiceStatus | `components/ServiceStatus.tsx` | 2 (ServiceRow, StatusDot) | 1 (StatusBar) |
 | SessionReplayPanel | `components/SessionReplayPanel.tsx` | 2 (PopOutButton, replayVideoExport) | 0 (n/a) |
-| SharedWorkspaceBrowser | `components/SharedWorkspaceBrowser.tsx` | 0 (n/a) | 1 (WorkspaceBar) |
+| SharedWorkspaceBrowser | `components/SharedWorkspaceBrowser.tsx` | 1 (ModalFocusScope) | 1 (WorkspaceBar) |
+| ShareWorkspaceDialog | `components/ShareWorkspaceDialog.tsx` | 1 (ModalFocusScope) | 1 (WorkspaceBar) |
 | SignalExplainabilityPanel | `components/SignalExplainabilityPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | SignalIndicator | `components/SignalIndicator.tsx` | 0 (n/a) | 1 (MarketLadder) |
 | SpreadAnalysisPanel | `components/SpreadAnalysisPanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -192,11 +197,13 @@ graph TD
 | UniverseBadge | `components/UniverseBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
 | VolatilityProfilePanel | `components/VolatilityProfilePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | VolSurfacePanel | `components/VolSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| WorkspaceBar | `components/WorkspaceBar.tsx` | 5 (layoutAccess, presetChannels, DashboardLayout, SharedWorkspaceBrowser, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
+| WorkspaceBar | `components/WorkspaceBar.tsx` | 6 (layoutAccess, presetChannels, DashboardLayout, SharedWorkspaceBrowser, ShareWorkspaceDialog, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
 | WorkspaceListItem | `components/WorkspaceBar/WorkspaceListItem.tsx` | 1 (WorkspaceBar) | 1 (WorkspaceBar) |
 | WorldClocksPanel | `components/WorldClocksPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | YieldCurvePanel | `components/YieldCurvePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| TradingContext | `context/TradingContext.tsx` | 0 (n/a) | 2 (App, main) |
+| ShortcutOverlay | `context/ShortcutOverlay.tsx` | 0 (n/a) | 1 (TradingContext) |
+| TradingContext | `context/TradingContext.tsx` | 2 (ShortcutOverlay, useTradingHotkeys) | 2 (App, main) |
+| useTradingHotkeys | `context/useTradingHotkeys.ts` | 0 (n/a) | 1 (TradingContext) |
 | ChannelContext | `contexts/ChannelContext.tsx` | 0 (n/a) | 0 (n/a) |
 | bondUniverse | `data/bondUniverse.ts` | 0 (n/a) | 0 (n/a) |
 | exchangeStatus | `domain/market/exchangeStatus.ts` | 0 (n/a) | 0 (n/a) |
@@ -241,6 +248,7 @@ graph TD
 | useGridQuery | `hooks/useGridQuery.ts` | 0 (n/a) | 0 (n/a) |
 | useLadderSelection | `hooks/useLadderSelection.ts` | 0 (n/a) | 0 (n/a) |
 | useLinkedSymbol | `hooks/useLinkedSymbol.ts` | 0 (n/a) | 0 (n/a) |
+| useModalFocus | `hooks/useModalFocus.ts` | 0 (n/a) | 0 (n/a) |
 | usePopOut | `hooks/usePopOut.ts` | 0 (n/a) | 0 (n/a) |
 | useSessionRecording | `hooks/useSessionRecording.ts` | 0 (n/a) | 1 (App) |
 | useTabSetting | `hooks/useTabSetting.ts` | 0 (n/a) | 0 (n/a) |
@@ -315,6 +323,7 @@ graph TD
 | formatPrice | `utils/formatPrice.ts` | 0 (n/a) | 0 (n/a) |
 | githubLinks | `utils/githubLinks.ts` | 0 (n/a) | 0 (n/a) |
 | gridFilter | `utils/gridFilter.ts` | 0 (n/a) | 0 (n/a) |
+| keyActivate | `utils/keyActivate.ts` | 0 (n/a) | 0 (n/a) |
 | orderPivot | `utils/orderPivot.ts` | 0 (n/a) | 0 (n/a) |
 | orderSelection | `utils/orderSelection.ts` | 0 (n/a) | 0 (n/a) |
 | orderStatusStyles | `utils/orderStatusStyles.ts` | 0 (n/a) | 0 (n/a) |

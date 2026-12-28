@@ -8,6 +8,7 @@ import {
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import type { IJsonModel } from "flexlayout-react";
 import { useEffect } from "react";
+import { ModalFocusScope } from "./ModalFocusScope.tsx";
 
 interface Props {
   onClose: () => void;
@@ -62,17 +63,25 @@ export function SharedWorkspaceBrowser({ onClose, onClone }: Props) {
   }
 
   return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- modal backdrop dismiss on click
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-surface border border-divider rounded-lg shadow-2xl w-full max-w-xl mx-4 flex flex-col max-h-[80vh]">
+      <ModalFocusScope
+        onEscape={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shared-workspaces-title"
+        className="bg-surface border border-divider rounded-lg shadow-2xl w-full max-w-xl mx-4 flex flex-col max-h-[80vh]"
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-panel shrink-0">
-          <span className="text-sm font-semibold text-secondary">Shared Workspaces</span>
+          <span id="shared-workspaces-title" className="text-sm font-semibold text-secondary">
+            Shared Workspaces
+          </span>
           <button
             type="button"
             onClick={onClose}
@@ -166,7 +175,7 @@ export function SharedWorkspaceBrowser({ onClose, onClone }: Props) {
               : `${filtered.length} of ${entries.value.length}`}
           </div>
         )}
-      </div>
+      </ModalFocusScope>
     </div>
   );
 }

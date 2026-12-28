@@ -37,6 +37,7 @@ function makeStore(events: ObsEvent[] = [], channelAsset?: string, channelOrderI
         showHeartbeats: false,
         observabilityTab: "summary" as const,
         showOverridesOnly: false,
+        singleKeyShortcuts: true,
       },
       channels: {
         data: {

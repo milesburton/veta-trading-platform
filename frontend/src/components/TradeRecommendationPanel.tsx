@@ -74,16 +74,16 @@ function ScoreBar({ score }: { score: number }) {
             ? "bg-red-700"
             : "bg-red-500";
   return (
-    <div className="relative h-1.5 bg-panel rounded-full w-20">
-      <div className="absolute top-0 left-1/2 w-px h-1.5 bg-subtle" />
-      <div
-        className={`absolute top-0 h-1.5 rounded-full ${color}`}
+    <span className="block relative h-1.5 bg-panel rounded-full w-20">
+      <span className="block absolute top-0 left-1/2 w-px h-1.5 bg-subtle" />
+      <span
+        className={`block absolute top-0 h-1.5 rounded-full ${color}`}
         style={{
           left: `${Math.min(50, pct)}%`,
           width: `${Math.abs(pct - 50)}%`,
         }}
       />
-    </div>
+    </span>
   );
 }
 
@@ -102,12 +102,13 @@ function RecommendationRow({ rec }: { rec: Recommendation }) {
 
   return (
     <li className="border-b border-panel last:border-0" data-testid="recommendation-row">
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- list row toggle */}
-      <div
-        className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-surface/60 transition-colors"
+      <button
+        type="button"
+        className="w-full text-left flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-surface/60 transition-colors"
         onClick={() => {
           expanded.value = !expanded.value;
         }}
+        aria-expanded={expanded.value}
       >
         <span className={`shrink-0 w-1.5 h-1.5 rounded-full ${s.dot}`} />
         <span
@@ -130,7 +131,7 @@ function RecommendationRow({ rec }: { rec: Recommendation }) {
           {rec.score.toFixed(0)}
         </span>
         <span className="text-subtle text-xs ml-1">{expanded.value ? "▾" : "▸"}</span>
-      </div>
+      </button>
 
       {expanded.value && (
         <div className="px-4 pb-3 bg-surface/30">

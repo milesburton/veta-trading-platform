@@ -35,5 +35,5 @@ export function formatViolations(scenario: string, violations: A11yViolation[]):
     (v) =>
       `  [${v.impact ?? "?"}] ${v.id} (${v.nodeCount}): ${v.help}\n    ${v.targets.join("\n    ")}`
   );
-  return `${scenario}: ${violations.length} WCAG 2.2 AA violation(s)\n${lines.join("\n")}`;
+  return `${scenario}: ${violations.length} accessibility violation(s)\n${lines.join("\n")}`;
 }

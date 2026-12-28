@@ -1,12 +1,12 @@
 ---
 title: Accessibility (WCAG 2.2 AA)
-description: Required Playwright gate that opens every panel and fails on any WCAG 2.2 AA violation found by axe-core.
+description: Required Playwright gates for WCAG 2.2 AA. Every panel is checked with axe-core and for keyboard reachability, and keyboard-only flows cover the layout and dialogs.
 ---
 
 VETA targets **WCAG 2.2 level AA**. 2.2 AA includes every 2.1 AA success criterion, so meeting it also meets the 2.1 AA commitment. Epic [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632) tracks the full programme.
 
-**File:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts)
-**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts`
+**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts)
+**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts`
 **Where it runs:** the required "Playwright UI tests" shards run it with the rest of the suite.
 
 ## What it does
@@ -16,6 +16,7 @@ For each persona it signs in to the mocked gateway, then for every panel in `PAN
 1. Reloads to the default layout.
 2. Opens the panel from the component picker. If a singleton panel is already open, it closes the picker with Escape.
 3. Runs axe-core with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` (`WCAG_AA_TAGS` in `tests/helpers/a11y.ts`).
+4. Looks for mouse-only controls (`mouseOnlyTargets` in `tests/helpers/keyboard.ts`, criterion 2.1.1).
 
 Any violation fails the test. The failure message lists each panel, rule, impact and the first five nodes with axe's failure summary.
 
@@ -25,6 +26,28 @@ Any violation fails the test. The failure message lists each panel, rule, impact
 | trader | `order-ticket`, `basket-order` |
 | sales | `sales-workbench` |
 | external-client | `client-rfq` |
+
+### Mouse-only controls
+
+An element counts as clickable if React has an `onClick`, `onDoubleClick` or `onMouseDown` handler on it, or if it is the outermost element showing a pointer cursor. It passes if it is focusable, contains a focusable element, or sits inside one. The check reads React's props from the DOM node, so it finds handlers that the jsx-a11y lint rules miss on `<tr>` and `<td>`. Excluded:
+
+- modal backdrops marked `role="presentation"`, because Escape closes the dialog;
+- disabled controls;
+- column resize handles (`.resize-handle`), which belong to the dragging phase;
+- the Recharts wrapper, which always carries tooltip mouse handlers.
+
+### Focus walk
+
+Each persona's default workspace is also walked with 120 presses of Tab (`focusWalk`). The walk fails if:
+
+- a control shows no visible change when it takes focus (2.4.7); an outline, or a change in box shadow, border, background or underline, counts;
+- focus lands on an element off screen (2.4.3);
+- focus stays on one element, or on no element, for 5 presses in a row (2.1.2);
+- Tab reaches fewer than 20 distinct controls, which means the walk itself is broken.
+
+### Keyboard flows
+
+`keyboard.spec.ts` uses the keyboard only. It adds a panel from the picker, switches tabs, closes a tab, closes the picker with Escape, switches single-key shortcuts off from the shortcut list, and opens the Kill Switch dialog. It also checks that the dialog takes focus, keeps Tab inside, and returns focus to its button on Escape.
 
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
@@ -36,14 +59,57 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `label`, `select-name` | 1.3.1, 4.1.2 | Associate a `<label htmlFor>`, or add `aria-label` when no visible label fits. |
 | `scrollable-region-focusable` | 2.1.1 | Make the scroll container a named `<section>` with `tabIndex` 0 so keyboard users can scroll it. |
 | `svg-img-alt` | 1.1.1 | Recharts 2 puts `role="img"` on scatter symbols with no name. Hide the chart with `aria-hidden` and give a text alternative: an `sr-only` summary plus a data table. |
+| `mouse-only-target` | 2.1.1 | Prefer a real `<button>`. For a clickable table row, spread `keyActivate(action)` from `src/utils/keyActivate.ts` next to `onClick`: it adds `tabIndex` 0 and runs the action on Enter or Space. |
+| `focus-off-screen` | 2.4.3 | Something off screen is focusable. Hide it, or mark its container `inert` if it must stay rendered. |
+| `focus-not-visible` | 2.4.7 | Do not remove the outline without a replacement. `focus:outline-none` needs a visible `focus:` border, ring or background. |
 
-flexlayout-react's own tab toolbar buttons are sized in `src/index.css`. Its stylesheet also removes their focus outline, so the same rule restores a `:focus-visible` ring.
+## Keyboard building blocks
+
+| Piece | Use |
+| --- | --- |
+| `keyActivate(action)` (`src/utils/keyActivate.ts`) | Enter and Space for a mouse-only element. |
+| `ModalFocusScope` (`src/components/ModalFocusScope.tsx`) | The box of a modal dialog. Mount it only while the dialog is open. It focuses the first control, keeps Tab inside, returns focus when it unmounts, and closes on Escape when `onEscape` is given. |
+| `useModalFocus(ref, active)` (`src/hooks/useModalFocus.ts`) | The same focus handling for an element that stays mounted, such as a drawer. |
+| `useEscapeToClose(signal)` and `useEscapeKey(active, fn)` | Escape for popovers such as the panel picker. |
+
+### Keyboard shortcuts
+
+Global shortcuts live in `src/context/useTradingHotkeys.ts`.
+
+- **Tab is never bound.** It must move focus. An earlier Tab binding for cycling the strategy stopped Tab working anywhere outside form fields (2.1.2). Strategy cycling is now Alt+T.
+- **Single-character shortcuts** (F, N, B, S, ?) follow the `singleKeyShortcuts` UI preference, which is on by default and saved with the other preferences. Users switch it off in the shortcut list (2.1.4).
+- **Ctrl+/** always opens the shortcut list, so the preference can be switched back on.
+
+| Keys | Action | Single-key |
+| --- | --- | --- |
+| F or N | Open order ticket | yes |
+| B / S | Set side to BUY / SELL | yes |
+| ? | Toggle the shortcut list | yes |
+| Alt+T | Cycle strategy | no |
+| Ctrl+/ | Toggle the shortcut list | no |
+| Ctrl+Enter | Submit order (order ticket) | no |
+| Escape | Close or clear | no |
+
+react-hotkeys-hook ignores keys typed in form fields, so a dialog that must close on Escape while a field has focus uses `ModalFocusScope`'s `onEscape`.
+
+### The docking layout
+
+flexlayout-react renders tab buttons and per-tab close controls as `div`s that cannot take focus. VETA fills them with real buttons:
+
+- `TabSelectButton` wraps each tab title.
+- `LAYOUT_ICONS.close` renders the close icon as a button.
+
+Enter or Space on either fires a click, which bubbles to flexlayout's own handler, so they need no handler of their own.
+
+flexlayout also keeps off-screen copies of every tab button to use as drag images. `LayoutRoot` marks that container `inert` so Tab skips them.
+
+flexlayout's tab toolbar buttons are sized in `src/index.css`. Its stylesheet removes their focus outline, so the same rule restores a `:focus-visible` ring.
 
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- Keyboard operation of every panel and the docking layout.
+- Keyboard resizing of panels and columns (splitters and resize handles), as part of the dragging alternatives.
 - Alternatives to dragging (2.5.7).
 - Status messages, flashing and timeouts on live data (4.1.3, 2.3.1, 2.2.1).
 - Colour use in charts and reflow at 320 px.

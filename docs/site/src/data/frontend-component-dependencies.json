@@ -1,6 +1,6 @@
 {
-  "totalComponents": 288,
-  "totalEdges": 251,
+  "totalComponents": 297,
+  "totalEdges": 261,
   "nodes": [
     {
       "name": "App",
@@ -227,7 +227,7 @@
     {
       "name": "KillSwitchButton",
       "path": "components/KillSwitchButton.tsx",
-      "importCount": 1,
+      "importCount": 2,
       "importedByCount": 1
     },
     {
@@ -349,6 +349,12 @@
       "path": "components/MarketSessionBadge.tsx",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "ModalFocusScope",
+      "path": "components/ModalFocusScope.tsx",
+      "importCount": 0,
+      "importedByCount": 4
     },
     {
       "name": "MyPositionsPanel",
@@ -615,9 +621,15 @@
       "importedByCount": 0
     },
     {
+      "name": "ShareWorkspaceDialog",
+      "path": "components/ShareWorkspaceDialog.tsx",
+      "importCount": 1,
+      "importedByCount": 1
+    },
+    {
       "name": "SharedWorkspaceBrowser",
       "path": "components/SharedWorkspaceBrowser.tsx",
-      "importCount": 0,
+      "importCount": 1,
       "importedByCount": 1
     },
     {
@@ -719,7 +731,7 @@
     {
       "name": "WorkspaceBar",
       "path": "components/WorkspaceBar.tsx",
-      "importCount": 5,
+      "importCount": 6,
       "importedByCount": 2
     },
     {
@@ -743,7 +755,19 @@
     {
       "name": "DashboardLayout",
       "path": "components/dashboard/DashboardLayout.tsx",
-      "importCount": 5,
+      "importCount": 8,
+      "importedByCount": 1
+    },
+    {
+      "name": "LayoutRoot",
+      "path": "components/dashboard/LayoutRoot.tsx",
+      "importCount": 1,
+      "importedByCount": 1
+    },
+    {
+      "name": "TabSelectButton",
+      "path": "components/dashboard/TabSelectButton.tsx",
+      "importCount": 0,
       "importedByCount": 1
     },
     {
@@ -785,6 +809,12 @@
     {
       "name": "presetChannels",
       "path": "components/dashboard/presetChannels.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
+      "name": "useInertTabStamps",
+      "path": "components/dashboard/useInertTabStamps.ts",
       "importCount": 0,
       "importedByCount": 1
     },
@@ -987,10 +1017,22 @@
       "importedByCount": 2
     },
     {
+      "name": "ShortcutOverlay",
+      "path": "context/ShortcutOverlay.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "TradingContext",
       "path": "context/TradingContext.tsx",
-      "importCount": 0,
+      "importCount": 2,
       "importedByCount": 2
+    },
+    {
+      "name": "useTradingHotkeys",
+      "path": "context/useTradingHotkeys.ts",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "ChannelContext",
@@ -1253,6 +1295,12 @@
     {
       "name": "useLinkedSymbol",
       "path": "hooks/useLinkedSymbol.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useModalFocus",
+      "path": "hooks/useModalFocus.ts",
       "importCount": 0,
       "importedByCount": 0
     },
@@ -1697,6 +1745,12 @@
     {
       "name": "gridFilter",
       "path": "utils/gridFilter.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "keyActivate",
+      "path": "utils/keyActivate.ts",
       "importCount": 0,
       "importedByCount": 0
     },

@@ -1,7 +1,9 @@
 /**
  * WCAG 2.2 AA gate (covers the 2.1 AA commitment). Opens every panel from
  * PANEL_IDS for the persona that can see it and runs axe with the WCAG A/AA
- * tags against the whole page. Any violation fails the test.
+ * tags against the whole page, plus a check that every clickable element is
+ * keyboard reachable. A focus walk on each persona's default workspace
+ * checks for visible focus and keyboard traps. Any violation fails.
  *
  * Panels admin cannot open are covered by the trader, sales and
  * external-client runs. See docs: development/testing/accessibility.
@@ -14,6 +16,7 @@ import {
   SALES_LIMITS,
   SALES_USER,
 } from "./helpers/GatewayMock.ts";
+import { focusWalk, mouseOnlyTargets } from "./helpers/keyboard.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 import { ALL_PANEL_IDS } from "./helpers/panelIds.ts";
 
@@ -70,8 +73,10 @@ async function scanPanel(app: AppPage, page: Page, persona: Persona, panelId: st
   persona.reapplyAuth(app);
   await page.waitForTimeout(300);
   await openPanel(page, panelId);
-  return wcagViolations(page);
+  return [...(await wcagViolations(page)), ...(await mouseOnlyTargets(page))];
 }
+
+const FOCUS_WALK_STEPS = 120;
 
 test.describe("WCAG 2.2 AA (merge-gating)", () => {
   for (const persona of PERSONAS) {
@@ -85,6 +90,15 @@ test.describe("WCAG 2.2 AA (merge-gating)", () => {
         if (violations.length > 0) failures.push(formatViolations(panelId, violations));
       }
       expect(failures, failures.join("\n\n")).toEqual([]);
+    });
+
+    test(`${persona.label}: keyboard focus is visible and never trapped`, async ({ page }) => {
+      test.setTimeout(5 * 60_000);
+      const app = new AppPage(page);
+      await persona.goto(app);
+      await page.waitForTimeout(800);
+      const violations = await focusWalk(page, FOCUS_WALK_STEPS);
+      expect(violations, formatViolations("default workspace", violations)).toEqual([]);
     });
   }
 });

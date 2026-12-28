@@ -8,6 +8,7 @@ import {
   useUnwindProductMutation,
 } from "@veta/frontend/store/productsApi.ts";
 import { useSubmitRfqMutation } from "@veta/frontend/store/rfqApi.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { Fragment } from "react";
 
 const STATE_COLOURS: Record<ProductState, string> = {
@@ -204,6 +205,7 @@ export function ProductBookPanel() {
                     <tr
                       className="border-t border-divider/40 hover:bg-panel/20 cursor-pointer"
                       onClick={() => toggleExpand(product.productId)}
+                      {...keyActivate(() => toggleExpand(product.productId))}
                     >
                       <td className="px-2 py-1.5 font-mono text-label text-[9px]">
                         {product.productId}

@@ -1,15 +1,23 @@
 import type { Signal } from "@preact/signals-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-/** Closes a popover when Escape is pressed while it is open. */
-export function useEscapeToClose(open: Signal<boolean>): void {
-  const isOpen = open.value;
+/** Calls onEscape when Escape is pressed while active is true. */
+export function useEscapeKey(active: boolean, onEscape: () => void): void {
+  const handler = useRef(onEscape);
+  handler.current = onEscape;
   useEffect(() => {
-    if (!isOpen) return;
+    if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") open.value = false;
+      if (e.key === "Escape") handler.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen, open]);
+  }, [active]);
+}
+
+/** Closes a popover when Escape is pressed while it is open. */
+export function useEscapeToClose(open: Signal<boolean>): void {
+  useEscapeKey(open.value, () => {
+    open.value = false;
+  });
 }

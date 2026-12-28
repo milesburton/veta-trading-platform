@@ -7,6 +7,7 @@ import { killOrdersThunk, resumeOrdersThunk } from "@veta/frontend/store/ordersS
 import { selectSeenUsers, selectSymbols } from "@veta/frontend/store/selectors.ts";
 import { v4 as uuidv4 } from "uuid";
 import { buildKillPayloads, buildResumePayload } from "./KillSwitchButton/payloads";
+import { ModalFocusScope } from "./ModalFocusScope.tsx";
 
 type DialogTab = "kill" | "resume";
 
@@ -268,8 +269,7 @@ export function KillSwitchButton() {
       {/* ── Dialog ── */}
       {open.value && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-          {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role="dialog" is interactive; oxlint false positive */}
-          <div
+          <ModalFocusScope
             role="dialog"
             aria-modal="true"
             aria-label="Kill Switch"
@@ -595,7 +595,7 @@ export function KillSwitchButton() {
                 {isSending.value ? "Sending…" : isKill ? "Confirm Cancel" : "Confirm Resume"}
               </button>
             </div>
-          </div>
+          </ModalFocusScope>
         </div>
       )}
     </>

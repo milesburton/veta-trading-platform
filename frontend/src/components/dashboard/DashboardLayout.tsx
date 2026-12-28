@@ -15,8 +15,10 @@ import type React from "react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { ModalFocusScope } from "../ModalFocusScope.tsx";
 import { useDashboard } from "./DashboardContext.tsx";
 import { templatesFor } from "./layoutAccess.ts";
+import { LayoutRoot } from "./LayoutRoot.tsx";
 import type { LayoutItem } from "./layoutUtils.ts";
 import { wouldCreateCycleIn, wouldCreateCycleOut } from "./layoutUtils.ts";
 import { getPanelComponent } from "./panelComponents.ts";
@@ -30,6 +32,7 @@ import {
   PANEL_TITLES,
   SINGLETON_PANELS,
 } from "./panelRegistry.ts";
+import { LAYOUT_ICONS, TabSelectButton } from "./TabSelectButton.tsx";
 
 interface ChannelPickerProps {
   dir: "out" | "in";
@@ -296,7 +299,6 @@ function PanelDialog({
 }) {
   const DialogPanel = DIALOG_PANEL_IDS.has(panelType) ? getPanelComponent(panelType) : undefined;
   const title = PANEL_TITLES[panelType as PanelId] ?? panelType;
-
   useEffect(() => {
     function handler(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -320,7 +322,7 @@ function PanelDialog({
       }}
     >
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" aria-hidden="true" />
-      <div
+      <ModalFocusScope
         className="relative z-10 bg-page border border-divider rounded-lg shadow-2xl flex flex-col"
         style={{ width: "min(90vw, 1100px)", height: "min(85vh, 800px)" }}
       >
@@ -356,7 +358,7 @@ function PanelDialog({
             </div>
           </ChannelContext.Provider>
         </div>
-      </div>
+      </ModalFocusScope>
     </div>,
     document.body
   );
@@ -673,6 +675,8 @@ export function DashboardLayout() {
         }
       }
 
+      renderValues.content = <TabSelectButton node={node}>{renderValues.content}</TabSelectButton>;
+
       const btns = tabChannelButtons({
         node,
         allItems: layout,
@@ -827,13 +831,14 @@ export function DashboardLayout() {
   const isEmpty = layout.length === 0;
 
   return (
-    <div className="h-full w-full relative">
+    <LayoutRoot>
       {isEmpty && <EmptyWorkspace />}
       <Layout
         model={model}
         factory={factory}
         onRenderTab={onRenderTab}
         onRenderTabSet={onRenderTabSet}
+        icons={LAYOUT_ICONS}
         onModelChange={onModelChange}
         onContextMenu={onContextMenu}
         onExternalDrag={(_event) => {
@@ -872,6 +877,6 @@ export function DashboardLayout() {
             onClose={() => dispatch(panelDialogClosed({ panelId: instanceId }))}
           />
         ))}
-    </div>
+    </LayoutRoot>
   );
 }
