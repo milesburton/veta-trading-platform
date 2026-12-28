@@ -10,6 +10,9 @@ import { useGetMarketCalendarQuery } from "@veta/frontend/store/gatewayApi.ts";
 
 const ALL_VENUES = "all";
 
+// Scrollable region must be keyboard reachable (WCAG 2.1.1).
+const SCROLL_REGION_TAB_INDEX = 0;
+
 export function MarketCalendarPanel() {
   const venueId = useSignal(ALL_VENUES);
   const { data, isError } = useGetMarketCalendarQuery();
@@ -60,7 +63,11 @@ export function MarketCalendarPanel() {
           will be treated as trading days.
         </div>
       )}
-      <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
+      <section
+        aria-label="Upcoming market holidays"
+        tabIndex={SCROLL_REGION_TAB_INDEX}
+        className="flex-1 min-h-0 overflow-auto px-4 py-3"
+      >
         {days.length === 0 && <p className="text-muted">No upcoming holidays listed.</p>}
         <ul className="flex flex-col gap-3">
           {days.map((day) => (
@@ -90,7 +97,7 @@ export function MarketCalendarPanel() {
             </li>
           ))}
         </ul>
-      </div>
+      </section>
       <div className="px-4 py-2 border-t border-panel text-[10px] text-muted shrink-0">
         Early closing times are local to each market. FX has no holiday closures.
       </div>

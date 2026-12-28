@@ -1,5 +1,5 @@
 {
-  "totalComponents": 287,
+  "totalComponents": 288,
   "totalEdges": 251,
   "nodes": [
     {
@@ -1223,6 +1223,12 @@
     {
       "name": "useElementSize",
       "path": "hooks/useElementSize.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useEscapeToClose",
+      "path": "hooks/useEscapeToClose.ts",
       "importCount": 0,
       "importedByCount": 0
     },

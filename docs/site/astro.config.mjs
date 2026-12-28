@@ -201,6 +201,7 @@ export default defineConfig({
                 { label: "Electron E2E", slug: "development/testing/electron" },
                 { label: "Smoke tests", slug: "development/testing/smoke" },
                 { label: "Visual anomalies", slug: "development/testing/visual-anomalies" },
+                { label: "Accessibility (WCAG 2.2 AA)", slug: "development/testing/accessibility" },
                 { label: "Testcontainers", slug: "development/testing/testcontainers" },
                 { label: "k6 load testing", slug: "development/testing/k6-load-testing" },
                 { label: "Continuous load generator", slug: "development/testing/loadgen" },

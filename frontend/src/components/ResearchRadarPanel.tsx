@@ -192,7 +192,10 @@ export function ResearchRadarPanel() {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 px-2 py-1">
+      <p className="sr-only" data-testid="radar-chart-summary">
+        {`Signal scatter of ${filtered.length} symbols: ${counts.long} long, ${counts.short} short, ${counts.neutral} neutral. Top symbols are listed in the table below.`}
+      </p>
+      <div className="flex-1 min-h-0 px-2 py-1" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 8, right: 8, bottom: 8, left: -8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />

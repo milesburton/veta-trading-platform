@@ -78,7 +78,7 @@ describe("LoadTestPanel", () => {
 
     renderPanel();
 
-    fireEvent.change(screen.getByLabelText(/Order Count/i), {
+    fireEvent.change(screen.getByRole("spinbutton", { name: /Order Count/i }), {
       target: { value: "120" },
     });
     fireEvent.change(screen.getByLabelText(/Strategy/i), {

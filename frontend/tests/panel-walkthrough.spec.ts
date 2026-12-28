@@ -26,76 +26,10 @@ import {
   SALES_USER,
 } from "./helpers/GatewayMock.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
+import { ALL_PANEL_IDS } from "./helpers/panelIds.ts";
 import { findErrorMarkers } from "./helpers/screenshotGuard.ts";
 
 const REPORT_DIR = path.resolve(fileURLToPath(import.meta.url), "../../../docs/panel-walkthrough");
-
-// Mirror PANEL_IDS from frontend/src/components/dashboard/panelRegistry.ts.
-// Kept inline (rather than importing) so the spec doesn't need to wire up
-// Vite's import-meta.env at test time.
-const ALL_PANEL_IDS = [
-  "market-ladder",
-  "order-ticket",
-  "order-blotter",
-  "child-orders",
-  "algo-monitor",
-  "observability",
-  "candle-chart",
-  "market-depth",
-  "executions",
-  "decision-log",
-  "market-match",
-  "admin",
-  "news",
-  "news-sources",
-  "order-progress",
-  "market-heatmap",
-  "alerts",
-  "option-pricing",
-  "scenario-matrix",
-  "trade-recommendation",
-  "market-data-sources",
-  "market-feed-control",
-  "research-radar",
-  "instrument-analysis",
-  "signal-explainability",
-  "service-health",
-  "throughput-gauges",
-  "algo-leaderboard",
-  "load-test",
-  "load-gen",
-  "llm-subsystem",
-  "greeks-surface",
-  "vol-profile",
-  "estate-overview",
-  "yield-curve",
-  "price-fan",
-  "demo-day",
-  "spread-analysis",
-  "duration-ladder",
-  "rate-option-pricing",
-  "rates-book",
-  "rates-rfq",
-  "desk-chat",
-  "vol-surface",
-  "basket-order",
-  "client-rfq",
-  "sales-workbench",
-  "product-builder",
-  "product-book",
-  "session-replay",
-  "risk-dashboard",
-  "my-positions",
-  "symbol-search",
-  "dev-tools",
-  "data-depth",
-  "scenarios",
-  "platform-status",
-  "order-routing-sankey",
-  "world-clocks",
-  "market-calendar",
-  "fix-sessions",
-] as const;
 
 type PanelVerdict = {
   panelId: string;

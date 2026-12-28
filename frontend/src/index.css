@@ -323,3 +323,24 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
 .flexlayout__tab {
   overflow: hidden;
 }
+
+/* WCAG 2.5.8: flexlayout's maximise/close/overflow buttons are ~14px.
+   Give them a 24px hit area and restore the focus ring its stylesheet
+   removes (WCAG 2.4.7). */
+.flexlayout__tab_toolbar_button,
+.flexlayout__tab_button_trailing,
+.flexlayout__border_button_trailing,
+.flexlayout__tab_button_overflow {
+  min-width: 24px !important;
+  min-height: 24px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.flexlayout__tab_toolbar_button:focus-visible,
+.flexlayout__tab_button_trailing:focus-visible,
+.flexlayout__tab_button_overflow:focus-visible {
+  outline: 2px solid #10b981 !important;
+  outline-offset: -2px;
+}

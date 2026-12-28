@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { useEscapeToClose } from "@veta/frontend/hooks/useEscapeToClose.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { canAccessPanel } from "./dashboard/panelRegistry.ts";
 import type { PanelId } from "./DashboardLayout.tsx";
@@ -82,6 +83,7 @@ const PANEL_DESCRIPTIONS: Record<PanelId, string> = {
 
 export function ComponentPicker() {
   const open = useSignal(false);
+  useEscapeToClose(open);
   const { activePanelIds, addPanel } = useDashboard();
   const user = useAppSelector((s) => s.auth.user);
   const tradingStyle = useAppSelector((s) => s.auth.limits?.trading_style);
@@ -96,6 +98,8 @@ export function ComponentPicker() {
           open.value = !open.value;
         }}
         title="Add a panel to the workspace"
+        aria-haspopup="true"
+        aria-expanded={open.value}
         className="flex items-center gap-1 text-xs text-label hover:text-secondary transition-colors px-1.5 py-0.5 rounded border border-divider hover:border-muted"
       >
         <span className="text-sm leading-none">⊞</span>

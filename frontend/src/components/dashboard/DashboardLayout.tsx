@@ -602,7 +602,7 @@ export function DashboardLayout() {
             );
             setModel(Model.fromJson(model.toJson() as IJsonModel));
           }}
-          className={`flex items-center justify-center w-4 h-4 rounded transition-colors ${
+          className={`flex items-center justify-center w-6 h-6 rounded transition-colors ${
             isPinned ? "text-amber-400 hover:text-amber-300" : "text-subtle hover:text-label"
           }`}
         >
@@ -716,7 +716,7 @@ export function DashboardLayout() {
           title="Open panel in floating dialog"
           aria-label="Open panel in dialog"
           onClick={doDialog}
-          className="flex items-center justify-center w-5 h-5 text-muted hover:text-secondary transition-colors"
+          className="flex items-center justify-center w-6 h-6 text-muted hover:text-secondary transition-colors"
           style={{ fontSize: "11px" }}
         >
           □
@@ -727,7 +727,7 @@ export function DashboardLayout() {
           title="Open panel in new browser window"
           aria-label="Open panel in new window"
           onClick={doPopOut}
-          className="flex items-center justify-center w-5 h-5 text-muted hover:text-secondary transition-colors"
+          className="flex items-center justify-center w-6 h-6 text-muted hover:text-secondary transition-colors"
           style={{ fontSize: "11px" }}
         >
           ↗

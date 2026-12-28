@@ -207,6 +207,7 @@ export function DevToolsPanel() {
           <div className="space-y-2">
             <div className="flex gap-2">
               <select
+                aria-label="Alert severity"
                 value={customSeverity.value}
                 onChange={(e) => {
                   customSeverity.value = e.target.value as AlertSeverity;
@@ -220,6 +221,7 @@ export function DevToolsPanel() {
                 ))}
               </select>
               <select
+                aria-label="Alert source"
                 value={customSource.value}
                 onChange={(e) => {
                   customSource.value = e.target.value as AlertSource;

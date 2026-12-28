@@ -300,6 +300,7 @@ function ConfigForm(p: ConfigFormProps) {
             min={1}
             max={1000}
             onChange={(e) => (p.ratePerSecond.value = Number(e.target.value))}
+            aria-label="Orders per second"
             data-testid="load-gen-rate-input"
             className="w-20 px-2 py-1 rounded text-[11px] font-mono bg-panel/40 border border-divider text-default"
           />
@@ -334,6 +335,7 @@ function ConfigForm(p: ConfigFormProps) {
           type="text"
           value={p.symbolsCsv.value}
           onChange={(e) => p.onSymbolsChange(e.target.value)}
+          aria-label="Symbols (comma-separated)"
           data-testid="load-gen-symbols-input"
           className="w-full px-2 py-1 rounded text-[11px] font-mono bg-panel/40 border border-divider text-default"
         />
@@ -346,6 +348,7 @@ function ConfigForm(p: ConfigFormProps) {
             value={p.sizeMin.value}
             min={1}
             onChange={(e) => (p.sizeMin.value = Number(e.target.value))}
+            aria-label="Minimum order size (shares)"
             data-testid="load-gen-sizemin-input"
             className="w-24 px-2 py-1 rounded text-[11px] font-mono bg-panel/40 border border-divider text-default"
           />
@@ -355,6 +358,7 @@ function ConfigForm(p: ConfigFormProps) {
             value={p.sizeMax.value}
             min={p.sizeMin.value}
             onChange={(e) => (p.sizeMax.value = Number(e.target.value))}
+            aria-label="Maximum order size (shares)"
             data-testid="load-gen-sizemax-input"
             className="w-24 px-2 py-1 rounded text-[11px] font-mono bg-panel/40 border border-divider text-default"
           />

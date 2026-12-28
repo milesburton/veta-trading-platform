@@ -9,7 +9,7 @@ export function PopOutButton({ panelId }: { panelId: PanelId }) {
       onClick={popOut}
       disabled={isPopOut}
       title="Pop out panel"
-      className="text-subtle hover:text-default transition-colors text-xs disabled:opacity-30"
+      className="inline-flex shrink-0 items-center justify-center min-w-6 min-h-6 text-subtle hover:text-default transition-colors text-xs disabled:opacity-30"
       aria-label="Pop out panel"
     >
       ⬡

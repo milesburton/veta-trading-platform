@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { WCAG_AA_TAGS } from "./helpers/a11y.ts";
 import { DEFAULT_READY_BODY } from "./helpers/constants.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 import { type AnomalyReport, findOverflows } from "./helpers/visualAnomalies.ts";
@@ -36,7 +37,7 @@ async function captureAnomalies(
   scenario: string
 ): Promise<AnomalyReport> {
   const overflows = await findOverflows(page);
-  const axe = await new AxeBuilder({ page }).disableRules(["region"]).analyze();
+  const axe = await new AxeBuilder({ page }).withTags(WCAG_AA_TAGS).analyze();
   const report: AnomalyReport = {
     scenario,
     url: page.url(),
