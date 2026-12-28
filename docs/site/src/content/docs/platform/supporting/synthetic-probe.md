@@ -3,7 +3,7 @@ title: Synthetic probe
 description: External 60s liveness check from the edge server, with a CI mirror that runs after every merge to main.
 ---
 
-The synthetic probe is a small Node script that simulates a user every
+The synthetic probe is a small script (Deno on the edge server, Node in CI) that simulates a user every
 60 seconds. It is the source of truth for "is the deployment URL actually up
 right now". Distinct from per-container healthchecks (which only know about
 themselves) and Prometheus alert rules (which fire on metric thresholds),
@@ -40,8 +40,10 @@ platform was fine because it would skip the tunnel hop.
 
 ## What it checks
 
-Six end-to-end steps per cycle. Total wall-clock budget is roughly one probe
-timeout window plus WebSocket handshake and order lifecycle latency.
+Six end-to-end steps per cycle. Step 6 places a real order, so it runs only when
+`PROBE_SUBMIT_ORDER` is true: CI's post-deploy probe sets it once per merge, and the
+60 s edge timer leaves it off (the run logs `step_skipped`). Total wall-clock budget is
+roughly one probe timeout window plus WebSocket handshake latency.
 
 | # | Step | Expected |
 | --- | --- | --- |
@@ -49,8 +51,8 @@ timeout window plus WebSocket handshake and order lifecycle latency.
 | 2 | `POST /api/gateway/api/user-service/oauth/guest` | HTTP 200, `Set-Cookie: veta_user=…` |
 | 3 | `GET /api/gateway/ready` (with cookie) | HTTP 200, `{"ready":true}` |
 | 4 | `GET /api/gateway/api/user-service/personas` (with cookie) | HTTP 200, non-empty personas list |
-| 5 | `WS /ws/gateway` | At least one `marketUpdate` frame arrives within timeout |
-| 6 | `WS /ws/gateway` | Auth succeeds, order submit returns `orderAck`, terminal `orderEvent` observed |
+| 5 | `WS /ws/gateway` | Authenticates with the guest token, then at least one `marketUpdate` frame arrives within timeout. The gateway sends market data only to signed-in sockets |
+| 6 | `WS /ws/gateway` (only with `PROBE_SUBMIT_ORDER`) | Auth succeeds, order submit returns `orderAck`, terminal `orderEvent` observed |
 
 After the steps, pass or fail, the probe calls `DELETE /api/gateway/api/user-service/sessions`
 with its guest cookie, so it leaves no live session behind and user-service's guest purge removes
@@ -111,6 +113,7 @@ resets the counter.
 | `FAIL_THRESHOLD` | `3` | Consecutive failures before alerting (3 × 60 s ≈ 3 min) |
 | `PROBE_BASE_URL` | `https://veta.mnetcs.com` | Override for testing |
 | `PROBE_TIMEOUT_MS` | `10000` | Per-step timeout |
+| `PROBE_SUBMIT_ORDER` | off | `true`, `1`, `yes` or `on` runs step 6, which places a real order |
 
 ## CI mirror
 
@@ -122,11 +125,13 @@ commits and pushes that change nothing a Docker image is built from. Otherwise i
    the probe is skipped if CI fails or is cancelled.
 2. Polls the gateway `/health` endpoint until its reported commit SHA matches the
    merged commit, which means the server auto-pull timer has rolled out the new images.
-   If a newer commit goes live first, the run logs a notice and skips the probe. The
-   newer commit's own run probes it. Probe runs are never cancelled (one concurrency
-   group per commit).
-3. Runs `synthetic-probe/probe.ts` against the deployment URL with
-   up to 3 retries (30 s apart) to absorb deploy jitter.
+   If a newer commit that contains it goes live first (usually the release-please commit,
+   whose own run skips the probe), it probes that build instead. It waits up to 45 minutes,
+   because merge to live usually takes 30 to 40. Probe runs are never cancelled (one
+   concurrency group per commit).
+3. Runs `synthetic-probe/probe.ts` with `PROBE_SUBMIT_ORDER=true` (the full order
+   journey) against the deployment URL, with up to 3 retries (30 s apart) to absorb
+   deploy jitter.
 4. Fails the workflow on persistent failure, so the standard GH email goes
    out.
 
@@ -166,7 +171,7 @@ sudo rm /var/lib/veta-probe/consecutive_failures
 
 - ~3 HTTPS requests per minute against the deployment URL
 - ~1 KB JSON written to journald per cycle
-- One Node cold start per cycle (no daemon)
+- One Deno cold start per cycle (no daemon)
 - Total: negligible on the edge server (single-digit MB RSS during the probe
   run, idle the rest of the minute)
 
@@ -183,7 +188,7 @@ sudo rm /var/lib/veta-probe/consecutive_failures
 
 ## Source
 
-- `synthetic-probe/probe.ts`: Node script
+- `synthetic-probe/probe.ts`: the probe (Deno or Node 24)
 - `synthetic-probe/alert.sh`: failure / recovery handler
 - `synthetic-probe/deploy/`: systemd units
 - `synthetic-probe/README.md`: install instructions

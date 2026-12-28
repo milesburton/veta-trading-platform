@@ -17,8 +17,9 @@
 //   2. POST /api/gateway/api/user-service/oauth/guest → 200, sets veta_user
 //   3. GET  /api/gateway/ready  (with cookie) → 200, ready:true
 //   4. GET  /api/gateway/api/user-service/personas → 200, non-empty list
-//   5. WS   /ws/gateway → a marketUpdate frame arrives within the timeout
+//   5. WS   /ws/gateway → authenticate, then a marketUpdate frame arrives within the timeout
 //   6. WS   /ws/gateway → authenticate, submit order, observe terminal orderEvent
+//      (only when PROBE_SUBMIT_ORDER is true: it places a real order)
 //   then DELETE /api/gateway/api/user-service/sessions, so no guest session is left behind
 //
 // Steps 4 and 5 were added after the 2026-05-28 outage, which surfaced
@@ -28,6 +29,12 @@
 
 const BASE_URL = process.env.PROBE_BASE_URL ?? "https://veta.mnetcs.com";
 const TIMEOUT_MS = Number(process.env.PROBE_TIMEOUT_MS) || 10_000;
+const SUBMIT_ORDER = submitOrderEnabled(process.env.PROBE_SUBMIT_ORDER);
+
+/** Step 6 places a real order, so it runs only when PROBE_SUBMIT_ORDER is true, 1, yes or on. */
+function submitOrderEnabled(value: string | undefined): boolean {
+  return /^(true|1|yes|on)$/i.test(value?.trim() ?? "");
+}
 
 interface StepResult {
   step: number;
@@ -282,9 +289,16 @@ async function step4Personas(cookie: string | null): Promise<StepResult> {
   }
 }
 
-async function step5MarketFeed(): Promise<StepResult> {
+/** The session token inside a `veta_user=<token>` cookie. */
+function tokenFromCookie(cookie: string | null): string | null {
+  return cookie?.match(/^veta_user=(.+)$/)?.[1] ?? null;
+}
+
+// The gateway sends market data only to signed-in sockets, so the socket authenticates first.
+async function step5MarketFeed(cookie: string | null): Promise<StepResult> {
   const t0 = nowMs();
   const name = "market_feed";
+  const token = tokenFromCookie(cookie);
   const wsUrl = `${BASE_URL.replace(/^http/, "ws")}/ws/gateway`;
   let ws: WebSocket;
   try {
@@ -303,6 +317,9 @@ async function step5MarketFeed(): Promise<StepResult> {
       const timer = setTimeout(() => {
         reject(new Error(`no marketUpdate frame within ${TIMEOUT_MS}ms (feed disconnected?)`));
       }, TIMEOUT_MS);
+      ws.onopen = () => {
+        if (token) ws.send(JSON.stringify({ type: "authenticate", payload: { token } }));
+      };
       ws.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(ev.data as string) as { event?: string };
@@ -349,8 +366,7 @@ async function step6OrderJourney(cookie: string | null): Promise<StepResult> {
       error: "missing session cookie from guest login",
     };
   }
-  const tokenMatch = cookie.match(/^veta_user=(.+)$/);
-  const token = tokenMatch ? tokenMatch[1] : null;
+  const token = tokenFromCookie(cookie);
   if (!token) {
     return {
       step: 6,
@@ -501,12 +517,10 @@ async function endSession(cookie: string | null): Promise<void> {
 
 type Step = (cookie: string | null) => Promise<StepResult>;
 
-const STEPS_AFTER_LOGIN: Step[] = [
-  step3GatewayReady,
-  step4Personas,
-  () => step5MarketFeed(),
-  step6OrderJourney,
-];
+function stepsAfterLogin(submitOrder: boolean): Step[] {
+  const steps: Step[] = [step3GatewayReady, step4Personas, step5MarketFeed];
+  return submitOrder ? [...steps, step6OrderJourney] : steps;
+}
 
 function finish(runStart: number, failedAtStep?: number): never | void {
   if (failedAtStep === undefined) {
@@ -518,7 +532,8 @@ function finish(runStart: number, failedAtStep?: number): never | void {
 }
 
 async function runAfterLogin(cookie: string | null): Promise<number | undefined> {
-  for (const [i, step] of STEPS_AFTER_LOGIN.entries()) {
+  if (!SUBMIT_ORDER) emit({ event: "step_skipped", step: 6, reason: "PROBE_SUBMIT_ORDER is off" });
+  for (const [i, step] of stepsAfterLogin(SUBMIT_ORDER).entries()) {
     const result = await step(cookie);
     emit({ event: "step", ...result });
     if (result.outcome === "fail") return i + 3;
@@ -547,6 +562,8 @@ if (import.meta.main) {
 }
 
 export {
+  stepsAfterLogin,
+  submitOrderEnabled,
   step1Root,
   step2GuestLogin,
   step3GatewayReady,
