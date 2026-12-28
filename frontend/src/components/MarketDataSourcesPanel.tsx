@@ -110,7 +110,7 @@ export function MarketDataSourcesPanel() {
             <div className="flex items-center gap-2 mb-1">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
-                  src.enabled ? "bg-emerald-500" : "bg-subtle"
+                  src.enabled ? "bg-emerald-500" : "border border-muted"
                 }`}
               />
               <span className="text-[11px] font-semibold text-secondary">{src.label}</span>

@@ -154,7 +154,7 @@ export function MarketFeedControlPanel() {
         {/* ── Market Hours ── */}
         <div className="px-4 pt-3 pb-2 border-b border-panel/60">
           <div className="text-[10px] font-semibold text-muted uppercase tracking-wide mb-2">
-            Market Hours <span className="text-divider normal-case font-normal">(US Eastern)</span>
+            Market Hours <span className="text-muted normal-case font-normal">(US Eastern)</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {EXCHANGES.map((ex) => (

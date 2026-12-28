@@ -126,7 +126,7 @@ export function OrderRoutingSankeyPanel() {
       </div>
       <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
         {!hasFlow ? (
-          <div className="flex h-full items-center justify-center text-divider text-[11px]">
+          <div className="flex h-full items-center justify-center text-muted text-[11px]">
             No filled child orders yet
           </div>
         ) : showTable.value ? (

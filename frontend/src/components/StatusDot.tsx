@@ -9,20 +9,25 @@ const STATE_LABEL: Record<ServiceState, string> = {
   unknown: "Unknown",
 };
 
-export function StatusDot({ state, className = "" }: { state: ServiceState; className?: string }) {
-  function cls(s: ServiceState) {
-    if (s === "ok") return "bg-emerald-400 shadow-[0_0_6px_#34d399]";
-    if (s === "warn") return "bg-amber-400 shadow-[0_0_6px_#fbbf24]";
-    if (s === "error") return "bg-red-500 shadow-[0_0_6px_#f87171]";
-    if (s === "starting") return "bg-sky-400 shadow-[0_0_6px_#38bdf8] animate-pulse";
-    return "bg-muted";
-  }
+// WCAG 1.4.1: each state has its own shape as well as its own colour.
+const STATE_SHAPE: Record<ServiceState, string> = {
+  ok: "rounded-full bg-emerald-400",
+  warn: "rotate-45 bg-amber-400",
+  error: "bg-red-500",
+  starting: "rounded-full border border-sky-400 animate-pulse",
+  standby: "rounded-full border border-muted",
+  unknown: "rounded-full border border-muted",
+};
 
+export function StatusDot({ state, className = "" }: { state: ServiceState; className?: string }) {
+  const label = STATE_LABEL[state] ?? state;
   return (
     <span
       role="img"
-      aria-label={STATE_LABEL[state] ?? state}
-      className={`inline-block w-1.5 h-1.5 rounded-full ${cls(state)} ${className}`}
+      aria-label={label}
+      title={label}
+      data-shape={state}
+      className={`inline-block w-2 h-2 ${STATE_SHAPE[state] ?? STATE_SHAPE.unknown} ${className}`}
     />
   );
 }

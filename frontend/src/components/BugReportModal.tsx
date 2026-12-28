@@ -457,7 +457,7 @@ export function BugReportModal({ open, onClose }: Props) {
                 type="submit"
                 data-testid="bug-report-submit"
                 disabled={isLoading}
-                className="inline-flex items-center gap-2 rounded bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-900/60"
+                className="inline-flex items-center gap-2 rounded bg-emerald-700 px-4 py-1.5 text-xs font-medium text-white hover:brightness-90 disabled:cursor-not-allowed disabled:bg-emerald-900/60"
               >
                 {isLoading && (
                   <span className="h-3 w-3 rounded-full border border-white/60 border-t-transparent animate-spin" />

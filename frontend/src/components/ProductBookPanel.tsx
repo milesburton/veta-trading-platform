@@ -236,7 +236,7 @@ export function ProductBookPanel() {
                         {product.issuedAt ? (
                           new Date(product.issuedAt).toLocaleDateString()
                         ) : (
-                          <span className="text-divider">n/a</span>
+                          <span className="text-muted">n/a</span>
                         )}
                       </td>
                       <td
@@ -267,7 +267,7 @@ export function ProductBookPanel() {
                             <button
                               type="button"
                               onClick={() => void handleUnwind(product)}
-                              className="px-1.5 py-0.5 rounded text-[9px] bg-divider hover:bg-subtle text-default transition-colors"
+                              className="px-1.5 py-0.5 rounded text-[9px] bg-divider hover:brightness-125 text-default transition-colors"
                             >
                               Unwind
                             </button>
@@ -338,7 +338,7 @@ export function ProductBookPanel() {
                                   <td className="pr-3 py-0.5 font-mono text-[9px]">{leg.legId}</td>
                                   <td className="pr-3 py-0.5">
                                     <span
-                                      className={`px-1 py-0.5 rounded text-[8px] font-semibold ${
+                                      className={`px-1 py-0.5 rounded text-3xs font-semibold ${
                                         leg.type === "equity"
                                           ? "bg-sky-900/60 text-sky-300"
                                           : leg.type === "bond"
@@ -359,7 +359,7 @@ export function ProductBookPanel() {
                                     {leg.quantity != null ? (
                                       leg.quantity.toLocaleString()
                                     ) : (
-                                      <span className="text-divider">n/a</span>
+                                      <span className="text-muted">n/a</span>
                                     )}
                                   </td>
                                 </tr>

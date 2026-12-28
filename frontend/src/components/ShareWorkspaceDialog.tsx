@@ -54,7 +54,7 @@ export function ShareWorkspaceDialog({
             type="button"
             title="Share workspace and copy link"
             onClick={onConfirm}
-            className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs transition-colors"
+            className="px-3 py-1.5 rounded bg-emerald-700 hover:brightness-90 text-white text-xs transition-colors"
           >
             Share &amp; copy link
           </button>

@@ -144,7 +144,7 @@ function RecommendationRow({ rec }: { rec: Recommendation }) {
             {rec.scoringMode && (
               <div className="text-[10px]">
                 <span
-                  className={`px-1 py-0.5 rounded text-[8px] ${
+                  className={`px-1 py-0.5 rounded text-3xs ${
                     rec.scoringMode === "signal-driven"
                       ? "bg-blue-900/40 text-blue-400"
                       : "bg-panel text-muted"
@@ -287,7 +287,7 @@ export function TradeRecommendationPanel() {
               .map((f) => (
                 <span
                   key={f.name}
-                  className={`text-[8px] px-1 py-0.5 rounded ${
+                  className={`text-3xs px-1 py-0.5 rounded ${
                     f.contribution > 0
                       ? "bg-emerald-900/40 text-emerald-400"
                       : "bg-red-900/40 text-red-400"

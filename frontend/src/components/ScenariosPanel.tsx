@@ -240,7 +240,7 @@ function NewScenarioForm({ onCancel }: { onCancel: () => void }) {
           type="button"
           onClick={handleSave}
           disabled={isLoading}
-          className="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white disabled:opacity-50"
+          className="px-3 py-1 rounded bg-emerald-700 hover:brightness-90 text-white disabled:opacity-50"
           data-testid="scenario-save-btn"
         >
           {isLoading ? "Saving…" : "Save"}

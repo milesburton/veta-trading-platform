@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetQuoteMutation } from "@veta/frontend/store/analyticsApi.ts";
@@ -19,6 +20,22 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+type SensitivityRow = {
+  spot: string;
+  delta: number;
+  "gamma×100": number;
+  theta: number;
+  vega: number;
+};
+
+const SENSITIVITY_COLUMNS: ChartColumn<SensitivityRow>[] = [
+  { label: "Spot", value: (r) => r.spot },
+  { label: "Delta", value: (r) => r.delta.toFixed(4) },
+  { label: "Gamma ×100", value: (r) => r["gamma×100"].toFixed(4) },
+  { label: "Theta", value: (r) => r.theta.toFixed(4) },
+  { label: "Vega", value: (r) => r.vega.toFixed(4) },
+];
 
 function normCdf(x: number): number {
   const sign = x < 0 ? -1 : 1;
@@ -393,64 +410,70 @@ export function OptionPricingPanel() {
               <div className="text-[10px] text-muted uppercase tracking-wide mb-1">
                 Greeks vs Spot (±30%)
               </div>
-              <ResponsiveContainer width="100%" height={170}>
-                <LineChart
-                  data={sensitivityData}
-                  margin={{ top: 4, right: 8, left: -20, bottom: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-                  <XAxis
-                    dataKey="spot"
-                    tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }}
-                    interval={4}
-                  />
-                  <YAxis tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }} />
-                  <Tooltip
-                    contentStyle={CHART_TOOLTIP_STYLE}
-                    formatter={(val: number, name: string) => [val.toFixed(5), name]}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 8, paddingTop: 4 }} />
-                  <Line
-                    type="monotone"
-                    dataKey="delta"
-                    stroke={COLOR.UP}
-                    dot={false}
-                    strokeWidth={1.5}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="gamma×100"
-                    stroke="#60a5fa"
-                    dot={false}
-                    strokeWidth={1.5}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="theta"
-                    stroke={COLOR.DOWN}
-                    dot={false}
-                    strokeWidth={1.5}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="vega"
-                    stroke="#a78bfa"
-                    dot={false}
-                    strokeWidth={1.5}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              <ChartFigure
+                title="Greeks across spot"
+                columns={SENSITIVITY_COLUMNS}
+                rows={sensitivityData}
+              >
+                <ResponsiveContainer width="100%" height={170}>
+                  <LineChart
+                    data={sensitivityData}
+                    margin={{ top: 4, right: 8, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                    <XAxis
+                      dataKey="spot"
+                      tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }}
+                      interval={4}
+                    />
+                    <YAxis tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }} />
+                    <Tooltip
+                      contentStyle={CHART_TOOLTIP_STYLE}
+                      formatter={(val: number, name: string) => [val.toFixed(5), name]}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 8, paddingTop: 4 }} />
+                    <Line
+                      type="monotone"
+                      dataKey="delta"
+                      stroke={COLOR.UP}
+                      dot={false}
+                      strokeWidth={1.5}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="gamma×100"
+                      stroke="#60a5fa"
+                      dot={false}
+                      strokeWidth={1.5}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="theta"
+                      stroke={COLOR.DOWN}
+                      dot={false}
+                      strokeWidth={1.5}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="vega"
+                      stroke="#a78bfa"
+                      dot={false}
+                      strokeWidth={1.5}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </ChartFigure>
             </div>
           )}
 
-          <div className="text-[9px] text-divider text-right">
+          <div className="text-[9px] text-muted text-right">
             Computed {formatUtcTime(result.value.computedAt)} · EWMA vol
           </div>
         </div>
       )}
 
       {!result.value && (
-        <div className="flex-1 flex items-center justify-center text-divider text-[11px]">
+        <div className="flex-1 flex items-center justify-center text-muted text-[11px]">
           Enter parameters and click Price Option
         </div>
       )}

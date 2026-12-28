@@ -407,7 +407,7 @@ export function BasketOrderPanel() {
           type="button"
           disabled={!canSubmit}
           onClick={handleSubmit}
-          className="w-full py-2.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-900/50 disabled:cursor-not-allowed text-white mt-auto"
+          className="w-full py-2.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors bg-emerald-700 hover:brightness-90 disabled:bg-emerald-900/50 disabled:cursor-not-allowed text-white mt-auto"
         >
           {submitting.value
             ? "Submitting…"

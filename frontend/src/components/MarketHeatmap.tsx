@@ -529,7 +529,7 @@ export function MarketHeatmap() {
   return (
     <div
       data-testid="market-heatmap-panel"
-      className="flex flex-col h-full bg-[#0d1117] text-primary select-none"
+      className="flex flex-col h-full bg-surface text-primary select-none"
     >
       <div className="px-3 py-1.5 border-b border-panel flex items-center gap-3 shrink-0 text-[11px]">
         {isDrilled ? (
@@ -601,7 +601,7 @@ export function MarketHeatmap() {
 
       <div
         ref={wrapRef}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative bg-[#0d1117]"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative bg-heat-bg"
       >
         <svg
           width="100%"

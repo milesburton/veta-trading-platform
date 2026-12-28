@@ -63,7 +63,7 @@ function ExpiryDialog({ expiresAt }: { expiresAt: number }) {
             data-testid="session-extend-btn"
             disabled={isLoading}
             onClick={() => void extend()}
-            className="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 rounded bg-emerald-700 hover:brightness-90 text-white text-xs transition-colors disabled:opacity-50"
           >
             Stay signed in
           </button>

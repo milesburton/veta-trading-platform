@@ -74,7 +74,7 @@ function TradeButtons({ rfq, q, act }: { rfq: RatesRfq; q: DealerQuote; act: Act
           disabled={!live}
           onClick={() => trade("sell")}
           data-testid={`rfq-hit-${q.dealerId}`}
-          className={`${BUTTON} bg-red-800 text-white hover:bg-red-700`}
+          className={`${BUTTON} bg-red-700 text-white hover:brightness-90`}
         >
           Hit
         </button>
@@ -85,7 +85,7 @@ function TradeButtons({ rfq, q, act }: { rfq: RatesRfq; q: DealerQuote; act: Act
           disabled={!live}
           onClick={() => trade("buy")}
           data-testid={`rfq-lift-${q.dealerId}`}
-          className={`${BUTTON} bg-emerald-800 text-white hover:bg-emerald-700`}
+          className={`${BUTTON} bg-emerald-700 text-white hover:brightness-90`}
         >
           Lift
         </button>
@@ -190,7 +190,7 @@ function CounterForm({ rfq, act }: { rfq: RatesRfq; act: Act }) {
       />
       <button
         type="button"
-        className={`${BUTTON} bg-amber-700 text-white hover:bg-amber-600`}
+        className={`${BUTTON} bg-amber-700 text-white hover:brightness-90`}
         disabled={at.value === ""}
         data-testid="rfq-counter-btn"
         onClick={() =>

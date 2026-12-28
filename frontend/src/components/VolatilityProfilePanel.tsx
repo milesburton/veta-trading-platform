@@ -5,6 +5,7 @@
  * with a reference line at the rolling vol baseline.
  * Auto-polls every 60 seconds via RTK Query.
  */
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetVolProfileQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
@@ -21,6 +22,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+const VOL_COLUMNS: ChartColumn<{ ts: number; vol: number }>[] = [
+  { label: "Time (UTC)", value: (r) => formatUtcTime(r.ts) },
+  { label: "Volatility", value: (r) => r.vol.toFixed(4) },
+];
 
 interface TooltipPayloadItem {
   name: string;
@@ -122,57 +128,65 @@ export function VolatilityProfilePanel() {
       {/* Chart */}
       {chartData && chartData.length > 0 ? (
         <div className="flex-1 min-h-0 px-2 py-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 4, right: 16, bottom: 16, left: -8 }}>
-              <defs>
-                <linearGradient id="volGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={COLOR.LIMIT} stopOpacity={0.25} />
-                  <stop offset="95%" stopColor={COLOR.LIMIT} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-              <XAxis dataKey="ts" type="number" domain={["dataMin", "dataMax"]} scale="time" hide />
-              <YAxis
-                tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
-                tickFormatter={(v: number) => `${(v * 100).toFixed(1)}%`}
-                width={40}
-              />
-              <Tooltip content={<VolTooltip />} />
-              {data && (
-                <ReferenceLine
-                  y={data.rollingVol}
-                  stroke={COLOR.CHART_AXIS}
-                  strokeDasharray="4 2"
-                  label={{
-                    value: `Rolling ${(data.rollingVol * 100).toFixed(1)}%`,
-                    fill: COLOR.CHART_AXIS,
-                    fontSize: 8,
-                    position: "insideTopRight",
-                  }}
+          <ChartFigure title="Volatility profile" columns={VOL_COLUMNS} rows={chartData}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData} margin={{ top: 4, right: 16, bottom: 16, left: -8 }}>
+                <defs>
+                  <linearGradient id="volGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={COLOR.LIMIT} stopOpacity={0.25} />
+                    <stop offset="95%" stopColor={COLOR.LIMIT} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                <XAxis
+                  dataKey="ts"
+                  type="number"
+                  domain={["dataMin", "dataMax"]}
+                  scale="time"
+                  hide
                 />
-              )}
-              <Area
-                type="monotone"
-                dataKey="vol"
-                stroke={COLOR.LIMIT}
-                strokeWidth={1.5}
-                fill="url(#volGradient)"
-                dot={false}
-                isAnimationActive={false}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+                <YAxis
+                  tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
+                  tickFormatter={(v: number) => `${(v * 100).toFixed(1)}%`}
+                  width={40}
+                />
+                <Tooltip content={<VolTooltip />} />
+                {data && (
+                  <ReferenceLine
+                    y={data.rollingVol}
+                    stroke={COLOR.CHART_AXIS}
+                    strokeDasharray="4 2"
+                    label={{
+                      value: `Rolling ${(data.rollingVol * 100).toFixed(1)}%`,
+                      fill: COLOR.CHART_AXIS,
+                      fontSize: 8,
+                      position: "insideTopRight",
+                    }}
+                  />
+                )}
+                <Area
+                  type="monotone"
+                  dataKey="vol"
+                  stroke={COLOR.LIMIT}
+                  strokeWidth={1.5}
+                  fill="url(#volGradient)"
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </ChartFigure>
         </div>
       ) : (
         !isFetching && (
-          <div className="flex-1 flex items-center justify-center text-divider text-[11px]">
+          <div className="flex-1 flex items-center justify-center text-muted text-[11px]">
             {error ? "Could not load volatility data" : "Select a symbol to view vol profile"}
           </div>
         )
       )}
 
       {data && (
-        <div className="px-4 py-1.5 border-t border-panel shrink-0 text-[9px] text-divider">
+        <div className="px-4 py-1.5 border-t border-panel shrink-0 text-[9px] text-muted">
           {formatUtcTime(data.computedAt)} · EWMA λ=0.94 · Auto-refreshes every 60s
         </div>
       )}

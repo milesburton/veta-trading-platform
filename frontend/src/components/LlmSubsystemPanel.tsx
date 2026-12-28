@@ -225,7 +225,7 @@ export function LlmSubsystemPanel() {
           </div>
         </section>
 
-        <div className="text-[9px] text-divider border-t border-panel pt-2 italic">
+        <div className="text-[9px] text-muted border-t border-panel pt-2 italic">
           All outputs are advisory only. The LLM is not the source of truth for trading decisions.
         </div>
       </div>

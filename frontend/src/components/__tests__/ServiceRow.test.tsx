@@ -25,7 +25,30 @@ describe("StatusDot", () => {
     expect(container.firstChild).toHaveClass("bg-red-500");
 
     rerender(<StatusDot state="unknown" />);
-    expect(container.firstChild).toHaveClass("bg-muted");
+    expect(container.firstChild).toHaveClass("border-muted");
+  });
+
+  it("gives every state a distinct shape, not just a colour (WCAG 1.4.1)", () => {
+    const shapeOf = (state: "ok" | "warn" | "error" | "starting" | "unknown") => {
+      const { container, unmount } = render(<StatusDot state={state} />);
+      const el = container.firstChild as HTMLElement;
+      const shape = [
+        el.classList.contains("rounded-full") ? "round" : "square",
+        el.classList.contains("rotate-45") ? "diamond" : "",
+        el.classList.contains("border") ? "hollow" : "filled",
+        el.classList.contains("animate-pulse") ? "pulse" : "",
+      ].join("-");
+      unmount();
+      return shape;
+    };
+    const shapes = (["ok", "warn", "error", "starting", "unknown"] as const).map(shapeOf);
+    expect(new Set(shapes).size).toBe(shapes.length);
+  });
+
+  it("exposes its state as text", () => {
+    const { container } = render(<StatusDot state="warn" />);
+    expect(container.firstChild).toHaveAttribute("aria-label", "Warning");
+    expect(container.firstChild).toHaveAttribute("title", "Warning");
   });
 });
 
@@ -64,7 +87,7 @@ describe("ServiceRow", () => {
     expect(screen.getByText("unavailable")).toBeInTheDocument();
 
     const dot = container.querySelector("span.inline-block");
-    expect(dot).toHaveClass("bg-muted");
+    expect(dot).toHaveClass("border-muted");
   });
 
   it("falls back to lastChecked time or dash", () => {

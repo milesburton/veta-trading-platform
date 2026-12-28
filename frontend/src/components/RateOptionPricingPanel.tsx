@@ -374,7 +374,7 @@ function Result({ r }: { r: RateOptionResponse }) {
       {caplets.length > 0 && (
         <Caplets rows={caplets} label={view.capletsLabel} formatVol={unit.format} />
       )}
-      <div className="text-[9px] text-divider text-right">
+      <div className="text-[9px] text-muted text-right">
         Computed {formatUtcTime(r.computedAt)} ·{" "}
         {r.volType === "normal" ? "Bachelier normal vol" : "Black-76 lognormal vol"}
         {r.smile ? ", SABR smile" : ""}
@@ -479,7 +479,7 @@ function Actions({
         type="submit"
         disabled={loading}
         data-testid="rate-option-price-btn"
-        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
       >
         {loading ? "Computing…" : "Price Option"}
       </button>
@@ -610,7 +610,7 @@ function SingleOption() {
       {result.value ? (
         <Result r={result.value} />
       ) : (
-        <div className="flex flex-1 items-center justify-center text-divider text-[11px]">
+        <div className="flex flex-1 items-center justify-center text-muted text-[11px]">
           Choose an instrument and click Price Option
         </div>
       )}

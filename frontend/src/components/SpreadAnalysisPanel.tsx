@@ -125,7 +125,7 @@ export function SpreadAnalysisPanel() {
         type="button"
         onClick={handleCompute}
         disabled={isLoading}
-        className="w-full rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+        className="w-full rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
       >
         {isLoading ? "Computing…" : "Compute Spreads"}
       </button>

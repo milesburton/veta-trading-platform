@@ -149,7 +149,7 @@ function Actions({ busy, onPreview }: { busy: boolean; onPreview: () => void }) 
         type="submit"
         disabled={busy}
         data-testid="rates-book-btn"
-        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
       >
         Book trade
       </button>

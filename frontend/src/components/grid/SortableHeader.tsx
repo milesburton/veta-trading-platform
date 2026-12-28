@@ -52,7 +52,7 @@ export function SortableHeader({
         {children}
         <span
           className={`text-[9px] tabular-nums w-2.5 inline-block ${
-            isActive ? "text-sky-400" : "text-divider group-hover:text-muted"
+            isActive ? "text-sky-400" : "text-muted group-hover:text-label"
           }`}
           aria-hidden="true"
         >

@@ -27,7 +27,7 @@ export function ConnectionLostBanner() {
         type="button"
         data-testid="connection-lost-reconnect"
         onClick={() => dispatch(reconnectGateway())}
-        className="shrink-0 px-3 py-0.5 rounded bg-amber-700 hover:bg-amber-600 text-white text-[11px] font-semibold uppercase tracking-wide transition-colors"
+        className="shrink-0 px-3 py-0.5 rounded bg-amber-700 hover:brightness-90 text-white text-[11px] font-semibold uppercase tracking-wide transition-colors"
       >
         Try reconnect
       </button>

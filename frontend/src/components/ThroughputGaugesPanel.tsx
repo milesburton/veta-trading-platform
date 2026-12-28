@@ -1,4 +1,6 @@
 import { useSignal } from "@preact/signals-react";
+import { ORDER_RATE_COLUMNS } from "@veta/frontend/components/chartColumns.ts";
+import { ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { alertAdded } from "@veta/frontend/store/alertsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
@@ -250,31 +252,37 @@ export function ThroughputGaugesPanel() {
         <div className="text-[10px] text-muted mb-1 font-mono">
           Orders rate (per-second, last 60 s)
         </div>
-        <div className="flex-1 min-h-[60px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={sparkline.value} margin={{ top: 2, right: 4, left: 0, bottom: 2 }}>
-              <XAxis dataKey="t" hide />
-              <Tooltip
-                contentStyle={{
-                  background: COLOR.CHART_TOOLTIP_BG,
-                  border: "1px solid #374151",
-                  borderRadius: 4,
-                  fontSize: 10,
-                  color: "rgb(var(--gray-300))",
-                }}
-                labelFormatter={(v) => `${v}s ago`}
-                formatter={(v: number) => [v, "orders"]}
-              />
-              <Line
-                type="monotone"
-                dataKey="count"
-                stroke={metrics.value.ordersPerMin > ORDER_FLOOD ? COLOR.DOWN : COLOR.LIMIT}
-                strokeWidth={1.5}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+        <div className="flex-1 min-h-15">
+          <ChartFigure
+            title="Orders per second, last 60 seconds"
+            columns={ORDER_RATE_COLUMNS}
+            rows={sparkline.value}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={sparkline.value} margin={{ top: 2, right: 4, left: 0, bottom: 2 }}>
+                <XAxis dataKey="t" hide />
+                <Tooltip
+                  contentStyle={{
+                    background: COLOR.CHART_TOOLTIP_BG,
+                    border: "1px solid #374151",
+                    borderRadius: 4,
+                    fontSize: 10,
+                    color: "rgb(var(--gray-300))",
+                  }}
+                  labelFormatter={(v) => `${v}s ago`}
+                  formatter={(v: number) => [v, "orders"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="count"
+                  stroke={metrics.value.ordersPerMin > ORDER_FLOOD ? COLOR.DOWN : COLOR.LIMIT}
+                  strokeWidth={1.5}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartFigure>
         </div>
       </div>
     </div>

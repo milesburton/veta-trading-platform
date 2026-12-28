@@ -659,7 +659,7 @@ function StrategyResult({ r }: { r: RateOptionStrategyResponse }) {
         />
       )}
       <Profile r={r} />
-      <div className="text-[9px] text-divider text-right">
+      <div className="text-[9px] text-muted text-right">
         Computed {formatUtcTime(r.computedAt)} ·{" "}
         {r.volType === "normal" ? "Bachelier normal vol" : "Black-76"}
         {r.smileCurve ? " with a SABR smile" : ", one flat vol"}, forwards moved in parallel
@@ -683,7 +683,7 @@ function Actions({
         type="submit"
         disabled={loading}
         data-testid="rate-strategy-price-btn"
-        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+        className="flex-1 rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
       >
         {loading ? "Computing…" : "Price Strategy"}
       </button>
@@ -780,7 +780,7 @@ export function RateOptionStrategyBuilder() {
       {result.value ? (
         <StrategyResult r={result.value} />
       ) : (
-        <div className="flex flex-1 items-center justify-center text-divider text-[11px]">
+        <div className="flex flex-1 items-center justify-center text-muted text-[11px]">
           Choose a strategy and click Price Strategy
         </div>
       )}

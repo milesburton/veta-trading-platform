@@ -281,7 +281,7 @@ export function ProductBuilderPanel() {
           <button
             type="button"
             onClick={addLeg}
-            className="self-end px-3 py-1 text-xs bg-sky-700 hover:bg-sky-600 text-white rounded transition-colors"
+            className="self-end px-3 py-1 text-xs bg-sky-700 hover:brightness-90 text-white rounded transition-colors"
           >
             + Add
           </button>
@@ -367,7 +367,7 @@ export function ProductBuilderPanel() {
             type="button"
             disabled={busy.value || !name.value.trim()}
             onClick={handleSaveDraft}
-            className="px-3 py-1.5 text-xs font-semibold rounded bg-divider hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed text-secondary transition-colors"
+            className="px-3 py-1.5 text-xs font-semibold rounded bg-divider hover:brightness-125 disabled:opacity-40 disabled:cursor-not-allowed text-secondary transition-colors"
           >
             {busy.value ? "Saving…" : "Save Draft"}
           </button>
@@ -383,7 +383,7 @@ export function ProductBuilderPanel() {
             type="button"
             disabled={!canIssue}
             onClick={handleIssue}
-            className="px-3 py-1.5 text-xs font-semibold rounded bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
+            className="px-3 py-1.5 text-xs font-semibold rounded bg-emerald-700 hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors"
           >
             Issue
           </button>

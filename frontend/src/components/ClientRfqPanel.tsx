@@ -244,14 +244,14 @@ export function ClientRfqPanel() {
                             <button
                               type="button"
                               onClick={() => handleConfirm(rfq.rfqId)}
-                              className="px-2 py-0.5 text-[10px] rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold transition-colors"
+                              className="px-2 py-0.5 text-[10px] rounded bg-emerald-700 hover:brightness-90 text-white font-semibold transition-colors"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => handleReject(rfq.rfqId)}
-                              className="px-2 py-0.5 text-[10px] rounded bg-red-800 hover:bg-red-700 text-white font-semibold transition-colors"
+                              className="px-2 py-0.5 text-[10px] rounded bg-red-700 hover:brightness-90 text-white font-semibold transition-colors"
                             >
                               Reject
                             </button>

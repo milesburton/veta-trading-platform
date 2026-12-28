@@ -1005,7 +1005,7 @@ export function OrderTicket() {
         ) : (
           <fieldset>
             <legend className="block text-xs text-muted mb-1">
-              Side <span className="text-divider">(B / S)</span>
+              Side <span className="text-muted">(B / S)</span>
             </legend>
             <div className="flex gap-2">
               <button
@@ -1019,7 +1019,7 @@ export function OrderTicket() {
                 }}
                 className={`flex-1 py-2 text-xs font-semibold rounded border transition-colors ${
                   activeSide === "BUY"
-                    ? "bg-emerald-700 border-emerald-500 text-emerald-100"
+                    ? "bg-emerald-700 border-emerald-500 text-white"
                     : "bg-panel border-divider text-label hover:border-emerald-700"
                 }`}
               >
@@ -1147,7 +1147,7 @@ export function OrderTicket() {
                     }}
                     className={`flex-1 py-1 text-[10px] font-mono rounded border transition-colors ${
                       tif.value === opt.value
-                        ? "bg-subtle border-muted text-primary"
+                        ? "bg-divider border-muted text-primary"
                         : "bg-panel border-divider text-muted hover:border-muted"
                     }`}
                   >
@@ -1334,9 +1334,9 @@ export function OrderTicket() {
           }
           className={`w-full py-2.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
             twoSided
-              ? "bg-sky-700 hover:bg-sky-600 disabled:bg-sky-900/50 text-white"
+              ? "bg-sky-700 hover:brightness-90 disabled:bg-sky-900/50 text-white"
               : activeSide === "BUY"
-                ? "bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-900/50 text-white"
+                ? "bg-emerald-700 hover:brightness-90 disabled:bg-emerald-900/50 text-white"
                 : "bg-red-700 hover:bg-red-600 disabled:bg-red-900/50 text-white"
           } disabled:cursor-not-allowed`}
         >

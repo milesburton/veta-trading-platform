@@ -23,8 +23,10 @@ function Row({ c, selected }: { c: ConversationSummary; selected: Signal<string 
       >
         <span className="flex items-center gap-1">
           <span
+            role="img"
+            aria-label={othersOnline(c, userId) > 0 ? "Online" : "Away"}
             className={`h-1.5 w-1.5 rounded-full ${
-              othersOnline(c, userId) > 0 ? "bg-emerald-400" : "bg-gray-600"
+              othersOnline(c, userId) > 0 ? "bg-emerald-400" : "border border-muted"
             }`}
             title={othersOnline(c, userId) > 0 ? "Online" : "Away"}
           />

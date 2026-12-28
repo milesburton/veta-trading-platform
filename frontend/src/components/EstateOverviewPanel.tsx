@@ -1,4 +1,6 @@
 import { useSignal } from "@preact/signals-react";
+import { ORDER_RATE_COLUMNS } from "@veta/frontend/components/chartColumns.ts";
+import { ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useAllServiceHealth } from "@veta/frontend/hooks/useAllServiceHealth.ts";
 import {
   alertAdded,
@@ -105,7 +107,7 @@ const CATEGORY_BY_NAME: ReadonlyMap<string, string> = new Map(
 function ServiceHealthTable() {
   const services = useAllServiceHealth();
   return (
-    <div className="overflow-auto shrink-0 border-b border-panel max-h-[45%]">
+    <div className="overflow-auto shrink-0 border-b border-panel max-h-9/20">
       <table className="w-full text-left border-collapse">
         <thead className="sticky top-0 bg-page z-10">
           <tr className="border-b border-panel">
@@ -275,31 +277,37 @@ function ThroughputZone({ metrics, sparkline }: { metrics: Metrics; sparkline: S
           <MiniMetricCard key={c.label} {...c} />
         ))}
       </div>
-      <div className="flex-1 min-h-[48px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={sparkline} margin={{ top: 2, right: 2, left: -24, bottom: 0 }}>
-            <XAxis dataKey="t" hide />
-            <Tooltip
-              contentStyle={{
-                background: COLOR.CHART_TOOLTIP_BG,
-                border: "1px solid #374151",
-                borderRadius: 4,
-                fontSize: 9,
-                color: "rgb(var(--gray-300))",
-              }}
-              labelFormatter={(v) => `${v}s ago`}
-              formatter={(v: number) => [v, "orders"]}
-            />
-            <Line
-              type="monotone"
-              dataKey="count"
-              stroke={metrics.ordersPerMin > ORDER_FLOOD ? COLOR.DOWN : COLOR.LIMIT}
-              strokeWidth={1.5}
-              dot={false}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+      <div className="flex-1 min-h-12">
+        <ChartFigure
+          title="Orders per second, last 60 seconds"
+          columns={ORDER_RATE_COLUMNS}
+          rows={sparkline}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={sparkline} margin={{ top: 2, right: 2, left: -24, bottom: 0 }}>
+              <XAxis dataKey="t" hide />
+              <Tooltip
+                contentStyle={{
+                  background: COLOR.CHART_TOOLTIP_BG,
+                  border: "1px solid #374151",
+                  borderRadius: 4,
+                  fontSize: 9,
+                  color: "rgb(var(--gray-300))",
+                }}
+                labelFormatter={(v) => `${v}s ago`}
+                formatter={(v: number) => [v, "orders"]}
+              />
+              <Line
+                type="monotone"
+                dataKey="count"
+                stroke={metrics.ordersPerMin > ORDER_FLOOD ? COLOR.DOWN : COLOR.LIMIT}
+                strokeWidth={1.5}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartFigure>
       </div>
     </div>
   );
@@ -336,9 +344,7 @@ function EventRow({ ev }: { ev: ObsEvent }) {
       <span className={`text-[10px] font-mono ${label} shrink-0`}>{ev.type}</span>
       {symbol && <span className="text-[10px] text-label shrink-0">{symbol}</span>}
       {status && <span className="text-[10px] text-subtle shrink-0">{status}</span>}
-      <span className="ml-auto text-[9px] text-divider tabular-nums shrink-0">
-        {formatTs(ev.ts)}
-      </span>
+      <span className="ml-auto text-[9px] text-muted tabular-nums shrink-0">{formatTs(ev.ts)}</span>
     </div>
   );
 }
@@ -358,7 +364,7 @@ function TimelineZone() {
       </div>
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto">
         {events.length === 0 ? (
-          <div className="px-2 py-3 text-[10px] text-divider">No events yet…</div>
+          <div className="px-2 py-3 text-[10px] text-muted">No events yet…</div>
         ) : (
           withUniqueKeys(events.slice(0, 200)).map(({ key, ev }) => <EventRow key={key} ev={ev} />)
         )}
@@ -402,7 +408,7 @@ function AlertFeedZone() {
   if (activeAlerts.length === 0) {
     return (
       <div className="px-3 py-2 border-t border-panel shrink-0">
-        <span className="text-[10px] text-divider">No active alerts</span>
+        <span className="text-[10px] text-muted">No active alerts</span>
       </div>
     );
   }
@@ -419,7 +425,7 @@ function AlertFeedZone() {
             key={alert.id}
             className={`flex items-center gap-2 px-3 py-1 border-l-2 ${s.border} border-b border-surface last:border-b-0`}
           >
-            <span className={`text-[8px] px-1 py-0.5 rounded font-mono ${s.badge} shrink-0`}>
+            <span className={`text-3xs px-1 py-0.5 rounded font-mono ${s.badge} shrink-0`}>
               {s.label}
             </span>
             <span className="text-[9px] text-muted font-mono shrink-0">
@@ -546,7 +552,7 @@ export function EstateOverviewPanel() {
 
       {/* Zones 2+3: Throughput left, Timeline right */}
       <div className="flex flex-1 min-h-0 divide-x divide-panel">
-        <div className="w-[42%] flex flex-col overflow-hidden">
+        <div className="w-5/12 flex flex-col overflow-hidden">
           <ThroughputZone metrics={metrics.value} sparkline={sparkline.value} />
         </div>
         <div className="flex-1 flex flex-col overflow-hidden">

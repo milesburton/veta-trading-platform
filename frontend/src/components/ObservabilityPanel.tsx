@@ -1,5 +1,7 @@
 import { useSignal } from "@preact/signals-react";
 import type { UnknownAction } from "@reduxjs/toolkit";
+import { FILL_TIMELINE_COLUMNS } from "@veta/frontend/components/chartColumns.ts";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { saveUiPrefs, setObservabilityTab } from "@veta/frontend/store/uiSlice.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
@@ -18,6 +20,12 @@ import {
   YAxis,
 } from "recharts";
 import { PopOutButton } from "./PopOutButton.tsx";
+
+const EVENT_COLUMNS: ChartColumn<{ time: string; fills: number; orders: number }>[] = [
+  { label: "Time", value: (r) => r.time },
+  { label: "Orders", value: (r) => r.orders },
+  { label: "Fills", value: (r) => r.fills },
+];
 
 type ObsTab = "summary" | "trades" | "events";
 
@@ -253,64 +261,70 @@ function TradeRow({ order }: { order: OrderRecord }) {
                     Fill progression, {order.asset} {order.side} {order.quantity.toLocaleString()} @
                     limit {order.limitPrice.toFixed(2)}
                   </div>
-                  <ResponsiveContainer width="100%" height={90}>
-                    <LineChart data={timeline} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke={COLOR.CHART_GRID} strokeDasharray="3 3" />
-                      <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
-                      <YAxis
-                        yAxisId="pct"
-                        domain={[0, 100]}
-                        tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                        unit="%"
-                        width={30}
-                      />
-                      <YAxis
-                        yAxisId="px"
-                        orientation="right"
-                        tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                        width={50}
-                        domain={["auto", "auto"]}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: COLOR.CHART_TOOLTIP_BG,
-                          border: `1px solid ${COLOR.CHART_TOOLTIP_BORDER}`,
-                          fontSize: 10,
-                        }}
-                        formatter={(v: unknown, name: string) =>
-                          name === "pct"
-                            ? [`${Number(v).toFixed(1)}%`, "Fill %"]
-                            : [Number(v).toFixed(4), "Fill Px"]
-                        }
-                      />
-                      <ReferenceLine
-                        yAxisId="pct"
-                        y={100}
-                        stroke={COLOR.MAKER}
-                        strokeDasharray="4 2"
-                        strokeWidth={1}
-                      />
-                      <Line
-                        yAxisId="pct"
-                        type="monotone"
-                        dataKey="pct"
-                        stroke={COLOR.CROSS}
-                        strokeWidth={1.5}
-                        dot={false}
-                        name="pct"
-                      />
-                      <Line
-                        yAxisId="px"
-                        type="monotone"
-                        dataKey="fillPx"
-                        stroke={COLOR.TAKER}
-                        strokeWidth={1}
-                        dot={false}
-                        strokeDasharray="3 2"
-                        name="fillPx"
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  <ChartFigure
+                    title="Cumulative fill"
+                    columns={FILL_TIMELINE_COLUMNS}
+                    rows={timeline}
+                  >
+                    <ResponsiveContainer width="100%" height={90}>
+                      <LineChart data={timeline} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                        <CartesianGrid stroke={COLOR.CHART_GRID} strokeDasharray="3 3" />
+                        <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
+                        <YAxis
+                          yAxisId="pct"
+                          domain={[0, 100]}
+                          tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                          unit="%"
+                          width={30}
+                        />
+                        <YAxis
+                          yAxisId="px"
+                          orientation="right"
+                          tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                          width={50}
+                          domain={["auto", "auto"]}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: COLOR.CHART_TOOLTIP_BG,
+                            border: `1px solid ${COLOR.CHART_TOOLTIP_BORDER}`,
+                            fontSize: 10,
+                          }}
+                          formatter={(v: unknown, name: string) =>
+                            name === "pct"
+                              ? [`${Number(v).toFixed(1)}%`, "Fill %"]
+                              : [Number(v).toFixed(4), "Fill Px"]
+                          }
+                        />
+                        <ReferenceLine
+                          yAxisId="pct"
+                          y={100}
+                          stroke={COLOR.MAKER}
+                          strokeDasharray="4 2"
+                          strokeWidth={1}
+                        />
+                        <Line
+                          yAxisId="pct"
+                          type="monotone"
+                          dataKey="pct"
+                          stroke={COLOR.CROSS}
+                          strokeWidth={1.5}
+                          dot={false}
+                          name="pct"
+                        />
+                        <Line
+                          yAxisId="px"
+                          type="monotone"
+                          dataKey="fillPx"
+                          stroke={COLOR.TAKER}
+                          strokeWidth={1}
+                          dot={false}
+                          strokeDasharray="3 2"
+                          name="fillPx"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartFigure>
                 </>
               ) : (
                 <div className="text-subtle text-[10px] py-2">
@@ -478,7 +492,7 @@ export function ObservabilityPanel() {
                   {stats.filledCount > 0 ? formatBps(stats.avgImpactBps) : "n/a"}
                 </div>
               </div>
-              <div className="text-[9px] text-subtle max-w-[100px] text-right">
+              <div className="text-[9px] text-subtle max-w-25 text-right">
                 Slippage vs arrival price (signed, side-aware)
               </div>
             </div>
@@ -496,42 +510,48 @@ export function ObservabilityPanel() {
             {chartData.length > 0 && (
               <div className="bg-surface/30 rounded border border-panel/50 p-2">
                 <div className="text-[10px] text-muted mb-1">Fill events / 5s bucket</div>
-                <ResponsiveContainer width="100%" height={80}>
-                  <LineChart data={chartData}>
-                    <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                      width={20}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: COLOR.CHART_TOOLTIP_BG,
-                        border: `1px solid ${COLOR.CHART_TOOLTIP_BORDER}`,
-                        fontSize: 10,
-                      }}
-                      formatter={(v: unknown, name: string) => [
-                        String(v),
-                        name === "fills" ? "Fills" : "Orders",
-                      ]}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="fills"
-                      stroke={COLOR.MAKER}
-                      strokeWidth={1.5}
-                      dot={false}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="orders"
-                      stroke={COLOR.CROSS}
-                      strokeWidth={1}
-                      dot={false}
-                      strokeDasharray="3 2"
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <ChartFigure
+                  title="Orders and fills per 5 seconds"
+                  columns={EVENT_COLUMNS}
+                  rows={chartData}
+                >
+                  <ResponsiveContainer width="100%" height={80}>
+                    <LineChart data={chartData}>
+                      <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                        width={20}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          background: COLOR.CHART_TOOLTIP_BG,
+                          border: `1px solid ${COLOR.CHART_TOOLTIP_BORDER}`,
+                          fontSize: 10,
+                        }}
+                        formatter={(v: unknown, name: string) => [
+                          String(v),
+                          name === "fills" ? "Fills" : "Orders",
+                        ]}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="fills"
+                        stroke={COLOR.MAKER}
+                        strokeWidth={1.5}
+                        dot={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="orders"
+                        stroke={COLOR.CROSS}
+                        strokeWidth={1}
+                        dot={false}
+                        strokeDasharray="3 2"
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </ChartFigure>
               </div>
             )}
           </div>

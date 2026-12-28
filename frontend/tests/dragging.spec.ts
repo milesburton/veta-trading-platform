@@ -5,6 +5,7 @@
  * See docs: development/testing/accessibility.
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { candleHistory } from "./helpers/candles.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 
 function selectedTab(page: Page, name: string): Locator {
@@ -24,16 +25,6 @@ function readoutPercent(text: string | null, axis: "Width" | "height"): number {
   const match = new RegExp(`${axis} (\\d+)%`).exec(text ?? "");
   if (!match) throw new Error(`no ${axis} in "${text}"`);
   return Number(match[1]);
-}
-
-function candleHistory(): string {
-  const minute = 60_000;
-  const start = Math.floor(Date.now() / minute) * minute - 60 * minute;
-  const bars = Array.from({ length: 60 }, (_, i) => {
-    const open = 400 + Math.sin(i / 5) * 4;
-    return { time: start + i * minute, open, high: open + 1, low: open - 1, close: open + 0.5 };
-  });
-  return JSON.stringify(bars);
 }
 
 test.describe("docking layout without dragging", () => {

@@ -3,13 +3,21 @@
  * PANEL_IDS for the persona that can see it and runs axe with the WCAG A/AA
  * tags against the whole page, plus a check that every clickable element is
  * keyboard reachable. A focus walk on each persona's default workspace
- * checks for visible focus and keyboard traps. Any violation fails.
+ * checks for visible focus and keyboard traps. The other three themes
+ * re-run text contrast on every panel. Any violation fails.
  *
  * Panels admin cannot open are covered by the trader, sales and
  * external-client runs. See docs: development/testing/accessibility.
  */
 import { expect, type Page, test } from "@playwright/test";
-import { type A11yViolation, formatViolations, wcagViolations } from "./helpers/a11y.ts";
+import {
+  type A11yViolation,
+  contrastViolations,
+  formatViolations,
+  THEMES,
+  useTheme,
+  wcagViolations,
+} from "./helpers/a11y.ts";
 import {
   EXTERNAL_CLIENT_LIMITS,
   EXTERNAL_CLIENT_USER,
@@ -67,16 +75,24 @@ async function openPanel(page: Page, panelId: string): Promise<boolean> {
   return usable;
 }
 
-async function scanPanel(app: AppPage, page: Page, persona: Persona, panelId: string) {
+async function freshPanel(app: AppPage, page: Page, persona: Persona, panelId: string) {
   await page.reload();
   await app.waitForDashboard().catch(() => {});
   persona.reapplyAuth(app);
   await page.waitForTimeout(300);
   await openPanel(page, panelId);
+}
+
+async function scanPanel(app: AppPage, page: Page, persona: Persona, panelId: string) {
+  await freshPanel(app, page, persona, panelId);
   return [...(await wcagViolations(page)), ...(await mouseOnlyTargets(page))];
 }
 
 const FOCUS_WALK_STEPS = 120;
+
+// The full gate above runs in the default dark theme. Text contrast depends
+// on the theme, so the other three re-check it on every panel.
+const OTHER_THEMES = THEMES.filter((t) => t !== "dark");
 
 test.describe("WCAG 2.2 AA (merge-gating)", () => {
   for (const persona of PERSONAS) {
@@ -100,5 +116,25 @@ test.describe("WCAG 2.2 AA (merge-gating)", () => {
       const violations = await focusWalk(page, FOCUS_WALK_STEPS);
       expect(violations, formatViolations("default workspace", violations)).toEqual([]);
     });
+  }
+
+  for (const theme of OTHER_THEMES) {
+    for (const persona of PERSONAS) {
+      test(`${persona.label}, ${theme} theme: every panel meets text contrast`, async ({
+        page,
+      }) => {
+        test.setTimeout(20 * 60_000);
+        await useTheme(page, theme);
+        const app = new AppPage(page);
+        await persona.goto(app);
+        const failures: string[] = [];
+        for (const panelId of persona.panels) {
+          await freshPanel(app, page, persona, panelId);
+          const violations = await contrastViolations(page);
+          if (violations.length > 0) failures.push(formatViolations(panelId, violations));
+        }
+        expect(failures, failures.join("\n\n")).toEqual([]);
+      });
+    }
   }
 });
