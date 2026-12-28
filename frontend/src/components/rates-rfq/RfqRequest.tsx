@@ -181,7 +181,7 @@ export function RfqRequest({ onSent }: { onSent: (rfqId: string) => void }) {
         type="submit"
         disabled={sendState.isLoading || panel.value.length === 0}
         data-testid="rfq-send-btn"
-        className="rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+        className="rounded bg-blue-600 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-50"
       >
         Send RFQ to {panel.value.length} dealer{panel.value.length === 1 ? "" : "s"}
       </button>

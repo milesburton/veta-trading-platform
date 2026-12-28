@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useGetDurationLadderMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type { BondPosition } from "@veta/frontend/types/analytics.ts";
@@ -12,6 +13,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+type LadderRow = Record<string, number | string>;
+
+const ladderColumns = (bonds: number): ChartColumn<LadderRow>[] => [
+  { label: "Tenor", value: (r) => r.tenor },
+  ...Array.from({ length: bonds }, (_, i) => ({
+    label: `Bond ${i + 1} DV01`,
+    value: (r: LadderRow) => r[`bond${i}`],
+  })),
+  { label: "Net DV01", value: (r) => r._netDv01 },
+];
 
 interface PositionRow {
   faceValue: string;
@@ -174,51 +186,57 @@ export function DurationLadderPanel() {
           </div>
 
           <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 4 }}>
-                <CartesianGrid
-                  strokeDasharray="2 4"
-                  stroke={COLOR.CHART_TOOLTIP_BORDER}
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="tenor"
-                  tick={{ fill: "#9ca3af", fontSize: 9 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: "#9ca3af", fontSize: 9 }}
-                  tickFormatter={(v: number) => `$${Math.abs(v).toFixed(2)}`}
-                  axisLine={false}
-                  tickLine={false}
-                  width={44}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: COLOR.CHART_TOOLTIP_BG,
-                    border: "1px solid #374151",
-                    fontSize: 10,
-                  }}
-                  labelStyle={{ color: "rgb(var(--gray-200))" }}
-                  formatter={(value: number, name: string) => [
-                    `$${value.toFixed(4)}`,
-                    `Bond ${Number(name.replace("bond", "")) + 1}`,
-                  ]}
-                />
-                <ReferenceLine y={0} stroke={COLOR.CHART_AXIS} strokeDasharray="3 3" />
-                {positions.value.map((_, i) => (
-                  <Bar
-                    // oxlint-disable-next-line react/no-array-index-key -- bond index is the chart series key
-                    key={`bond${i}`}
-                    dataKey={`bond${i}`}
-                    stackId="dv01"
-                    fill={BAR_COLORS[i % BAR_COLORS.length]}
-                    radius={i === positions.value.length - 1 ? [2, 2, 0, 0] : [0, 0, 0, 0]}
+            <ChartFigure
+              title="DV01 by tenor"
+              columns={ladderColumns(positions.value.length)}
+              rows={chartData}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 4 }}>
+                  <CartesianGrid
+                    strokeDasharray="2 4"
+                    stroke={COLOR.CHART_TOOLTIP_BORDER}
+                    vertical={false}
                   />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
+                  <XAxis
+                    dataKey="tenor"
+                    tick={{ fill: "#9ca3af", fontSize: 9 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fill: "#9ca3af", fontSize: 9 }}
+                    tickFormatter={(v: number) => `$${Math.abs(v).toFixed(2)}`}
+                    axisLine={false}
+                    tickLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      background: COLOR.CHART_TOOLTIP_BG,
+                      border: "1px solid #374151",
+                      fontSize: 10,
+                    }}
+                    labelStyle={{ color: "rgb(var(--gray-200))" }}
+                    formatter={(value: number, name: string) => [
+                      `$${value.toFixed(4)}`,
+                      `Bond ${Number(name.replace("bond", "")) + 1}`,
+                    ]}
+                  />
+                  <ReferenceLine y={0} stroke={COLOR.CHART_AXIS} strokeDasharray="3 3" />
+                  {positions.value.map((_, i) => (
+                    <Bar
+                      // oxlint-disable-next-line react/no-array-index-key -- bond index is the chart series key
+                      key={`bond${i}`}
+                      dataKey={`bond${i}`}
+                      stackId="dv01"
+                      fill={BAR_COLORS[i % BAR_COLORS.length]}
+                      radius={i === positions.value.length - 1 ? [2, 2, 0, 0] : [0, 0, 0, 0]}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartFigure>
           </div>
 
           <div className="overflow-x-auto rounded bg-panel">

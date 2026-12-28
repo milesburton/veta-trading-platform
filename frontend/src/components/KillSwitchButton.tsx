@@ -589,7 +589,7 @@ export function KillSwitchButton() {
                 className={`px-4 py-1.5 rounded border font-semibold text-[11px] transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                   isKill
                     ? "border-red-600 bg-red-700 hover:bg-red-600 text-white"
-                    : "border-emerald-600 bg-emerald-800 hover:bg-emerald-700 text-white"
+                    : "border-emerald-600 bg-emerald-700 hover:brightness-90 text-white"
                 }`}
               >
                 {isSending.value ? "Sending…" : isKill ? "Confirm Cancel" : "Confirm Resume"}

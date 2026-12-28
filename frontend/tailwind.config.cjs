@@ -1,3 +1,54 @@
+const twColors = require("tailwindcss/colors");
+const plugin = require("tailwindcss/plugin");
+
+// WCAG 1.4.3: components hard-code Tailwind's accent shades tuned for dark
+// panels (text-emerald-400, bg-red-900/40). Each accent utility reads a CSS
+// variable with the stock colour as fallback, and the light themes remap the
+// shade, so light-on-dark pairs become dark-on-light pairs.
+// See docs: development/testing/accessibility, "Colour and contrast".
+const ACCENT_HUES = [
+  "slate", "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal",
+  "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose",
+];
+const LIGHT_SHADES = {
+  tx: { 50: 950, 100: 950, 200: 900, 300: 800, 400: 800, 500: 800, 600: 800, 700: 800 },
+  bg: { 950: 50, 900: 100, 800: 200 },
+  bd: { 950: 100, 900: 200, 800: 300, 700: 400 },
+};
+const LIGHT_THEMES = '[data-theme="light"], [data-theme="high-contrast"]';
+
+const rgbTriplet = (hex) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+
+const fromEntries = (pairs) => Object.fromEntries(pairs);
+
+const accentScale = (kind) =>
+  fromEntries(
+    ACCENT_HUES.map((hue) => [
+      hue,
+      fromEntries(
+        Object.entries(twColors[hue]).map(([shade, hex]) => [
+          shade,
+          `rgb(var(--${kind}-${hue}-${shade}, ${rgbTriplet(hex)}) / <alpha-value>)`,
+        ]),
+      ),
+    ]),
+  );
+
+const lightOverrides = () =>
+  fromEntries(
+    Object.entries(LIGHT_SHADES).flatMap(([kind, map]) =>
+      ACCENT_HUES.flatMap((hue) =>
+        Object.entries(map).map(([from, to]) => [
+          `--${kind}-${hue}-${from}`,
+          rgbTriplet(twColors[hue][to]),
+        ]),
+      ),
+    ),
+  );
+
+const accessibleAccents = plugin(({ addBase }) => addBase({ [LIGHT_THEMES]: lightOverrides() }));
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./index.html", "./src/**/*.{ts,tsx}", "./src/**/*.stories.{ts,tsx}"],
@@ -5,8 +56,20 @@ module.exports = {
     extend: {
       // Named sizes for values that were arbitrary (`w-[22rem]` etc.).
       spacing: {
+        15: "3.75rem",
+        25: "6.25rem",
         50: "12.5rem",
+        85: "21.25rem",
         88: "22rem",
+      },
+      maxHeight: {
+        "9/20": "45%",
+      },
+      fontSize: {
+        "3xs": "0.5rem",
+      },
+      gridTemplateColumns: {
+        "vol-surface": "56px repeat(5, minmax(0, 1fr))",
       },
       zIndex: {
         60: "60",
@@ -15,6 +78,9 @@ module.exports = {
       fontFamily: {
         mono: ["JetBrains Mono", "Fira Code", "Cascadia Code", "monospace"],
       },
+      textColor: accentScale("tx"),
+      backgroundColor: accentScale("bg"),
+      borderColor: accentScale("bd"),
       colors: {
         gray: {
           50: "rgb(var(--gray-50) / <alpha-value>)",
@@ -39,9 +105,9 @@ module.exports = {
         //   secondary    (gray-200) strong secondary text (~12:1)
         //   default      (gray-300) body / value text (~8:1)
         //   label        (gray-400) secondary labels (~5.5:1)
-        //   muted        (gray-500) muted labels (~3.5:1)
-        //   subtle       (gray-600) disabled / decorative
-        //   divider      (gray-700) subtle borders
+        //   muted        (gray-500) muted labels (AA on panel)
+        //   subtle       (gray-600) lowest text tier (AA on surface)
+        //   divider      (gray-700) borders and separators, never text
         //   panel        (gray-800) panel backgrounds
         //   surface      (gray-900) surface backgrounds
         //   page         (gray-950) page background
@@ -96,9 +162,10 @@ module.exports = {
           "mid-down": "rgb(var(--heat-mid-down) / <alpha-value>)",
           "strong-down": "rgb(var(--heat-strong-down) / <alpha-value>)",
           "deep-down": "rgb(var(--heat-deep-down) / <alpha-value>)",
+          bg: "rgb(var(--heat-bg) / <alpha-value>)",
         },
       },
     },
   },
-  plugins: [],
+  plugins: [accessibleAccents],
 };

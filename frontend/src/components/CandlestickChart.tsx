@@ -1,7 +1,9 @@
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type { OhlcCandle } from "@veta/frontend/types.ts";
+import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import type { IChartApi, ISeriesApi, LineData, UTCTimestamp } from "lightweight-charts";
 import {
   CandlestickSeries,
@@ -13,6 +15,15 @@ import {
 } from "lightweight-charts";
 import { type MutableRefObject, useEffect, useRef } from "react";
 import { ChartNavButtons } from "./ChartNavButtons.tsx";
+
+const CANDLE_COLUMNS: ChartColumn<OhlcCandle>[] = [
+  { label: "Time (UTC)", value: (c) => formatUtcTime(c.time) },
+  { label: "Open", value: (c) => c.open.toFixed(2) },
+  { label: "High", value: (c) => c.high.toFixed(2) },
+  { label: "Low", value: (c) => c.low.toFixed(2) },
+  { label: "Close", value: (c) => c.close.toFixed(2) },
+  { label: "Volume", value: (c) => c.volume?.toLocaleString() },
+];
 
 type MinuteInterval = `${number}m`;
 
@@ -169,8 +180,10 @@ function useCandlestickChartCanvas(
     });
 
     chartRef.current = chart;
+    // WCAG 1.4.1: up candles are hollow, down candles filled, so direction
+    // does not rest on colour alone.
     candleSeriesRef.current = chart.addSeries(CandlestickSeries, {
-      upColor: COLOR.UP,
+      upColor: "rgba(0, 0, 0, 0)",
       downColor: COLOR.DOWN,
       borderUpColor: COLOR.UP,
       borderDownColor: COLOR.DOWN,
@@ -507,11 +520,18 @@ export function CandlestickChart({ symbol, candles }: Props) {
           <span className="text-[11px] text-muted">Collecting {interval.value} candles…</span>
         </div>
       )}
-      <div
-        ref={containerRef}
-        className="flex-1 min-h-0 min-w-0 overflow-hidden"
-        data-testid="chart-container"
-      />
+      <ChartFigure
+        title={`${symbol} ${interval.value} candles`}
+        columns={CANDLE_COLUMNS}
+        rows={raw}
+        className="flex-1 min-h-0 min-w-0"
+      >
+        <div
+          ref={containerRef}
+          className="h-full w-full overflow-hidden"
+          data-testid="chart-container"
+        />
+      </ChartFigure>
     </div>
   );
 }

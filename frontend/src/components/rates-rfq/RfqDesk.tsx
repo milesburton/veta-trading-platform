@@ -101,7 +101,7 @@ function CounterAnswer({ rfq, q, act }: { rfq: RatesRfq; q: DealerQuote; act: Ac
       </span>
       <button
         type="button"
-        className={`${BUTTON} bg-emerald-800 text-white`}
+        className={`${BUTTON} bg-emerald-700 text-white`}
         data-testid={`desk-accept-${rfq.rfqId}`}
         onClick={() => act({ action: "desk-counter", body: { accept: true } })}
       >

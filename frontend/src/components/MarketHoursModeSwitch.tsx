@@ -44,7 +44,7 @@ export function MarketHoursModeSwitch({ config, disabled, onChange }: MarketHour
             onClick={() => onChange(option.allowOutOfHours)}
             className={`px-2.5 py-1 text-[11px] transition-colors disabled:cursor-not-allowed ${
               mode === option.mode
-                ? "bg-emerald-600 text-white"
+                ? "bg-emerald-700 text-white"
                 : "text-secondary hover:bg-surface disabled:opacity-50"
             }`}
           >

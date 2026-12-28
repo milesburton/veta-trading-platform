@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 /**
  * Greeks Surface Panel
  *
@@ -22,6 +23,22 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+type GreekRow = {
+  moneyness: number;
+  delta: number;
+  "gamma×100": number;
+  theta: number;
+  vega: number;
+};
+
+const GREEK_COLUMNS: ChartColumn<GreekRow>[] = [
+  { label: "Moneyness", value: (r) => r.moneyness.toFixed(2) },
+  { label: "Delta", value: (r) => r.delta.toFixed(4) },
+  { label: "Gamma ×100", value: (r) => r["gamma×100"].toFixed(4) },
+  { label: "Theta", value: (r) => r.theta.toFixed(4) },
+  { label: "Vega", value: (r) => r.vega.toFixed(4) },
+];
 
 const EXPIRY_PRESETS = [
   { label: "7d", secs: 7 * 86_400 },
@@ -147,77 +164,79 @@ export function GreeksSurfacePanel() {
       {/* Chart */}
       {chartData && chartData.length > 0 ? (
         <div className="flex-1 min-h-0 px-2 py-2">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 4, right: 16, bottom: 16, left: -8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-              <XAxis
-                dataKey="moneyness"
-                type="number"
-                domain={["dataMin", "dataMax"]}
-                tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
-                tickFormatter={(v: number) => v.toFixed(2)}
-                label={{
-                  value: "Moneyness (K/S)",
-                  position: "insideBottom",
-                  fill: "#4b5563",
-                  fontSize: 9,
-                  dy: 12,
-                }}
-              />
-              <YAxis
-                tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
-                tickFormatter={(v: number) => v.toFixed(2)}
-                width={36}
-              />
-              <Tooltip content={<SurfaceTooltip />} />
-              <Legend iconSize={8} wrapperStyle={{ fontSize: "9px", paddingTop: "4px" }} />
-              <ReferenceLine
-                x={1.0}
-                stroke={COLOR.CHART_TOOLTIP_BORDER}
-                strokeDasharray="4 2"
-                label={{ value: "ATM", fill: COLOR.CHART_AXIS, fontSize: 8 }}
-              />
-              <Line
-                dataKey="delta"
-                stroke={COLOR.UP}
-                dot={false}
-                strokeWidth={1.5}
-                isAnimationActive={false}
-              />
-              <Line
-                dataKey="gamma×100"
-                stroke="#60a5fa"
-                dot={false}
-                strokeWidth={1.5}
-                isAnimationActive={false}
-              />
-              <Line
-                dataKey="theta"
-                stroke={COLOR.DOWN}
-                dot={false}
-                strokeWidth={1.5}
-                isAnimationActive={false}
-              />
-              <Line
-                dataKey="vega"
-                stroke="#a78bfa"
-                dot={false}
-                strokeWidth={1.5}
-                isAnimationActive={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <ChartFigure title="Greeks by moneyness" columns={GREEK_COLUMNS} rows={chartData}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 4, right: 16, bottom: 16, left: -8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                <XAxis
+                  dataKey="moneyness"
+                  type="number"
+                  domain={["dataMin", "dataMax"]}
+                  tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
+                  tickFormatter={(v: number) => v.toFixed(2)}
+                  label={{
+                    value: "Moneyness (K/S)",
+                    position: "insideBottom",
+                    fill: "#4b5563",
+                    fontSize: 9,
+                    dy: 12,
+                  }}
+                />
+                <YAxis
+                  tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
+                  tickFormatter={(v: number) => v.toFixed(2)}
+                  width={36}
+                />
+                <Tooltip content={<SurfaceTooltip />} />
+                <Legend iconSize={8} wrapperStyle={{ fontSize: "9px", paddingTop: "4px" }} />
+                <ReferenceLine
+                  x={1.0}
+                  stroke={COLOR.CHART_TOOLTIP_BORDER}
+                  strokeDasharray="4 2"
+                  label={{ value: "ATM", fill: COLOR.CHART_AXIS, fontSize: 8 }}
+                />
+                <Line
+                  dataKey="delta"
+                  stroke={COLOR.UP}
+                  dot={false}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                />
+                <Line
+                  dataKey="gamma×100"
+                  stroke="#60a5fa"
+                  dot={false}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                />
+                <Line
+                  dataKey="theta"
+                  stroke={COLOR.DOWN}
+                  dot={false}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                />
+                <Line
+                  dataKey="vega"
+                  stroke="#a78bfa"
+                  dot={false}
+                  strokeWidth={1.5}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </ChartFigure>
         </div>
       ) : (
         !isFetching && (
-          <div className="flex-1 flex items-center justify-center text-divider text-[11px]">
+          <div className="flex-1 flex items-center justify-center text-muted text-[11px]">
             {error ? "Could not load surface data" : "Select a symbol to view Greeks surface"}
           </div>
         )
       )}
 
       {data && (
-        <div className="px-4 py-1.5 border-t border-panel shrink-0 text-[9px] text-divider">
+        <div className="px-4 py-1.5 border-t border-panel shrink-0 text-[9px] text-muted">
           {formatUtcTime(data.computedAt)} · For educational use only
         </div>
       )}

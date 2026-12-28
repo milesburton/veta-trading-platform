@@ -1,3 +1,4 @@
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
@@ -14,6 +15,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+const CHILD_COLUMNS: ChartColumn<{ name: string; value: number }>[] = [
+  { label: "Child order", value: (r) => r.name },
+  { label: "Filled", value: (r) => r.value.toLocaleString() },
+];
 
 function strategyColour(strategy: string): string {
   switch (strategy) {
@@ -147,7 +153,11 @@ export function OrderProgressPanel() {
       </div>
 
       <div className="flex items-center gap-4 px-4 pt-4 pb-2">
-        <div className="shrink-0">
+        <div
+          className="shrink-0"
+          role="img"
+          aria-label={pieSlices.map((slice) => `${slice.name} ${slice.value}%`).join(", ")}
+        >
           <ResponsiveContainer width={120} height={120}>
             <PieChart>
               <Pie
@@ -206,27 +216,33 @@ export function OrderProgressPanel() {
             </span>
           </div>
           <div className="px-2 pb-4" style={{ height: 110 }} data-testid="child-orders-list">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={childBars} margin={{ top: 4, right: 8, bottom: 4, left: -16 }}>
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<BarTooltipContent />} cursor={{ fill: COLOR.CHART_CURSOR }} />
-                <Bar dataKey="value" radius={[3, 3, 0, 0]}>
-                  {childBars.map((row) => (
-                    <Cell key={row.name} fill={row.colour} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <ChartFigure
+              title="Filled quantity by child order"
+              columns={CHILD_COLUMNS}
+              rows={childBars}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={childBars} margin={{ top: 4, right: 8, bottom: 4, left: -16 }}>
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 8, fill: COLOR.CHART_AXIS }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip content={<BarTooltipContent />} cursor={{ fill: COLOR.CHART_CURSOR }} />
+                  <Bar dataKey="value" radius={[3, 3, 0, 0]}>
+                    {childBars.map((row) => (
+                      <Cell key={row.name} fill={row.colour} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartFigure>
           </div>
         </>
       )}

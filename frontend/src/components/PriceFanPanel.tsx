@@ -6,6 +6,7 @@
  */
 
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetPriceFanQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
@@ -21,6 +22,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+type FanRow = { label: string; p5: number; p25: number; p50: number; p75: number; p95: number };
+
+const FAN_COLUMNS: ChartColumn<FanRow>[] = [
+  { label: "Horizon", value: (r) => r.label },
+  { label: "P5", value: (r) => r.p5.toFixed(2) },
+  { label: "P25", value: (r) => r.p25.toFixed(2) },
+  { label: "Median", value: (r) => r.p50.toFixed(2) },
+  { label: "P75", value: (r) => r.p75.toFixed(2) },
+  { label: "P95", value: (r) => r.p95.toFixed(2) },
+];
 
 interface HorizonPreset {
   label: string;
@@ -162,82 +174,84 @@ export function PriceFanPanel() {
             {symbol.value ? `No data for ${symbol.value}` : "Enter a symbol"}
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={areaData} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-              <XAxis dataKey="label" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
-              <YAxis
-                domain={[yMin ?? "auto", yMax ?? "auto"]}
-                tickFormatter={(v: number) => `$${v.toFixed(0)}`}
-                tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: COLOR.CHART_TOOLTIP_BG,
-                  border: "1px solid #374151",
-                  borderRadius: 4,
-                  fontSize: 9,
-                  color: "rgb(var(--gray-300))",
-                }}
-                formatter={(v: number, name: string) => {
-                  if (name === "p50") return [`$${v.toFixed(2)}`, "median"];
-                  return [null, null]; // hide band segments from tooltip
-                }}
-              />
-              {/* Stacked areas: p5 base (transparent), then 3 bands */}
-              <Area
-                dataKey="p5"
-                stackId="fan"
-                stroke="none"
-                fill="transparent"
-                isAnimationActive={false}
-                legendType="none"
-              />
-              <Area
-                dataKey="band1"
-                stackId="fan"
-                stroke="none"
-                fill={COLOR.LIMIT}
-                fillOpacity={0.12}
-                isAnimationActive={false}
-                legendType="none"
-              />
-              <Area
-                dataKey="band2"
-                stackId="fan"
-                stroke="none"
-                fill={COLOR.LIMIT}
-                fillOpacity={0.22}
-                isAnimationActive={false}
-                legendType="none"
-              />
-              <Area
-                dataKey="band3"
-                stackId="fan"
-                stroke="none"
-                fill={COLOR.LIMIT}
-                fillOpacity={0.12}
-                isAnimationActive={false}
-                legendType="none"
-              />
-              <Line
-                type="monotone"
-                dataKey="p50"
-                stroke={COLOR.LIMIT}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-              {spotPrice > 0 && (
-                <ReferenceLine
-                  y={spotPrice}
-                  stroke={COLOR.CHART_AXIS}
-                  strokeDasharray="4 3"
-                  strokeWidth={1}
+          <ChartFigure title="Price fan" columns={FAN_COLUMNS} rows={chartData}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={areaData} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                <XAxis dataKey="label" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
+                <YAxis
+                  domain={[yMin ?? "auto", yMax ?? "auto"]}
+                  tickFormatter={(v: number) => `$${v.toFixed(0)}`}
+                  tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
                 />
-              )}
-            </ComposedChart>
-          </ResponsiveContainer>
+                <Tooltip
+                  contentStyle={{
+                    background: COLOR.CHART_TOOLTIP_BG,
+                    border: "1px solid #374151",
+                    borderRadius: 4,
+                    fontSize: 9,
+                    color: "rgb(var(--gray-300))",
+                  }}
+                  formatter={(v: number, name: string) => {
+                    if (name === "p50") return [`$${v.toFixed(2)}`, "median"];
+                    return [null, null]; // hide band segments from tooltip
+                  }}
+                />
+                {/* Stacked areas: p5 base (transparent), then 3 bands */}
+                <Area
+                  dataKey="p5"
+                  stackId="fan"
+                  stroke="none"
+                  fill="transparent"
+                  isAnimationActive={false}
+                  legendType="none"
+                />
+                <Area
+                  dataKey="band1"
+                  stackId="fan"
+                  stroke="none"
+                  fill={COLOR.LIMIT}
+                  fillOpacity={0.12}
+                  isAnimationActive={false}
+                  legendType="none"
+                />
+                <Area
+                  dataKey="band2"
+                  stackId="fan"
+                  stroke="none"
+                  fill={COLOR.LIMIT}
+                  fillOpacity={0.22}
+                  isAnimationActive={false}
+                  legendType="none"
+                />
+                <Area
+                  dataKey="band3"
+                  stackId="fan"
+                  stroke="none"
+                  fill={COLOR.LIMIT}
+                  fillOpacity={0.12}
+                  isAnimationActive={false}
+                  legendType="none"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="p50"
+                  stroke={COLOR.LIMIT}
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                {spotPrice > 0 && (
+                  <ReferenceLine
+                    y={spotPrice}
+                    stroke={COLOR.CHART_AXIS}
+                    strokeDasharray="4 3"
+                    strokeWidth={1}
+                  />
+                )}
+              </ComposedChart>
+            </ResponsiveContainer>
+          </ChartFigure>
         )}
       </div>
 

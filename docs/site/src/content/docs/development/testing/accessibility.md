@@ -5,8 +5,8 @@ description: Required Playwright gates for WCAG 2.2 AA. Every panel is checked w
 
 VETA targets **WCAG 2.2 level AA**. 2.2 AA includes every 2.1 AA success criterion, so meeting it also meets the 2.1 AA commitment. Epic [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632) tracks the full programme.
 
-**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts)
-**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts`
+**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts)
+**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts`
 **Where it runs:** the required "Playwright UI tests" shards run it with the rest of the suite.
 
 ## What it does
@@ -19,6 +19,10 @@ For each persona it signs in to the mocked gateway, then for every panel in `PAN
 4. Looks for mouse-only controls (`mouseOnlyTargets` in `tests/helpers/keyboard.ts`, criterion 2.1.1).
 
 Any violation fails the test. The failure message lists each panel, rule, impact and the first five nodes with axe's failure summary.
+
+That run uses the default dark theme. Text contrast depends on the theme, so each persona is run again in **darker**, **light** and **high-contrast**, opening every panel and running axe's `color-contrast` rule only (`contrastViolations`). The theme is set before sign-in with `useTheme(page, theme)`, which writes `veta-theme` to local storage.
+
+Both helpers hide the decorative page glow before scanning. It is a `::before` layer on `body` and `#root`, and axe cannot see past pseudo-element content: with it in place, axe reported every text node as "incomplete" and the contrast rule checked nothing. The glow is kept faint enough not to matter (see [Colour and contrast](#colour-and-contrast)).
 
 | Persona | Panels |
 | --- | --- |
@@ -53,6 +57,10 @@ Each persona's default workspace is also walked with 120 presses of Tab (`focusW
 
 `dragging.spec.ts` uses single clicks only. It docks a panel on the left and right edges and widens it from the arrange dialog. It also resizes and reorders a blotter column from the column list, and checks that each chart button redraws the chart.
 
+### Colour and charts
+
+`colour-charts.spec.ts` opens the price chart's data table from the keyboard and checks its columns and rows, then closes it again. For each theme it checks that a hard-coded accent (`text-emerald-400`) resolves to the expected shade, and that the lowest text tier (`text-subtle`) meets 4.5:1 on `bg-surface`.
+
 ### Live data and time limits
 
 `live-data.spec.ts` covers the session warning: it appears with a countdown and takes focus, Stay signed in clears it, no answer signs the user out, and nothing shows while hours remain. It also checks that the Reduce motion toggle and the operating system setting both stop pulsing and flashes while spinners keep turning, and that quick trade feedback reaches the live region without moving focus.
@@ -67,6 +75,7 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `label`, `select-name` | 1.3.1, 4.1.2 | Associate a `<label htmlFor>`, or add `aria-label` when no visible label fits. |
 | `scrollable-region-focusable` | 2.1.1 | Make the scroll container a named `<section>` with `tabIndex` 0 so keyboard users can scroll it. |
 | `svg-img-alt` | 1.1.1 | Recharts 2 puts `role="img"` on scatter symbols with no name. Hide the chart with `aria-hidden` and give a text alternative: an `sr-only` summary plus a data table. |
+| `color-contrast` | 1.4.3 | Use the grey tiers down to `text-subtle`, never `text-divider`, for text. White text needs a 700 fill. See [Colour and contrast](#colour-and-contrast). |
 | `mouse-only-target` | 2.1.1 | Prefer a real `<button>`. For a clickable table row, spread `keyActivate(action)` from `src/utils/keyActivate.ts` next to `onClick`: it adds `tabIndex` 0 and runs the action on Enter or Space. |
 | `focus-off-screen` | 2.4.3 | Something off screen is focusable. Hide it, or mark its container `inert` if it must stay rendered. |
 | `focus-not-visible` | 2.4.7 | Do not remove the outline without a replacement. `focus:outline-none` needs a visible `focus:` border, ring or background. |
@@ -80,6 +89,8 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `useModalFocus(ref, active)` (`src/hooks/useModalFocus.ts`) | The same focus handling for an element that stays mounted, such as a drawer. |
 | `useEscapeToClose(signal)` and `useEscapeKey(active, fn)` | Escape for popovers such as the panel picker. |
 | `announce(text, urgency)` and `<Announce message>` (`src/components/LiveAnnouncer.tsx`) | Read a status message out without moving focus. |
+| `ChartFigure` (`src/components/ChartFigure.tsx`) | Wrap every chart. It names the chart and adds a **Table** button that lays the chart's data over it as a table. Give it `columns` (label and value function per column) and `rows`. |
+| `readableTextOn(rgb)` (`src/utils/contrast.ts`) | Black or white text for a fill computed at run time, such as a heat cell. Always 4.58:1 or more. |
 
 ### Keyboard shortcuts
 
@@ -142,9 +153,32 @@ Screen readers ignore a live region that is added together with its text, so add
 
 `MotionPreference` sets `data-reduce-motion` on `<html>`; the rule at the end of `src/index.css` shortens every animation and transition except `.animate-spin`.
 
+## Colour and contrast
+
+| Criterion | How VETA meets it |
+| --- | --- |
+| 1.4.3 Contrast (text) | Every theme's grey tiers reach 4.5:1 on panel surfaces, down to `subtle` (gray-600). `divider` (gray-700) is for borders, disabled items and separators such as "·", never for words. Per-theme contrast on every panel is gated. |
+| 1.4.1 Use of colour | Status dots differ in shape as well as colour: `StatusDot` draws ok as a filled circle, warning as a diamond, error as a square, starting as a pulsing ring and unknown as a hollow ring. Off and away states elsewhere are hollow rings. News sentiment shows ▲ or ▼, up candles are hollow and down candles filled, and signed values keep their minus sign. |
+| 1.4.11 Non-text contrast | Chart axes, grid lines and tooltips use the `--chart-*` tokens, which the light themes override. |
+| 1.1.1 Non-text content | Each chart sits in a `ChartFigure`, named, with its data available as a table. The order progress donut is an image labelled with its percentages, and the Sankey diagram has its own table view. |
+
+**Accent colours.** Components hard-code Tailwind accent shades tuned for dark panels, such as `text-emerald-400` or `bg-red-900/40`. `tailwind.config.cjs` points each accent utility at a CSS variable with the stock colour as fallback, and its `accessibleAccents` plugin remaps them under `[data-theme="light"]` and `[data-theme="high-contrast"]`:
+
+| Utility | Light themes use |
+| --- | --- |
+| `text-*-50` to `-100` | 950 |
+| `text-*-200` | 900 |
+| `text-*-300` to `-700` | 800 |
+| `bg-*-800`, `-900`, `-950` | 200, 100, 50 |
+| `border-*-700` to `-950` | 400 to 100 |
+
+So a light-on-dark tint becomes dark-on-light without touching the component. Solid fills from 400 to 700 keep their shade: put `text-white` on a 700 fill (4.5:1 or more for every hue) and darken it on hover with `hover:brightness-90`, not a lighter shade.
+
+**Page glow.** The violet glow behind the page uses `--page-glow`: 15% in dark, 6% in darker and light. At those strengths `text-subtle` still meets 4.5:1 where the glow is strongest. High-contrast has no glow.
+
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- Colour use in charts and reflow at 320 px.
+- Reflow at 320 px and text spacing.
 - A screen reader pass, and the accessibility statement.

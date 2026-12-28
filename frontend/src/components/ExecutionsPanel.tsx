@@ -1,4 +1,6 @@
 import { useSignal } from "@preact/signals-react";
+import { FILL_TIMELINE_COLUMNS } from "@veta/frontend/components/chartColumns.ts";
+import { ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { ExchangeBadge } from "@veta/frontend/components/ExchangeBadge.tsx";
 import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
@@ -344,64 +346,70 @@ function TradeRow({
                     Fill progression, {order.asset} {order.side} {order.quantity.toLocaleString()} @
                     limit {order.limitPrice.toFixed(2)}
                   </div>
-                  <ResponsiveContainer width="100%" height={90}>
-                    <LineChart data={timeline} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke={COLOR.CHART_GRID} strokeDasharray="3 3" />
-                      <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
-                      <YAxis
-                        yAxisId="pct"
-                        domain={[0, 100]}
-                        tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                        unit="%"
-                        width={30}
-                      />
-                      <YAxis
-                        yAxisId="px"
-                        orientation="right"
-                        tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                        width={50}
-                        domain={["auto", "auto"]}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: COLOR.CHART_TOOLTIP_BG,
-                          border: "1px solid #374151",
-                          fontSize: 10,
-                        }}
-                        formatter={(v: unknown, name: string) =>
-                          name === "pct"
-                            ? [`${Number(v).toFixed(1)}%`, "Fill %"]
-                            : [Number(v).toFixed(4), "Fill Px"]
-                        }
-                      />
-                      <ReferenceLine
-                        yAxisId="pct"
-                        y={100}
-                        stroke={COLOR.MAKER}
-                        strokeDasharray="4 2"
-                        strokeWidth={1}
-                      />
-                      <Line
-                        yAxisId="pct"
-                        type="monotone"
-                        dataKey="pct"
-                        stroke={COLOR.CROSS}
-                        strokeWidth={1.5}
-                        dot={false}
-                        name="pct"
-                      />
-                      <Line
-                        yAxisId="px"
-                        type="monotone"
-                        dataKey="fillPx"
-                        stroke={COLOR.TAKER}
-                        strokeWidth={1}
-                        dot={false}
-                        strokeDasharray="3 2"
-                        name="fillPx"
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  <ChartFigure
+                    title="Cumulative fill"
+                    columns={FILL_TIMELINE_COLUMNS}
+                    rows={timeline}
+                  >
+                    <ResponsiveContainer width="100%" height={90}>
+                      <LineChart data={timeline} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                        <CartesianGrid stroke={COLOR.CHART_GRID} strokeDasharray="3 3" />
+                        <XAxis dataKey="time" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
+                        <YAxis
+                          yAxisId="pct"
+                          domain={[0, 100]}
+                          tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                          unit="%"
+                          width={30}
+                        />
+                        <YAxis
+                          yAxisId="px"
+                          orientation="right"
+                          tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                          width={50}
+                          domain={["auto", "auto"]}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            background: COLOR.CHART_TOOLTIP_BG,
+                            border: "1px solid #374151",
+                            fontSize: 10,
+                          }}
+                          formatter={(v: unknown, name: string) =>
+                            name === "pct"
+                              ? [`${Number(v).toFixed(1)}%`, "Fill %"]
+                              : [Number(v).toFixed(4), "Fill Px"]
+                          }
+                        />
+                        <ReferenceLine
+                          yAxisId="pct"
+                          y={100}
+                          stroke={COLOR.MAKER}
+                          strokeDasharray="4 2"
+                          strokeWidth={1}
+                        />
+                        <Line
+                          yAxisId="pct"
+                          type="monotone"
+                          dataKey="pct"
+                          stroke={COLOR.CROSS}
+                          strokeWidth={1.5}
+                          dot={false}
+                          name="pct"
+                        />
+                        <Line
+                          yAxisId="px"
+                          type="monotone"
+                          dataKey="fillPx"
+                          stroke={COLOR.TAKER}
+                          strokeWidth={1}
+                          dot={false}
+                          strokeDasharray="3 2"
+                          name="fillPx"
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartFigure>
                 </div>
               ) : (
                 <div className="text-muted text-[10px]">

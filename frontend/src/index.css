@@ -6,7 +6,7 @@
   --gray-300: 182 196 212; /* body / value text (~8:1) */
   --gray-400: 152 165 182; /* secondary labels (~5.5:1) */
   --gray-500: 142 156 175; /* muted labels (AA on panel) */
-  --gray-600: 78 90 106; /* disabled / decorative, fails AA by design */
+  --gray-600: 118 130 148; /* lowest text tier, AA (4.6:1) on surface */
   --gray-700: 52 64 80; /* subtle borders */
   --gray-800: 30 41 55; /* panel backgrounds */
   --gray-900: 15 23 38; /* surface backgrounds */
@@ -79,7 +79,7 @@
   --gray-300: 209 213 219;
   --gray-400: 160 160 160;
   --gray-500: 130 130 130; /* lightened from 102 for AA on gray-800/900 panels */
-  --gray-600: 68 68 68;
+  --gray-600: 120 120 120; /* AA on surface */
   --gray-700: 51 51 51;
   --gray-800: 17 17 17;
   --gray-900: 8 8 8;
@@ -94,8 +94,8 @@
   --gray-900: 241 245 249; /* card / panel background, slate-100 */
   --gray-800: 226 232 240; /* subtle borders, hover, slate-200 */
   --gray-700: 203 213 225; /* dividers, slate-300 */
-  --gray-600: 148 163 184; /* muted text, placeholders, slate-400 */
-  --gray-500: 94 109 128; /* secondary text, darkened slate-500 for AA on bg-surface */
+  --gray-600: 94 109 128; /* subtle text, AA (4.8:1) on surface */
+  --gray-500: 82 94 110; /* muted text, AA (5.3:1) on bg-panel */
   --gray-400: 71 85 105; /* body text, slate-600 */
   --gray-300: 51 65 85; /* strong text, slate-700 */
   --gray-200: 30 41 59; /* headings, slate-800 */
@@ -141,7 +141,7 @@
   --gray-300: 17 17 17;
   --gray-400: 51 51 51;
   --gray-500: 85 85 85;
-  --gray-600: 153 153 153;
+  --gray-600: 100 100 100;
   --gray-700: 204 204 204;
   --gray-800: 255 255 255;
   --gray-900: 255 255 255;
@@ -217,7 +217,7 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle 1400px at 0 0, rgba(124, 58, 237, 0.15), transparent);
+  background-image: radial-gradient(circle 1400px at 0 0, rgb(var(--page-glow)), transparent);
 }
 
 @layer base {
@@ -358,4 +358,57 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
 [data-reduce-motion] .animate-spin {
   animation-duration: 1s;
   animation-iteration-count: infinite;
+}
+
+/* WCAG 1.4.3 / 1.4.11: high-contrast has near-white panels like light, so it
+   takes light's darker trading colours (AA on white). Both light themes get
+   light chart chrome: axis text at AA, tooltips on white. */
+[data-theme="high-contrast"] {
+  --semantic-up: 4 120 87; /* emerald-700 */
+  --semantic-up-dark: 4 120 87;
+  --semantic-down: 185 28 28; /* red-700 */
+  --semantic-down-dark: 153 27 27; /* red-800 */
+  --semantic-neutral: 75 85 99; /* gray-600 */
+  --semantic-maker: 4 120 87; /* emerald-700 */
+  --semantic-taker: 180 83 9; /* amber-700 */
+  --semantic-cross: 3 105 161; /* sky-700 */
+  --semantic-limit: 29 78 216; /* blue-700 */
+  --semantic-twap: 126 34 206; /* purple-700 */
+  --semantic-pov: 194 65 12; /* orange-700 */
+  --semantic-vwap: 161 98 7; /* yellow-700 */
+  --semantic-iceberg: 14 116 144; /* cyan-700 */
+  --semantic-sniper: 190 18 60; /* rose-700 */
+  --semantic-arrival-price: 67 56 202; /* indigo-700 */
+  --semantic-is: 15 118 110; /* teal-700 */
+  --semantic-momentum: 162 28 175; /* fuchsia-700 */
+  --semantic-algo-execution: 51 65 85; /* slate-700 */
+  --semantic-algo-signal: 77 124 15; /* lime-700 */
+  --semantic-algo-market-making: 194 65 12; /* orange-700 */
+  --semantic-algo-multi-leg: 190 24 93; /* pink-700 */
+}
+
+[data-theme="light"] {
+  --chart-grid: 226 232 240;
+  --chart-axis: 71 85 105;
+  --chart-tooltip-bg: 255 255 255;
+  --chart-tooltip-border: 203 213 225;
+}
+
+[data-theme="high-contrast"] {
+  --chart-grid: 204 204 204;
+  --chart-axis: 51 51 51;
+  --chart-tooltip-bg: 255 255 255;
+  --chart-tooltip-border: 0 0 0;
+}
+
+/* Decorative page glow. Kept faint enough that the lowest text tier (subtle)
+   still meets 4.5:1 where the glow is strongest. */
+:root,
+[data-theme="dark"] {
+  --page-glow: 124 58 237 / 0.15;
+}
+
+[data-theme="darker"],
+[data-theme="light"] {
+  --page-glow: 124 58 237 / 0.06;
 }

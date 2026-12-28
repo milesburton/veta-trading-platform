@@ -8,6 +8,7 @@
  */
 
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
@@ -25,6 +26,12 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
+
+const RADAR_COLUMNS: ChartColumn<Entry>[] = [
+  { label: "Symbol", value: (r) => r.symbol },
+  { label: "Score", value: (r) => r.score.toFixed(3) },
+  { label: "Confidence", value: (r) => r.confidence.toFixed(2) },
+];
 
 const DIR_COLOUR: Record<string, string> = {
   get long() {
@@ -197,74 +204,80 @@ export function ResearchRadarPanel() {
         {`Signal scatter of ${filtered.length} symbols: ${counts.long} long, ${counts.short} short, ${counts.neutral} neutral. Top symbols are listed in the table below.`}
       </p>
       <div className="flex-1 min-h-0 px-2 py-1" aria-hidden="true">
-        <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 8, right: 8, bottom: 8, left: -8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-            <XAxis
-              type="number"
-              dataKey="score"
-              domain={[-1, 1]}
-              tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
-              tickFormatter={(v: number) => v.toFixed(1)}
-              label={{
-                value: "Score",
-                position: "insideBottom",
-                fill: "rgb(var(--gray-600))",
-                fontSize: 9,
-                dy: 8,
-              }}
-            />
-            <YAxis
-              type="number"
-              dataKey="confidence"
-              domain={[0, 1]}
-              tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
-              tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`}
-              label={{
-                value: "Conf",
-                angle: -90,
-                position: "insideLeft",
-                fill: "rgb(var(--gray-600))",
-                fontSize: 9,
-                dx: 12,
-              }}
-            />
-            <ZAxis type="number" dataKey="z" range={[30, 300]} />
-            <ReferenceLine x={0} stroke={COLOR.CHART_TOOLTIP_BORDER} strokeDasharray="3 3" />
-            <Tooltip content={<RadarTooltip />} cursor={false} />
-            <Scatter
-              data={filtered}
-              onClick={(d: Entry) => broadcast({ selectedAsset: d.symbol })}
-              style={{ cursor: "pointer" }}
-              shape={(props: unknown) => {
-                const p = props as {
-                  cx?: number;
-                  cy?: number;
-                  r?: number;
-                  fill?: string;
-                  payload?: Entry;
-                };
-                const { cx = 0, cy = 0, r = 6, fill = COLOR.NEUTRAL, payload } = p;
-                return (
-                  <circle
-                    data-symbol={payload?.symbol}
-                    cx={cx}
-                    cy={cy}
-                    r={r}
-                    fill={fill}
-                    fillOpacity={0.75}
-                    stroke={COLOR.CHART_GRID}
-                    strokeWidth={0.5}
-                  />
-                );
-              }}
-            >
-              {filtered.map((entry) => (
-                <Cell key={entry.symbol} fill={DIR_COLOUR[entry.direction] ?? COLOR.NEUTRAL} />
-              ))}
-            </Scatter>
-          </ScatterChart>
-        </ResponsiveContainer>
+        <ChartFigure
+          title="Signal score against confidence"
+          columns={RADAR_COLUMNS}
+          rows={filtered}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <ScatterChart margin={{ top: 8, right: 8, bottom: 8, left: -8 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+              <XAxis
+                type="number"
+                dataKey="score"
+                domain={[-1, 1]}
+                tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
+                tickFormatter={(v: number) => v.toFixed(1)}
+                label={{
+                  value: "Score",
+                  position: "insideBottom",
+                  fill: "rgb(var(--gray-600))",
+                  fontSize: 9,
+                  dy: 8,
+                }}
+              />
+              <YAxis
+                type="number"
+                dataKey="confidence"
+                domain={[0, 1]}
+                tick={{ fill: COLOR.CHART_AXIS, fontSize: 9 }}
+                tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`}
+                label={{
+                  value: "Conf",
+                  angle: -90,
+                  position: "insideLeft",
+                  fill: "rgb(var(--gray-600))",
+                  fontSize: 9,
+                  dx: 12,
+                }}
+              />
+              <ZAxis type="number" dataKey="z" range={[30, 300]} />
+              <ReferenceLine x={0} stroke={COLOR.CHART_TOOLTIP_BORDER} strokeDasharray="3 3" />
+              <Tooltip content={<RadarTooltip />} cursor={false} />
+              <Scatter
+                data={filtered}
+                onClick={(d: Entry) => broadcast({ selectedAsset: d.symbol })}
+                style={{ cursor: "pointer" }}
+                shape={(props: unknown) => {
+                  const p = props as {
+                    cx?: number;
+                    cy?: number;
+                    r?: number;
+                    fill?: string;
+                    payload?: Entry;
+                  };
+                  const { cx = 0, cy = 0, r = 6, fill = COLOR.NEUTRAL, payload } = p;
+                  return (
+                    <circle
+                      data-symbol={payload?.symbol}
+                      cx={cx}
+                      cy={cy}
+                      r={r}
+                      fill={fill}
+                      fillOpacity={0.75}
+                      stroke={COLOR.CHART_GRID}
+                      strokeWidth={0.5}
+                    />
+                  );
+                }}
+              >
+                {filtered.map((entry) => (
+                  <Cell key={entry.symbol} fill={DIR_COLOUR[entry.direction] ?? COLOR.NEUTRAL} />
+                ))}
+              </Scatter>
+            </ScatterChart>
+          </ResponsiveContainer>
+        </ChartFigure>
       </div>
 
       <div className="shrink-0 border-t border-panel overflow-auto" style={{ maxHeight: "35%" }}>

@@ -289,7 +289,7 @@ export function CfRuleEditor({ gridId, fields, onClose }: Props) {
               <button
                 type="button"
                 onClick={saveRule}
-                className="flex-1 py-1 bg-sky-700 hover:bg-sky-600 text-white rounded transition-colors"
+                className="flex-1 py-1 bg-sky-700 hover:brightness-90 text-white rounded transition-colors"
               >
                 Save rule
               </button>
@@ -324,7 +324,7 @@ export function CfRuleEditor({ gridId, fields, onClose }: Props) {
                 <button
                   type="button"
                   onClick={() => deleteRule(rule.id)}
-                  className="text-divider hover:text-red-400 px-1"
+                  className="text-muted hover:text-red-400 px-1"
                   aria-label="Delete rule"
                 >
                   ×

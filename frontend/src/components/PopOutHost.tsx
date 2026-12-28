@@ -150,6 +150,19 @@ function contextFor(
   return { instanceId, panelType, ...cfg };
 }
 
+// WCAG 1.4.1: disconnected is a hollow ring, not just a different colour.
+function ConnectionDot({ connected, sessionPhase }: { connected: boolean; sessionPhase: string }) {
+  const label = connected ? `Connected · ${sessionPhase}` : "Disconnected";
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={`w-1.5 h-1.5 rounded-full ${connected ? "bg-emerald-500" : "border border-red-500"}`}
+    />
+  );
+}
+
 function PopOutHeader({
   panelType,
   outgoing,
@@ -200,10 +213,7 @@ function PopOutHeader({
             OUT
           </span>
         )}
-        <span
-          className={`w-1.5 h-1.5 rounded-full ${connected ? "bg-emerald-500" : "bg-red-500"}`}
-          title={connected ? `Connected · ${sessionPhase}` : "Disconnected"}
-        />
+        <ConnectionDot connected={connected} sessionPhase={sessionPhase} />
       </div>
     </div>
   );

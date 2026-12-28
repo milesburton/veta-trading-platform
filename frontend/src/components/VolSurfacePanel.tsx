@@ -4,6 +4,7 @@ import { useGetVolSurfaceQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppDispatch } from "@veta/frontend/store/hooks.ts";
 import { setOptionPrefill } from "@veta/frontend/store/uiSlice.ts";
 import type { VolSurfacePoint } from "@veta/frontend/types/analytics.ts";
+import { type Rgb, readableTextOn, rgbCss } from "@veta/frontend/utils/contrast.ts";
 import { useRef } from "react";
 
 const MONEYNESS_LABELS: Record<number, string> = {
@@ -20,28 +21,20 @@ const MONEYNESS_LABELS: Record<number, string> = {
 
 const EXPIRY_LABELS = ["7d", "14d", "30d", "60d", "90d"];
 
-function volToColor(vol: number, minVol: number, maxVol: number): string {
+const VOL_LOW: Rgb = [59, 130, 246];
+const VOL_MID: Rgb = [156, 163, 175];
+const VOL_HIGH: Rgb = [239, 68, 68];
+
+const mix = (from: Rgb, to: Rgb, s: number): Rgb => [
+  Math.round(from[0] + s * (to[0] - from[0])),
+  Math.round(from[1] + s * (to[1] - from[1])),
+  Math.round(from[2] + s * (to[2] - from[2])),
+];
+
+function volToRgb(vol: number, minVol: number, maxVol: number): Rgb {
   const range = Math.max(0.001, maxVol - minVol);
   const t = Math.max(0, Math.min(1, (vol - minVol) / range));
-
-  if (t < 0.5) {
-    const s = t * 2;
-    const r = Math.round(59 + s * (156 - 59));
-    const g = Math.round(130 + s * (163 - 130));
-    const b = Math.round(246 + s * (175 - 246));
-    return `rgb(${r},${g},${b})`;
-  }
-  const s = (t - 0.5) * 2;
-  const r = Math.round(156 + s * (239 - 156));
-  const g = Math.round(163 + s * (68 - 163));
-  const b = Math.round(175 + s * (68 - 175));
-  return `rgb(${r},${g},${b})`;
-}
-
-function textColor(vol: number, minVol: number, maxVol: number): string {
-  const range = Math.max(0.001, maxVol - minVol);
-  const t = (vol - minVol) / range;
-  return t > 0.65 || t < 0.2 ? "text-white" : "text-surface";
+  return t < 0.5 ? mix(VOL_LOW, VOL_MID, t * 2) : mix(VOL_MID, VOL_HIGH, (t - 0.5) * 2);
 }
 
 const DEFAULT_SYMBOLS = ["AAPL", "MSFT", "NVDA", "TSLA", "SPY", "QQQ", "AMZN", "GOOGL"];
@@ -125,7 +118,7 @@ export function VolSurfacePanel() {
       {data && (
         <div className="flex items-center gap-3 text-[10px] text-label">
           <span>
-            Spot: <span className="text-white">${data.spotPrice.toFixed(2)}</span>
+            Spot: <span className="text-primary">${data.spotPrice.toFixed(2)}</span>
           </span>
           <span>
             ATM Vol:{" "}
@@ -146,8 +139,8 @@ export function VolSurfacePanel() {
 
       {data && moneynesses.length > 0 && (
         <div className="flex-1 min-h-0 overflow-auto">
-          <div className="min-w-[340px]">
-            <div className="mb-1 grid grid-cols-[56px_repeat(5,1fr)] gap-0.5">
+          <div className="min-w-85">
+            <div className="mb-1 grid grid-cols-vol-surface gap-0.5">
               <div />
               {EXPIRY_LABELS.map((exp) => (
                 <div key={exp} className="text-center text-[9px] font-medium text-label">
@@ -157,7 +150,7 @@ export function VolSurfacePanel() {
             </div>
 
             {[...moneynesses].reverse().map((mn) => (
-              <div key={mn} className="mb-0.5 grid grid-cols-[56px_repeat(5,1fr)] gap-0.5">
+              <div key={mn} className="mb-0.5 grid grid-cols-vol-surface gap-0.5">
                 <div className="flex items-center justify-end pr-1 text-[9px] text-label">
                   {MONEYNESS_LABELS[mn] ?? `${(mn * 100).toFixed(1)}%`}
                 </div>
@@ -166,14 +159,13 @@ export function VolSurfacePanel() {
                   if (!point) {
                     return <div key={exp} className="h-7 rounded bg-panel" />;
                   }
-                  const bg = volToColor(point.impliedVol, minVol, maxVol);
-                  const tc = textColor(point.impliedVol, minVol, maxVol);
+                  const fill = volToRgb(point.impliedVol, minVol, maxVol);
                   return (
                     <button
                       key={exp}
                       type="button"
-                      className={`h-7 rounded text-center text-[9px] font-mono font-semibold transition-all hover:ring-1 hover:ring-white/50 ${tc}`}
-                      style={{ backgroundColor: bg }}
+                      className={`h-7 rounded text-center text-[9px] font-mono font-semibold transition-all hover:ring-1 hover:ring-white/50`}
+                      style={{ backgroundColor: rgbCss(fill), color: readableTextOn(fill) }}
                       onClick={() => handleCellClick(point)}
                       onMouseEnter={(e) => handleCellMouseEnter(point, e)}
                       onMouseLeave={() => {

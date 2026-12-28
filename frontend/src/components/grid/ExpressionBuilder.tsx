@@ -205,7 +205,7 @@ function RuleNode({ rule, fields, onChange, onDelete }: RuleNodeProps) {
       <button
         type="button"
         onClick={onDelete}
-        className="text-divider hover:text-red-400 px-1 text-base leading-none mt-0.5"
+        className="text-muted hover:text-red-400 px-1 text-base leading-none mt-0.5"
         aria-label="Remove rule"
       >
         ×
@@ -269,7 +269,7 @@ function GroupNode({ group, fields, onChange, onDelete, depth }: GroupNodeProps)
           <button
             type="button"
             onClick={onDelete}
-            className="ml-auto text-divider hover:text-red-400 px-1 text-base leading-none"
+            className="ml-auto text-muted hover:text-red-400 px-1 text-base leading-none"
             aria-label="Remove group"
           >
             ×
@@ -451,7 +451,7 @@ export function ExpressionBuilder({ gridId, fields, initial, initialField, onClo
           <button
             type="button"
             onClick={handleApply}
-            className="px-3 py-1 bg-sky-700 hover:bg-sky-600 text-white rounded transition-colors text-[11px]"
+            className="px-3 py-1 bg-sky-700 hover:brightness-90 text-white rounded transition-colors text-[11px]"
           >
             Apply
           </button>

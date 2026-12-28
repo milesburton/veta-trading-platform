@@ -202,7 +202,7 @@ const Row = memo(function Row({
             {price > 0 ? formatPrice(asset.symbol, bid) : "n/a"}
           </div>
           {price > 0 && (
-            <div className="text-divider text-[9px] tabular-nums">{spreadBps.toFixed(1)}bp</div>
+            <div className="text-muted text-[9px] tabular-nums">{spreadBps.toFixed(1)}bp</div>
           )}
         </div>
         <div
@@ -229,7 +229,7 @@ const Row = memo(function Row({
         <div className="flex-1 flex items-center justify-end pr-2 gap-1.5">
           {isSelected && accentColour && (
             <span
-              className="text-[8px] font-mono font-bold px-1 py-0.5 rounded leading-none"
+              className="text-3xs font-mono font-bold px-1 py-0.5 rounded leading-none"
               style={{
                 color: accentColour,
                 backgroundColor: `${accentColour}22`,

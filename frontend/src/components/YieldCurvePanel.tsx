@@ -8,6 +8,7 @@
  */
 
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import {
   useGetBondPriceMutation,
   useGetYieldCurveMutation,
@@ -28,6 +29,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+const YIELD_COLUMNS: ChartColumn<{ label: string; rate: number }>[] = [
+  { label: "Tenor", value: (r) => r.label },
+  { label: "Spot yield %", value: (r) => r.rate.toFixed(3) },
+];
 
 function ForwardChip({ fwd, prevRate }: { fwd: ForwardRate; prevRate?: number }) {
   const isInverted = prevRate !== undefined && fwd.rate < prevRate;
@@ -124,35 +130,37 @@ export function YieldCurvePanel() {
             {curveLoading ? "Computing curve…" : "No data"}
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-              <XAxis dataKey="label" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
-              <YAxis
-                tickFormatter={(v: number) => `${v.toFixed(1)}%`}
-                tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
-                domain={["auto", "auto"]}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: COLOR.CHART_TOOLTIP_BG,
-                  border: "1px solid #374151",
-                  borderRadius: 4,
-                  fontSize: 9,
-                  color: "rgb(var(--gray-300))",
-                }}
-                formatter={(v: number) => [`${v.toFixed(3)}%`, "Yield"]}
-              />
-              <Line
-                type="monotone"
-                dataKey="rate"
-                stroke={COLOR.LIMIT}
-                strokeWidth={2}
-                dot={{ r: 3, fill: COLOR.LIMIT }}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <ChartFigure title="Spot yield curve" columns={YIELD_COLUMNS} rows={chartData}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartData} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                <XAxis dataKey="label" tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }} />
+                <YAxis
+                  tickFormatter={(v: number) => `${v.toFixed(1)}%`}
+                  tick={{ fontSize: 9, fill: COLOR.CHART_AXIS }}
+                  domain={["auto", "auto"]}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: COLOR.CHART_TOOLTIP_BG,
+                    border: "1px solid #374151",
+                    borderRadius: 4,
+                    fontSize: 9,
+                    color: "rgb(var(--gray-300))",
+                  }}
+                  formatter={(v: number) => [`${v.toFixed(3)}%`, "Yield"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="rate"
+                  stroke={COLOR.LIMIT}
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: COLOR.LIMIT }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartFigure>
         )}
       </div>
 

@@ -8,6 +8,7 @@
  */
 
 import { useSignal } from "@preact/signals-react";
+import { type ChartColumn, ChartFigure } from "@veta/frontend/components/ChartFigure.tsx";
 import { useChannelIn } from "@veta/frontend/hooks/useChannelIn.ts";
 import {
   type ReplayFrame,
@@ -28,6 +29,12 @@ import {
   YAxis,
 } from "recharts";
 import { AdvisoryPanel } from "./AdvisoryPanel.tsx";
+
+const REPLAY_COLUMNS: ChartColumn<{ ts: number; close: number; score: number }>[] = [
+  { label: "Time (UTC)", value: (r) => formatUtcTime(r.ts) },
+  { label: "Close", value: (r) => r.close.toFixed(2) },
+  { label: "Signal score", value: (r) => r.score.toFixed(3) },
+];
 
 const FEATURE_LABELS: Record<string, string> = {
   momentum: "Momentum",
@@ -226,57 +233,63 @@ export function InstrumentAnalysisPanel() {
         {chartData && chartData.length > 0 && (
           <div className="mt-3">
             <div className="text-[10px] text-muted mb-1">{chartData.length} frames</div>
-            <ResponsiveContainer width="100%" height={160}>
-              <ComposedChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
-                <XAxis
-                  dataKey="ts"
-                  hide
-                  type="number"
-                  domain={["dataMin", "dataMax"]}
-                  scale="time"
-                />
-                {/* Left Y: signal score */}
-                <YAxis
-                  yAxisId="score"
-                  domain={[-1, 1]}
-                  tick={{ fill: "#60a5fa", fontSize: 9 }}
-                  width={30}
-                  tickFormatter={(v: number) => v.toFixed(1)}
-                />
-                {/* Right Y: price */}
-                <YAxis
-                  yAxisId="price"
-                  orientation="right"
-                  tick={{ fill: "#9ca3af", fontSize: 9 }}
-                  width={38}
-                  tickFormatter={(v: number) => `$${v.toFixed(0)}`}
-                />
-                <Tooltip content={<ReplayTooltip />} />
-                <ReferenceLine
-                  yAxisId="score"
-                  y={0}
-                  stroke={COLOR.CHART_TOOLTIP_BORDER}
-                  strokeDasharray="3 3"
-                />
-                <Line
-                  yAxisId="score"
-                  dataKey="score"
-                  stroke="#60a5fa"
-                  dot={false}
-                  strokeWidth={1.5}
-                  isAnimationActive={false}
-                />
-                <Line
-                  yAxisId="price"
-                  dataKey="close"
-                  stroke={COLOR.CHART_AXIS}
-                  dot={false}
-                  strokeWidth={1}
-                  isAnimationActive={false}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+            <ChartFigure
+              title={`${symbol} price and signal score`}
+              columns={REPLAY_COLUMNS}
+              rows={chartData}
+            >
+              <ResponsiveContainer width="100%" height={160}>
+                <ComposedChart data={chartData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={COLOR.CHART_GRID} />
+                  <XAxis
+                    dataKey="ts"
+                    hide
+                    type="number"
+                    domain={["dataMin", "dataMax"]}
+                    scale="time"
+                  />
+                  {/* Left Y: signal score */}
+                  <YAxis
+                    yAxisId="score"
+                    domain={[-1, 1]}
+                    tick={{ fill: "#60a5fa", fontSize: 9 }}
+                    width={30}
+                    tickFormatter={(v: number) => v.toFixed(1)}
+                  />
+                  {/* Right Y: price */}
+                  <YAxis
+                    yAxisId="price"
+                    orientation="right"
+                    tick={{ fill: "#9ca3af", fontSize: 9 }}
+                    width={38}
+                    tickFormatter={(v: number) => `$${v.toFixed(0)}`}
+                  />
+                  <Tooltip content={<ReplayTooltip />} />
+                  <ReferenceLine
+                    yAxisId="score"
+                    y={0}
+                    stroke={COLOR.CHART_TOOLTIP_BORDER}
+                    strokeDasharray="3 3"
+                  />
+                  <Line
+                    yAxisId="score"
+                    dataKey="score"
+                    stroke="#60a5fa"
+                    dot={false}
+                    strokeWidth={1.5}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    yAxisId="price"
+                    dataKey="close"
+                    stroke={COLOR.CHART_AXIS}
+                    dot={false}
+                    strokeWidth={1}
+                    isAnimationActive={false}
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </ChartFigure>
             <div className="flex gap-4 mt-1 text-[9px] text-subtle">
               <span className="flex items-center gap-1">
                 <span className="inline-block w-3 h-px bg-blue-400" /> Signal score (left)

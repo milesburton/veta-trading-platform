@@ -207,7 +207,7 @@ export function SalesWorkbenchPanel() {
                                   e.stopPropagation();
                                   selectedRfqId.value = rfq.rfqId;
                                 }}
-                                className="px-2 py-0.5 text-[10px] rounded bg-amber-700 hover:bg-amber-600 text-white font-semibold transition-colors"
+                                className="px-2 py-0.5 text-[10px] rounded bg-amber-700 hover:brightness-90 text-white font-semibold transition-colors"
                               >
                                 Markup
                               </button>
@@ -219,7 +219,7 @@ export function SalesWorkbenchPanel() {
                                   e.stopPropagation();
                                   handleReject(rfq.rfqId);
                                 }}
-                                className="px-2 py-0.5 text-[10px] rounded bg-red-800 hover:bg-red-700 text-white font-semibold transition-colors"
+                                className="px-2 py-0.5 text-[10px] rounded bg-red-700 hover:brightness-90 text-white font-semibold transition-colors"
                               >
                                 Reject
                               </button>
@@ -302,14 +302,14 @@ export function SalesWorkbenchPanel() {
               <button
                 type="button"
                 onClick={() => handleMarkup(activeMarkupRfq.rfqId)}
-                className="flex-1 py-1.5 text-xs font-semibold rounded bg-amber-700 hover:bg-amber-600 text-white transition-colors"
+                className="flex-1 py-1.5 text-xs font-semibold rounded bg-amber-700 hover:brightness-90 text-white transition-colors"
               >
                 Send Quote to Client
               </button>
               <button
                 type="button"
                 onClick={() => handleReject(activeMarkupRfq.rfqId)}
-                className="px-3 py-1.5 text-xs font-semibold rounded bg-red-800 hover:bg-red-700 text-white transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold rounded bg-red-700 hover:brightness-90 text-white transition-colors"
               >
                 Reject
               </button>

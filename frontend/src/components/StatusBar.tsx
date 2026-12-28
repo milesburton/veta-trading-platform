@@ -521,7 +521,7 @@ export function AppHeader() {
             type="button"
             onClick={() => globalThis.location.reload()}
             data-testid="reload-btn"
-            className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-medium transition-colors"
+            className="px-2 py-0.5 rounded bg-amber-700 hover:brightness-90 text-white font-medium transition-colors"
           >
             Reload now
           </button>

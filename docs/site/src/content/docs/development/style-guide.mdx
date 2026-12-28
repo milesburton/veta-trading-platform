@@ -26,15 +26,15 @@ Eleven steps, each with a documented purpose and contrast ratio against the page
     { name: "default", cssVar: "--gray-300 / text-default", rgb: "182 196 212", note: "body / value text (~8:1)" },
     { name: "label", cssVar: "--gray-400 / text-label", rgb: "152 165 182", note: "secondary labels (~5.5:1)" },
     { name: "muted", cssVar: "--gray-500 / text-muted", rgb: "142 156 175", note: "muted labels (AA on panel)" },
-    { name: "subtle", cssVar: "--gray-600 / text-subtle", rgb: "78 90 106", note: "disabled/decorative, fails AA by design" },
-    { name: "divider", cssVar: "--gray-700 / border-divider", rgb: "52 64 80", note: "subtle borders" },
+    { name: "subtle", cssVar: "--gray-600 / text-subtle", rgb: "118 130 148", note: "lowest text tier (4.6:1 on surface)" },
+    { name: "divider", cssVar: "--gray-700 / border-divider", rgb: "52 64 80", note: "borders and separators, never text" },
     { name: "panel", cssVar: "--gray-800 / bg-panel", rgb: "30 41 55", note: "panel backgrounds" },
     { name: "surface", cssVar: "--gray-900 / bg-surface", rgb: "15 23 38", note: "surface backgrounds" },
     { name: "page", cssVar: "--gray-950 / bg-page", rgb: "3 7 18", note: "page background" },
   ]}
 />
 
-`--gray-600` is deliberately below AA contrast. It marks disabled or purely decorative content, never a value a trader needs to read.
+Every text tier, down to `--gray-600` (`subtle`), meets WCAG AA (4.5:1) on panel surfaces in all four themes. `--gray-700` (`divider`) does not: use it for borders, disabled items and separators, never for words. See [Accessibility: colour and contrast](/veta-trading-platform/development/testing/accessibility/#colour-and-contrast), which also covers the accent colours the light themes remap.
 
 ## Semantic trading colours
 
@@ -126,7 +126,7 @@ Four `data-theme` values exist: the default (dark), plus `darker`, `light`, and 
 
 ## Brand gradient
 
-The app carries the same subtle brand gradient as milesburton.com and the docs [status page](/veta-trading-platform/status/): a purple glow from the top-left corner, `radial-gradient(circle 1400px at 0 0, rgba(124, 58, 237, 0.15), transparent)`. It is painted on a `::before` layer (absolutely positioned, `inset: 0`, `pointer-events: none`) of `body`, `#root` and `.bg-page-gradient`, over the theme's flat `background-color`. A fixed pixel radius keeps the glow the same size however tall the page grows, which a percentage-based `background-image` would not. It shows through wherever a component doesn't paint its own opaque background (the gaps around the docked panel layout, the sign-in screen).
+The app carries the same subtle brand gradient as milesburton.com and the docs [status page](/veta-trading-platform/status/): a purple glow from the top-left corner, `radial-gradient(circle 1400px at 0 0, rgb(var(--page-glow)), transparent)`, where `--page-glow` is violet at 15% in dark and 6% in darker and light, faint enough for `text-subtle` to keep 4.5:1 where the glow is strongest. It is painted on a `::before` layer (absolutely positioned, `inset: 0`, `pointer-events: none`) of `body`, `#root` and `.bg-page-gradient`, over the theme's flat `background-color`. A fixed pixel radius keeps the glow the same size however tall the page grows, which a percentage-based `background-image` would not. It shows through wherever a component doesn't paint its own opaque background (the gaps around the docked panel layout, the sign-in screen).
 
 The selectors exclude `high-contrast` explicitly (`html:not([data-theme="high-contrast"])`), since that theme exists specifically for predictable, flat, maximal-contrast backgrounds and a gradient works against that purpose. `data-theme` is set on `<html>` (`document.documentElement`), not `<body>`, in `frontend/index.html`.
 

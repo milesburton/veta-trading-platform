@@ -425,7 +425,7 @@ export function ScenarioMatrixPanel() {
               </div>
             )}
 
-            <div className="text-[9px] text-divider mt-2 text-right">
+            <div className="text-[9px] text-muted mt-2 text-right">
               {formatUtcTime(result.value.computedAt)} · 1000 MC paths/cell
             </div>
           </div>
@@ -437,7 +437,7 @@ export function ScenarioMatrixPanel() {
       )}
 
       {!result.value && (
-        <div className="flex-1 flex items-center justify-center text-divider text-[11px]">
+        <div className="flex-1 flex items-center justify-center text-muted text-[11px]">
           Configure parameters and click Run Scenario
         </div>
       )}

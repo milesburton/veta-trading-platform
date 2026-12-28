@@ -177,7 +177,7 @@ function BookPosition({
           style={{ left: `${clamped * 100}%` }}
         />
       </div>
-      <div className="flex justify-between text-[8px] text-divider">
+      <div className="flex justify-between text-3xs text-muted">
         <span>BID {formatPrice(symbol, bestBid)}</span>
         <span>ASK {formatPrice(symbol, bestAsk)}</span>
       </div>
@@ -486,7 +486,7 @@ export function MarketMatch() {
                               : f.marketImpactBps < -2
                                 ? "text-emerald-400"
                                 : "text-muted"
-                            : "text-divider"
+                            : "text-muted"
                         }`}
                       >
                         {f.marketImpactBps != null

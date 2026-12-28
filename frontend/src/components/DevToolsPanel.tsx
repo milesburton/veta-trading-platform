@@ -256,7 +256,7 @@ export function DevToolsPanel() {
             <button
               type="button"
               onClick={fireCustomAlert}
-              className="w-full px-3 py-1.5 rounded bg-amber-700 hover:bg-amber-600 text-white text-[10px] font-semibold transition-colors"
+              className="w-full px-3 py-1.5 rounded bg-amber-700 hover:brightness-90 text-white text-[10px] font-semibold transition-colors"
             >
               Fire Alert
             </button>

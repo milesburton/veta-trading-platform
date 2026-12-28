@@ -20,10 +20,11 @@ function relativeTime(ms: number): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-const SENTIMENT_STYLES: Record<NewsItem["sentiment"], { dot: string; badge: string }> = {
-  positive: { dot: "bg-emerald-400", badge: "text-emerald-400" },
-  negative: { dot: "bg-red-400", badge: "text-red-400" },
-  neutral: { dot: "bg-muted", badge: "text-muted" },
+// WCAG 1.4.1: each item's sentiment is a glyph, not a colour alone.
+const SENTIMENT_STYLES: Record<NewsItem["sentiment"], { glyph: string; badge: string }> = {
+  positive: { glyph: "▲", badge: "text-emerald-400" },
+  negative: { glyph: "▼", badge: "text-red-400" },
+  neutral: { glyph: "–", badge: "text-muted" },
 };
 
 const SENTIMENT_LABELS: Record<NewsItem["sentiment"], string> = {
@@ -328,9 +329,13 @@ export function AnalysisPanel() {
                     >
                       <div className="flex items-start gap-2">
                         <span
-                          className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${s.dot}`}
+                          aria-hidden="true"
+                          className={`text-[9px] leading-4 shrink-0 ${s.badge}`}
                           title={item.sentiment}
-                        />
+                        >
+                          {s.glyph}
+                        </span>
+                        <span className="sr-only">{item.sentiment} sentiment:</span>
                         <div className="flex-1 min-w-0">
                           {item.url ? (
                             <a

@@ -149,7 +149,7 @@ export function StartupOverlay({ onReady, buildDate, commitSha }: Props) {
                           role="img"
                           aria-label={up ? "Ready" : "Starting"}
                           className={`inline-block w-2 h-2 rounded-full ${
-                            up ? "bg-emerald-400" : "bg-subtle animate-pulse"
+                            up ? "bg-emerald-400" : "border border-muted animate-pulse"
                           }`}
                         />
                       </td>

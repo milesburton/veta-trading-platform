@@ -243,8 +243,8 @@ describe("VolSurfacePanel", () => {
 
   it("spans both halves of the color gradient across a spread of implied vols", () => {
     // A wide vol range exercises both the low half (t < 0.5) and high half
-    // (t >= 0.5) branches of volToColor/textColor, and both text-color
-    // thresholds (t > 0.65 -> white, t < 0.2 -> white, else surface).
+    // (t >= 0.5) branches of volToRgb; each cell's text is black or white,
+    // whichever contrasts more with its fill.
     queryResult = {
       data: {
         ...DEFAULT_QUERY_RESULT.data,
@@ -274,6 +274,7 @@ describe("VolSurfacePanel", () => {
     expect(screen.getByRole("button", { name: /10\.0%/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /30\.0%/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /90\.0%/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /10\.0%/i }).style.color).toBe("rgb(0, 0, 0)");
   });
 
   it("does not sync the selected symbol when it isn't one of the panel's default symbols", () => {

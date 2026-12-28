@@ -180,7 +180,7 @@ export function DemoDayPanel() {
                       {sc.orderEstimate}
                     </span>
                   </div>
-                  <p className="text-[10px] opacity-80 leading-snug">{sc.description}</p>
+                  <p className="text-[10px] leading-snug">{sc.description}</p>
                 </button>
               );
             })}
@@ -191,7 +191,7 @@ export function DemoDayPanel() {
           type="button"
           onClick={handleLaunch}
           disabled={isRunning}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-[11px] font-semibold text-white transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-emerald-700 hover:brightness-90 disabled:opacity-50 disabled:cursor-not-allowed text-[11px] font-semibold text-white transition-colors"
         >
           {isRunning ? (
             <>
@@ -285,7 +285,7 @@ export function DemoDayPanel() {
 
         {/* User context note */}
         {user && (
-          <div className="text-[9px] text-divider text-center">
+          <div className="text-[9px] text-muted text-center">
             Orders will be attributed to <span className="text-muted">{user.name}</span> ({user.id})
           </div>
         )}

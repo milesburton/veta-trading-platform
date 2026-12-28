@@ -149,7 +149,7 @@ export function SymbolSearchBar() {
             type="button"
             data-testid="apply-parsed-trade"
             onClick={() => applyParsedTrade(parsed)}
-            className="ml-auto px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-medium"
+            className="ml-auto px-2 py-0.5 rounded bg-emerald-700 hover:brightness-90 text-white text-[10px] font-medium"
           >
             Apply
           </button>

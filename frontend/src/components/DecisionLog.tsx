@@ -44,7 +44,7 @@ const TOPIC_LABELS: Record<string, { label: string; icon: string; color: string 
   "orders.child": { label: "Slice", icon: "⚡", color: "text-amber-400" },
   "orders.filled": { label: "Filled", icon: "✓", color: "text-emerald-400" },
   "orders.expired": { label: "Expired", icon: "⏱", color: "text-muted" },
-  "algo.heartbeat": { label: "Heartbeat", icon: "♡", color: "text-divider" },
+  "algo.heartbeat": { label: "Heartbeat", icon: "♡", color: "text-muted" },
 };
 
 function formatQty(n: number) {

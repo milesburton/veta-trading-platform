@@ -75,7 +75,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { crashed: boolea
           <button
             type="button"
             onClick={() => globalThis.location.reload()}
-            className="px-4 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-sm"
+            className="px-4 py-1.5 rounded bg-emerald-700 hover:brightness-90 text-white text-sm"
           >
             Reload
           </button>
@@ -414,7 +414,7 @@ function TradingApp() {
               <button
                 type="button"
                 onClick={cloneSharedWorkspace}
-                className="px-2.5 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium transition-colors"
+                className="px-2.5 py-0.5 rounded bg-emerald-700 hover:brightness-90 text-white text-xs font-medium transition-colors"
               >
                 Clone
               </button>

@@ -417,7 +417,7 @@ function EmptyWorkspace() {
     <div className="absolute inset-0 z-10 overflow-y-auto bg-page">
       <div className="min-h-full flex flex-col items-center justify-center gap-6 px-8 py-10">
         <div className="text-center">
-          <div className="text-2xl text-divider mb-2">Empty workspace</div>
+          <div className="text-2xl text-muted mb-2">Empty workspace</div>
           <p className="text-sm text-muted">Choose a layout to get started.</p>
         </div>
 
@@ -438,7 +438,7 @@ function EmptyWorkspace() {
           ))}
         </div>
 
-        <p className="text-[10px] text-divider">
+        <p className="text-[10px] text-muted">
           Or use <span className="text-muted">⊞ Layout</span> in the toolbar to switch at any time.
         </p>
       </div>
