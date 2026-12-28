@@ -24,6 +24,7 @@ import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { fillPct } from "@veta/frontend/utils/fillPct.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
 import { applyCfRules } from "@veta/frontend/utils/gridFilter.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { DEFAULT_PIVOT, type PivotPrefs } from "@veta/frontend/utils/orderPivot.ts";
 import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
@@ -621,6 +622,7 @@ export function OrderBlotter() {
                     <tr
                       data-testid={`order-row-${order.id}`}
                       onClick={(e) => selectOrder(order.id, e)}
+                      {...keyActivate(() => selectOrder(order.id))}
                       onDoubleClick={() => {
                         if (userRole === "trader") {
                           openOrderTicketWindow(orderTicketWindowSize, orderToTicketPrefill(order));

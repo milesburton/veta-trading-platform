@@ -11,6 +11,7 @@ import { useSignal } from "@preact/signals-react";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { useMemo } from "react";
 import {
   CartesianGrid,
@@ -282,6 +283,7 @@ export function ResearchRadarPanel() {
                 key={e.symbol}
                 className="border-b border-surface hover:bg-surface cursor-pointer"
                 onClick={() => broadcast({ selectedAsset: e.symbol })}
+                {...keyActivate(() => broadcast({ selectedAsset: e.symbol }))}
               >
                 <td className="px-2 py-0.5 text-default">{e.symbol}</td>
                 <td

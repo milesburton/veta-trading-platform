@@ -37,6 +37,8 @@ interface UiState {
   showHeartbeats: boolean;
   observabilityTab: ObservabilityTab;
   showOverridesOnly: boolean;
+  /** Single-character shortcuts (B, S, F, N, ?). Users can turn them off (WCAG 2.1.4). */
+  singleKeyShortcuts: boolean;
 }
 
 interface PersistedUiPrefs {
@@ -48,6 +50,7 @@ interface PersistedUiPrefs {
   showHeartbeats?: boolean;
   observabilityTab?: ObservabilityTab;
   showOverridesOnly?: boolean;
+  singleKeyShortcuts?: boolean;
 }
 
 const initialState: UiState = {
@@ -63,12 +66,23 @@ const initialState: UiState = {
   showHeartbeats: false,
   observabilityTab: "summary",
   showOverridesOnly: false,
+  singleKeyShortcuts: true,
 };
 
 const VALID_STRATEGIES = STRATEGIES;
 const VALID_SIDES: OrderSide[] = ["BUY", "SELL"];
 const VALID_ALGO_TABS: AlgoMonitorTab[] = ["active", "needs-action", "history"];
 const VALID_OBS_TABS: ObservabilityTab[] = ["summary", "trades", "events"];
+
+function parseShortcutPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
+  return typeof blob.singleKeyShortcuts === "boolean"
+    ? { singleKeyShortcuts: blob.singleKeyShortcuts }
+    : {};
+}
+
+function applyShortcutPrefs(state: UiState, p: PersistedUiPrefs): void {
+  if (p.singleKeyShortcuts !== undefined) state.singleKeyShortcuts = p.singleKeyShortcuts;
+}
 
 function parseUiPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
   const prefs: PersistedUiPrefs = {};
@@ -98,7 +112,7 @@ function parseUiPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
 
   if (typeof blob.showOverridesOnly === "boolean") prefs.showOverridesOnly = blob.showOverridesOnly;
 
-  return prefs;
+  return { ...prefs, ...parseShortcutPrefs(blob) };
 }
 
 export const loadUiPrefs = createAsyncThunk("ui/loadPrefs", async () => {
@@ -147,6 +161,7 @@ export const saveUiPrefs = createAsyncThunk("ui/savePrefs", async (_: undefined,
         showHeartbeats: ui.showHeartbeats,
         observabilityTab: ui.observabilityTab,
         showOverridesOnly: ui.showOverridesOnly,
+        singleKeyShortcuts: ui.singleKeyShortcuts,
       }),
     });
   });
@@ -164,6 +179,9 @@ export const uiSlice = createSlice({
     },
     toggleShortcuts(state) {
       state.showShortcuts = !state.showShortcuts;
+    },
+    setSingleKeyShortcuts(state, action: PayloadAction<boolean>) {
+      state.singleKeyShortcuts = action.payload;
     },
     hideShortcuts(state) {
       state.showShortcuts = false;
@@ -211,6 +229,7 @@ export const uiSlice = createSlice({
       if (p.showHeartbeats !== undefined) state.showHeartbeats = p.showHeartbeats;
       if (p.observabilityTab) state.observabilityTab = p.observabilityTab;
       if (p.showOverridesOnly !== undefined) state.showOverridesOnly = p.showOverridesOnly;
+      applyShortcutPrefs(state, p);
     });
   },
 });
@@ -222,6 +241,7 @@ export const {
   setActiveSide,
   toggleShortcuts,
   hideShortcuts,
+  setSingleKeyShortcuts,
   setSelectedAsset,
   setUpdateAvailable,
   dismissUpdateAvailable,

@@ -11,6 +11,7 @@ import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import { formatBps } from "@veta/frontend/utils/format.ts";
 import { formatPrice } from "@veta/frontend/utils/formatPrice.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { Fragment } from "react";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 import { PopOutButton } from "./PopOutButton.tsx";
@@ -492,6 +493,7 @@ export function AlgoMonitor() {
                   <Fragment key={order.id}>
                     <tr
                       onClick={() => togglePerf(order.id)}
+                      {...keyActivate(() => togglePerf(order.id))}
                       data-testid={`algo-order-row-${order.id}`}
                       className={`border-b border-panel/40 cursor-pointer transition-colors ${
                         isLinked

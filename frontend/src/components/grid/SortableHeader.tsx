@@ -1,6 +1,7 @@
 import type { GridId } from "@veta/frontend/store/gridPrefsSlice.ts";
 import { saveGridPrefs, setSort } from "@veta/frontend/store/gridPrefsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 
 interface Props {
   field: string;
@@ -42,6 +43,7 @@ export function SortableHeader({
     <th
       className={`cursor-pointer select-none group ${className}`}
       onClick={handleClick}
+      {...keyActivate(handleClick)}
       onContextMenu={onContextMenu}
       title={title}
       aria-sort={isActive ? (sortDir === "asc" ? "ascending" : "descending") : "none"}

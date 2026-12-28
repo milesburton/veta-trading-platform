@@ -9,6 +9,7 @@ import {
   useRunScenarioMutation,
 } from "@veta/frontend/store/scenariosApi.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-divider text-secondary",
@@ -42,6 +43,7 @@ function ScenarioRow({
         selected ? "bg-panel/60" : ""
       }`}
       onClick={onSelect}
+      {...keyActivate(onSelect)}
       data-testid="scenario-row"
     >
       <td className="px-3 py-1.5 text-secondary font-medium">{scenario.name}</td>

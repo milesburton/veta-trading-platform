@@ -6,6 +6,7 @@ import {
   useRejectRfqMutation,
   useRouteRfqMutation,
 } from "@veta/frontend/store/rfqApi.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { SELL_SIDE_RFQ_STATE_COLORS } from "./rfq/shared.ts";
 
 function ageLabel(createdAt: number): string {
@@ -146,6 +147,9 @@ export function SalesWorkbenchPanel() {
                         onClick={() => {
                           selectedRfqId.value = isSelected ? null : rfq.rfqId;
                         }}
+                        {...keyActivate(() => {
+                          selectedRfqId.value = isSelected ? null : rfq.rfqId;
+                        })}
                         className={`border-t border-panel cursor-pointer transition-colors ${
                           isActionable
                             ? "bg-blue-950 hover:bg-blue-900"

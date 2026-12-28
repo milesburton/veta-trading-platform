@@ -11,6 +11,7 @@ import { ORDER_STATUS_DESCRIPTIONS } from "@veta/frontend/types.ts";
 import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
 import { formatBps, formatTime } from "@veta/frontend/utils/format.ts";
 import { applyCfRules } from "@veta/frontend/utils/gridFilter.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { useMemo } from "react";
 import {
   CartesianGrid,
@@ -170,6 +171,10 @@ function TradeRow({
         onClick={() => {
           expanded.value = !expanded.value;
         }}
+        aria-expanded={expanded.value}
+        {...keyActivate(() => {
+          expanded.value = !expanded.value;
+        })}
       >
         {cols.map((col) => {
           const cellCls = cellClasses[col.key] ?? "";

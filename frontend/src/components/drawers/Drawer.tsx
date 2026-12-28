@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect } from "react";
+import { useModalFocus } from "@veta/frontend/hooks/useModalFocus.ts";
+import { type ReactNode, useEffect, useRef } from "react";
 import { type DrawerId, useDrawers } from "./DrawersContext.tsx";
 
 const DRAWER_WIDTH_PX = 384;
@@ -13,6 +14,9 @@ interface Props {
 export function Drawer({ id, title, headerActions, children }: Props) {
   const { close, closeAll, openDrawers, positionOf } = useDrawers();
   const position = positionOf(id);
+  const isFrontmost = openDrawers[0] === id;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalFocus(panelRef, isFrontmost);
 
   useEffect(() => {
     if (position === -1) return;
@@ -25,7 +29,6 @@ export function Drawer({ id, title, headerActions, children }: Props) {
 
   if (position === -1) return null;
 
-  const isFrontmost = openDrawers[0] === id;
   const rightOffset = position * DRAWER_WIDTH_PX;
 
   return (
@@ -41,6 +44,11 @@ export function Drawer({ id, title, headerActions, children }: Props) {
       )}
 
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal={isFrontmost}
+        aria-label={title}
+        tabIndex={-1}
         data-testid={`drawer-${id}`}
         data-drawer-position={position}
         className="fixed top-0 h-full z-50 flex flex-col bg-surface border-l border-panel shadow-2xl"

@@ -5,6 +5,7 @@ import { saveUiPrefs, setObservabilityTab } from "@veta/frontend/store/uiSlice.t
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type { ObsEvent, OrderRecord } from "@veta/frontend/types.ts";
 import { formatBps, formatTime } from "@veta/frontend/utils/format.ts";
+import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { useMemo } from "react";
 import {
   CartesianGrid,
@@ -211,6 +212,10 @@ function TradeRow({ order }: { order: OrderRecord }) {
         onClick={() => {
           expanded.value = !expanded.value;
         }}
+        aria-expanded={expanded.value}
+        {...keyActivate(() => {
+          expanded.value = !expanded.value;
+        })}
       >
         <td className="px-3 py-1.5 text-muted tabular-nums whitespace-nowrap text-[10px]">
           {formatTime(order.submittedAt)}
