@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { setUser, setUserWithLimits } from "@veta/frontend/store/authSlice";
-import { marketSlice } from "@veta/frontend/store/marketSlice";
+import { candlesRequested, marketSlice } from "@veta/frontend/store/marketSlice";
 import { formatBreakerReason } from "@veta/frontend/store/middleware/breakerAlerts";
 import { gatewayMiddleware, parseCandles } from "@veta/frontend/store/middleware/gatewayMiddleware";
 import { newsApi } from "@veta/frontend/store/newsApi";
@@ -769,6 +769,19 @@ describe("gatewayMiddleware – candle seeding", () => {
     );
   }
 
+  it("seeds candles only for the selected symbol, not the whole universe", async () => {
+    vi.useFakeTimers();
+    stubAssets();
+    const { store } = makeStore();
+    store.dispatch(setUser({ id: "x", name: "X", role: "admin", avatar_emoji: "🙂" }));
+    FakeWebSocket.instances[0].receive(identityFrame);
+    await settle();
+
+    const urls = candleCalls().map(([url]) => String(url));
+    expect(urls).toHaveLength(2);
+    expect(urls.every((u) => u.includes("instrument=AAA"))).toBe(true);
+  });
+
   it("seeds candles once when authIdentity repeats in quick succession", async () => {
     vi.useFakeTimers();
     stubAssets();
@@ -781,7 +794,7 @@ describe("gatewayMiddleware – candle seeding", () => {
       await settle();
     }
 
-    expect(candleCalls()).toHaveLength(4);
+    expect(candleCalls()).toHaveLength(2);
   });
 
   it("seeds again once the minimum interval has elapsed", async () => {
@@ -797,7 +810,41 @@ describe("gatewayMiddleware – candle seeding", () => {
     ws.receive(identityFrame);
     await settle();
 
-    expect(candleCalls()).toHaveLength(8);
+    expect(candleCalls()).toHaveLength(4);
+  });
+
+  it("fetches candles on request, once per symbol while in flight", async () => {
+    vi.useFakeTimers();
+    stubAssets();
+    const { store } = makeStore();
+    store.dispatch(candlesRequested("BBB"));
+    store.dispatch(candlesRequested("BBB"));
+    await settle();
+
+    const urls = candleCalls().map(([url]) => String(url));
+    expect(urls).toHaveLength(2);
+    expect(urls.every((u) => u.includes("instrument=BBB"))).toBe(true);
+  });
+
+  it("retries a rate-limited candle request instead of storing no bars", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    (globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async () => {
+      calls++;
+      return calls <= 2
+        ? new Response("slow down", { status: 429 })
+        : new Response(JSON.stringify([]), { status: 200 });
+    });
+    const { store, dispatched } = makeStore();
+    store.dispatch(candlesRequested("CCC"));
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(dispatched.some((a) => a.type === "market/candlesSeeded")).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1_500);
+
+    expect(candleCalls()).toHaveLength(4);
+    expect(dispatched.filter((a) => a.type === "market/candlesSeeded")).toHaveLength(1);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { PayloadAction } from "@reduxjs/toolkit";
-import { createSlice } from "@reduxjs/toolkit";
+import { createAction, createSlice } from "@reduxjs/toolkit";
 import type {
   AssetDef,
   CandleHistory,
@@ -209,3 +209,6 @@ export const {
   candlesSeeded,
   orderBookUpdated,
 } = marketSlice.actions;
+
+/** A panel needs candles for a symbol that has none yet; the gateway middleware fetches them. */
+export const candlesRequested = createAction<string>("market/candlesRequested");

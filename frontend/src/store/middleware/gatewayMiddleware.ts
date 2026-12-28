@@ -43,6 +43,7 @@ import {
   llmStateReceived,
 } from "@veta/frontend/store/llmSubsystemSlice.ts";
 import {
+  candlesRequested,
   candlesSeeded,
   connectionFailed,
   connectionRecovered,
@@ -80,6 +81,8 @@ const RECONNECT_DELAY_MAX_MS = 15_000;
 const RECONNECT_DELAY_AFTER_GIVE_UP_MS = 20_000;
 const SHOW_BANNER_AFTER_FAILURES = 3;
 const CANDLE_SEED_MIN_INTERVAL_MS = 60_000;
+/** Backoff after a rate-limited (429) candle request; then give up until asked again. */
+const CANDLE_RETRY_DELAYS_MS = [1_000, 3_000, 8_000];
 
 const OrderRejectedSchema = z.object({
   reason: z
@@ -170,6 +173,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
   let consecutiveFailures = 0;
   let candleSeedInFlight: Promise<void> | null = null;
   let lastCandleSeedStartedAt = Number.NEGATIVE_INFINITY;
+  const candleFetchesInFlight = new Set<string>();
   let started = false;
   let visibilityListenerInstalled = false;
   let breakerJanitorTimer: ReturnType<typeof setInterval> | null = null;
@@ -760,26 +764,49 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
     document.addEventListener("click", onUserActivity);
   }
 
+  function requestCandles(symbol: string): Promise<[Response, Response]> {
+    return Promise.all([
+      fetch(`${GATEWAY_URL}/candles?instrument=${symbol}&interval=1m&limit=120`, {
+        credentials: "include",
+      }),
+      fetch(`${GATEWAY_URL}/candles?instrument=${symbol}&interval=5m&limit=120`, {
+        credentials: "include",
+      }),
+    ]);
+  }
+
+  /** Seeds a symbol's candles, retrying while rate-limited so a 429 is not stored as "no bars". */
+  async function loadCandles(symbol: string): Promise<void> {
+    for (const delay of [0, ...CANDLE_RETRY_DELAYS_MS]) {
+      if (delay > 0) await new Promise((res) => setTimeout(res, delay));
+      const [res1m, res5m] = await requestCandles(symbol);
+      if (res1m.status !== 429 && res5m.status !== 429) {
+        const [candles1m, candles5m] = await Promise.all([
+          parseCandles(res1m),
+          parseCandles(res5m),
+        ]);
+        storeAPI.dispatch(candlesSeeded({ symbol, candles: { "1m": candles1m, "5m": candles5m } }));
+        return;
+      }
+    }
+  }
+
   async function fetchCandlesForAsset(symbol: string) {
+    if (candleFetchesInFlight.has(symbol)) return;
+    candleFetchesInFlight.add(symbol);
     try {
-      const [res1m, res5m] = await Promise.all([
-        fetch(`${GATEWAY_URL}/candles?instrument=${symbol}&interval=1m&limit=120`, {
-          credentials: "include",
-        }),
-        fetch(`${GATEWAY_URL}/candles?instrument=${symbol}&interval=5m&limit=120`, {
-          credentials: "include",
-        }),
-      ]);
-      const [candles1m, candles5m] = await Promise.all([parseCandles(res1m), parseCandles(res5m)]);
-      storeAPI.dispatch(
-        candlesSeeded({
-          symbol,
-          candles: { "1m": candles1m, "5m": candles5m },
-        })
-      );
+      await loadCandles(symbol);
     } catch {
       storeAPI.dispatch(candlesSeeded({ symbol, candles: { "1m": [], "5m": [] } }));
+    } finally {
+      candleFetchesInFlight.delete(symbol);
     }
+  }
+
+  function onCandlesRequested(symbol: string) {
+    const ready = (storeAPI.getState() as { market?: { candlesReady?: Record<string, boolean> } })
+      .market?.candlesReady?.[symbol];
+    if (!ready) fetchCandlesForAsset(symbol);
   }
 
   function fetchAssetsAndSeedCandles(): Promise<void> {
@@ -804,11 +831,8 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
       const alreadySelected = (storeAPI.getState() as { ui: { selectedAsset: string | null } }).ui
         .selectedAsset;
       if (!alreadySelected) storeAPI.dispatch(setSelectedAsset(data[0].symbol));
-      await fetchCandlesForAsset(data[0].symbol);
-      for (let i = 1; i < data.length; i++) {
-        await new Promise((res) => setTimeout(res, 50));
-        fetchCandlesForAsset(data[i].symbol);
-      }
+      // Only the selected symbol up front; charts ask for others as they show them.
+      await fetchCandlesForAsset(alreadySelected ?? data[0].symbol);
     } catch {
       // gateway unavailable
     }
@@ -862,6 +886,10 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
       setUserWithLimits.match(action as Parameters<typeof setUserWithLimits.match>[0])
     ) {
       startGateway();
+    }
+
+    if (candlesRequested.match(action as Parameters<typeof candlesRequested.match>[0])) {
+      onCandlesRequested((action as ReturnType<typeof candlesRequested>).payload);
     }
 
     if (setSelectedAsset.match(action as Parameters<typeof setSelectedAsset.match>[0])) {

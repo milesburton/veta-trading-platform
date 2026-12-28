@@ -757,7 +757,7 @@ describe("gatewayMiddleware", () => {
       expect(dispatched.some((a) => a.type === "breakers/breakerExpired")).toBe(true);
     });
 
-    it("seeds remaining assets and falls back to empty candles when fetch throws", async () => {
+    it("falls back to empty candles when the candle fetch throws", async () => {
       const dispatched: Array<{ type?: string; payload?: unknown }> = [];
 
       vi.stubGlobal(
