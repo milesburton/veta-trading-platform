@@ -1,5 +1,5 @@
 import { useSignal } from "@preact/signals-react";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 export type ChartColumn<Row> = {
   label: string;
@@ -18,6 +18,24 @@ type ChartFigureProps<Row> = {
 };
 
 const MAX_ROWS = 500;
+
+/** Recharts drawing and legend: unnamed graphics a screen reader would read as clutter. */
+const CHART_DRAWING = "svg.recharts-surface, .recharts-legend-wrapper";
+
+/** The figure's name and table carry the chart's meaning, so its drawing is hidden. */
+function useHiddenChartDrawing(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const hide = () => {
+      for (const el of root.querySelectorAll(CHART_DRAWING)) el.setAttribute("aria-hidden", "true");
+    };
+    hide();
+    const observer = new MutationObserver(hide);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [ref]);
+}
 
 const cellText = (v: string | number | null | undefined): string =>
   v === null || v === undefined || v === "" ? "n/a" : String(v);
@@ -80,6 +98,8 @@ export function ChartFigure<Row>({
   testId,
 }: ChartFigureProps<Row>) {
   const asTable = useSignal(false);
+  const chartRef = useRef<HTMLDivElement>(null);
+  useHiddenChartDrawing(chartRef);
   return (
     <figure
       aria-label={title}
@@ -101,7 +121,7 @@ export function ChartFigure<Row>({
       </button>
       <div className="relative min-h-0 flex-1">
         {/* The chart stays mounted under the table: canvas charts keep their state. */}
-        <div aria-hidden={asTable.value} className="h-full w-full">
+        <div ref={chartRef} aria-hidden={asTable.value} className="h-full w-full">
           {children}
         </div>
         {asTable.value && (

@@ -71,6 +71,7 @@ export function ThemeSwitcher() {
           open.value = !open.value;
         }}
         aria-label={`Change theme (current: ${THEME_LABEL[theme]})`}
+        aria-expanded={open.value}
         title={`Change theme (current: ${THEME_LABEL[theme]})`}
         className="flex items-center gap-1.5 px-2 py-1 rounded border border-divider bg-panel/60 text-label hover:bg-divider/60 hover:border-muted hover:text-default font-semibold text-[11px] tracking-wide transition-all"
       >
@@ -496,7 +497,7 @@ export function AppHeader() {
   }, [bugReportOpen]);
 
   return (
-    <div className="shrink-0" data-testid="app-header">
+    <header className="shrink-0" data-testid="app-header">
       {upgradeStatus.inProgress && (
         <div
           data-testid="upgrade-banner"
@@ -718,7 +719,7 @@ export function AppHeader() {
       </div>
       <SignedInDrawers />
       <BugReportModal open={bugReportOpen.value} onClose={closeBugReport} />
-    </div>
+    </header>
   );
 }
 

@@ -189,9 +189,10 @@ export function YieldCurvePanel() {
           onClick={() => {
             showBond.value = !showBond.value;
           }}
+          aria-expanded={showBond.value}
           className="w-full text-left px-3 py-1.5 text-[10px] text-muted hover:text-default flex items-center gap-1"
         >
-          <span>{showBond.value ? "▾" : "▸"}</span>
+          <span aria-hidden="true">{showBond.value ? "▾" : "▸"}</span>
           Bond Pricing (price / duration / convexity / DV01)
         </button>
 

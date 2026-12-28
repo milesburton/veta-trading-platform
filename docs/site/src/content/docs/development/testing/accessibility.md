@@ -5,8 +5,8 @@ description: Required Playwright gates for WCAG 2.2 AA. Every panel is checked w
 
 VETA targets **WCAG 2.2 level AA**. 2.2 AA includes every 2.1 AA success criterion, so meeting it also meets the 2.1 AA commitment. Epic [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632) tracks the full programme.
 
-**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts), [`frontend/tests/reflow.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/reflow.spec.ts)
-**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts tests/reflow.spec.ts`
+**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts), [`frontend/tests/reflow.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/reflow.spec.ts), [`frontend/tests/screen-reader.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/screen-reader.spec.ts)
+**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts tests/reflow.spec.ts tests/screen-reader.spec.ts`
 **Where it runs:** the required "Playwright UI tests" shards run it with the rest of the suite.
 
 ## What it does
@@ -71,6 +71,17 @@ Each persona's default workspace is also walked with 120 presses of Tab (`focusW
 
 It then opens every admin panel and applies the 1.4.12 text spacing (line height 1.5, letter spacing 0.12em, word spacing 0.16em, paragraph spacing 2em). Any text clipped by a box that does not scroll, that was not clipped before, fails. It checks that the heatmap card shows on hover and on focus, stays while the pointer is on it, and closes on Escape. Finally it checks the sign-in fields' `autocomplete` values.
 
+### Screen reader structure
+
+`screen-reader.spec.ts` reads the page the way a screen reader receives it: the accessibility tree.
+
+- **Landmarks:** the trader dashboard has one banner, the workspace navigation and a main landmark named after the workspace.
+- **Skip link and title:** the first Tab press reaches **Skip to workspace**, which moves focus to the main landmark. The `h1` and the page title name the workspace and follow a workspace switch.
+- **Panel regions:** every panel on show is a region whose `h2` is its tab name.
+- **Layout internals:** flexlayout's drag images and measuring text stay out of the tree.
+- **Every admin panel:** a control's name may not contain a decorative symbol such as ⚙ or ↺, and no image may be unnamed.
+- **Order ticket errors:** a quantity over the limit marks the field `aria-invalid` and gives it the message as its description.
+
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
 ## Fixing common findings
@@ -96,6 +107,10 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `useEscapeToClose(signal)` and `useEscapeKey(active, fn)` | Escape for popovers such as the panel picker. |
 | `announce(text, urgency)` and `<Announce message>` (`src/components/LiveAnnouncer.tsx`) | Read a status message out without moving focus. |
 | `ChartFigure` (`src/components/ChartFigure.tsx`) | Wrap every chart. It names the chart and adds a **Table** button that lays the chart's data over it as a table. Give it `columns` (label and value function per column) and `rows`. |
+| `Glyph` (`src/components/Glyph.tsx`) | A decorative symbol in a control. Screen readers skip it; give `label` when the symbol is the control's only content. |
+| `PanelRegion` (`src/components/dashboard/PanelRegion.tsx`) | Wraps every panel's content in the dashboard factory: a region named by a visually hidden `h2` with the tab name. |
+| `WorkspaceMain` and `SkipToWorkspace` (`src/components/WorkspaceMain.tsx`) | The main landmark, its `h1` and the page title, and the skip link that reaches it. |
+| `fieldErrorProps(errors, field)` (`src/components/OrderTicket/fieldErrors.ts`) | `aria-invalid` and `aria-describedby` for an order ticket field that an error names. The field's `id` must match the diagnostic's `field`. |
 | `useHoverCard<T>()` (`src/hooks/useHoverCard.ts`) | Content shown on hover or focus. Call `show(data)` on enter and focus, `hideSoon` on leave, `hide` on blur, and spread `cardProps` on the card. |
 | `useNarrowViewport()` (`src/hooks/useNarrowViewport.ts`) | True below 768 px. Use it for layout that must change shape, not only size, on a narrow screen. |
 | `readableTextOn(rgb)` (`src/utils/contrast.ts`) | Black or white text for a fill computed at run time, such as a heat cell. Always 4.58:1 or more. |
@@ -199,8 +214,21 @@ So a light-on-dark tint becomes dark-on-light without touching the component. So
 
 `OverflowBar` hides header controls that do not fit behind a menu button. It re-measures when the bar or any control changes size, one frame later, so hiding a control cannot re-trigger the measurement in the same frame.
 
+## Screen readers
+
+| Criterion | How VETA meets it |
+| --- | --- |
+| 1.3.1 Info and relationships, 2.4.1 Bypass blocks | The header is the banner, the workspace sidebar is the navigation, and the workspace is the main landmark. **Skip to workspace** is the first stop for Tab. Each panel is a region with a heading. Blotters and other grids are real tables with column headers and `aria-sort`. Market ladder rows are buttons whose names read the whole quote. |
+| 2.4.2 Page titled | The title starts with the workspace name, for example "Trading workspace, VETA Trading Platform". |
+| 2.4.6 Headings and labels | The `h1` names the workspace, and each panel's `h2` is its tab name. flexlayout's controls are named in terms of panels ("Close selected panel", "Maximise panel group") through `i18nMapper` in `ResponsiveLayout`. |
+| 4.1.2 Name, role, value | Tab buttons say which tab is selected with `aria-current`. Toggles that open a menu or section report `aria-expanded`. Symbols such as ⚙, ↺ and ▸ are hidden from screen readers, and symbol-only buttons have a text name. Chart drawings and legends are hidden: the figure's name and its data table carry the content. |
+| 3.3.1 Error identification | An order ticket field with an error is `aria-invalid` and described by the message box, which is a `role="alert"` region. |
+
+flexlayout puts unnamed SVGs in its toolbar buttons, so `layoutIcons.tsx` provides copies marked `aria-hidden`. `useInertTabStamps` adds `aria-hidden` to the drag images and to the hidden "FindBorderBarSize" measuring text, as well as `inert`.
+
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- A screen reader pass, and the accessibility statement.
+- Listening with NVDA, JAWS and VoiceOver. The tree checks above confirm what each screen reader receives, not how it reads it out.
+- The accessibility statement.

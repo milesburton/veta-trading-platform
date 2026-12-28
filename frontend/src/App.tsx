@@ -13,6 +13,7 @@ import {
 } from "./components/DashboardLayout.tsx";
 import { DrawersProvider } from "./components/drawers/DrawersContext.tsx";
 import { EnvironmentOverlay } from "./components/EnvironmentOverlay.tsx";
+import { Glyph } from "./components/Glyph.tsx";
 import { LiveAnnouncer } from "./components/LiveAnnouncer.tsx";
 import { LoginPage } from "./components/LoginPage.tsx";
 import { MotionPreference } from "./components/MotionToggle.tsx";
@@ -26,6 +27,7 @@ import {
   useWorkspaces,
   WorkspaceSidebar,
 } from "./components/WorkspaceBar.tsx";
+import { SkipToWorkspace, WorkspaceMain, workspaceName } from "./components/WorkspaceMain.tsx";
 import { TradingProvider } from "./context/TradingContext.tsx";
 import { useSessionRecording } from "./hooks/useSessionRecording.ts";
 import {
@@ -382,6 +384,7 @@ function TradingApp() {
           data-theme={theme}
           className="flex flex-col h-screen bg-page bg-page-gradient text-primary overflow-hidden max-md:h-auto max-md:min-h-screen max-md:overflow-visible"
         >
+          <SkipToWorkspace />
           <AppHeader />
           <ConnectionLostBanner />
           <QuickTradeBar />
@@ -398,7 +401,7 @@ function TradingApp() {
                 onClick={() => dispatch(alertDismissed(latestCritical.id))}
                 className="shrink-0 text-red-500 hover:text-red-300 text-lg leading-none transition-colors"
               >
-                ×
+                <Glyph g="×" label="Dismiss critical alert" />
               </button>
             </div>
           )}
@@ -451,12 +454,12 @@ function TradingApp() {
                   });
                 }}
               />
-              <div className="flex flex-col flex-1 min-w-0 min-h-0">
+              <WorkspaceMain name={workspaceName(workspaces, activeId)}>
                 <WorkspaceToolbar />
                 <div className="flex-1 relative min-h-0">
                   <DashboardLayout />
                 </div>
-              </div>
+              </WorkspaceMain>
             </DashboardProvider>
           </div>
 

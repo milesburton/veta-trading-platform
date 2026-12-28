@@ -113,7 +113,9 @@ export function SharedWorkspaceBrowser({ onClose, onClone }: Props) {
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 gap-2 text-subtle text-sm">
-              <span className="text-2xl">⊞</span>
+              <span className="text-2xl" aria-hidden="true">
+                ⊞
+              </span>
               <span>
                 {search.value ? "No workspaces match your search." : "No shared workspaces yet."}
               </span>

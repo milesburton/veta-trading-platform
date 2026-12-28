@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { Glyph } from "@veta/frontend/components/Glyph.tsx";
 import { useHoverCard } from "@veta/frontend/hooks/useHoverCard.ts";
 import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetScenarioMutation } from "@veta/frontend/store/analyticsApi.ts";
@@ -261,9 +262,10 @@ export function ScenarioMatrixPanel() {
           onClick={() => {
             showRanges.value = !showRanges.value;
           }}
+          aria-expanded={showRanges.value}
           className="px-2 py-1.5 rounded bg-panel text-muted hover:text-default text-[10px] transition-colors"
         >
-          {showRanges.value ? "▲ Ranges" : "▼ Ranges"}
+          <Glyph g={showRanges.value ? "▲" : "▼"} /> Ranges
         </button>
 
         {error && (

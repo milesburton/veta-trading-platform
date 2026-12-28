@@ -29,17 +29,20 @@ export function TemplatePicker() {
       <button
         type="button"
         title="Switch layout template"
+        aria-expanded={open.value}
         onClick={() => {
           open.value = !open.value;
         }}
         className="flex items-center gap-1 text-xs text-label hover:text-secondary transition-colors px-1.5 py-0.5 rounded border border-divider hover:border-muted"
       >
-        <span className="text-sm leading-none">⊞</span>
+        <span className="text-sm leading-none" aria-hidden="true">
+          ⊞
+        </span>
         Layout
       </button>
 
       {open.value && (
-        <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-divider rounded shadow-xl p-1.5 flex flex-col gap-0.5 min-w-[200px]">
+        <div className="absolute right-0 top-full mt-1 z-50 bg-surface border border-divider rounded shadow-xl p-1.5 flex flex-col gap-0.5 min-w-50">
           <span className="text-[9px] text-muted px-2 py-1 uppercase tracking-wider">
             Layout Templates
           </span>

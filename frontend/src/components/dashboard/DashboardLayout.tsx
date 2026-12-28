@@ -22,6 +22,7 @@ import type { LayoutItem } from "./layoutUtils.ts";
 import { wouldCreateCycleIn, wouldCreateCycleOut } from "./layoutUtils.ts";
 import { ArrangePanelButton, PanelArrangeHost } from "./PanelArrangeDialog.tsx";
 import { getPanelComponent } from "./panelComponents.ts";
+import { PanelRegion } from "./PanelRegion.tsx";
 import type { PanelId, TabChannelConfig } from "./panelRegistry.ts";
 import {
   CHANNEL_COLOURS,
@@ -103,7 +104,7 @@ function ChannelPicker({
         <div
           data-channel-picker
           style={{ top: dropdownPos.value.top, left: dropdownPos.value.left }}
-          className="fixed z-[9999] bg-surface border border-divider rounded shadow-xl p-1.5 flex flex-col gap-0.5 min-w-[110px]"
+          className="fixed z-[9999] bg-surface border border-divider rounded shadow-xl p-1.5 flex flex-col gap-0.5 min-w-27.5"
         >
           <span className="text-[9px] text-muted px-1 pb-0.5">{dirLabel}</span>
           {([1, 2, 3, 4, 5, 6] as ChannelNumber[]).map((n) => {
@@ -158,6 +159,7 @@ function ChannelPicker({
         type="button"
         title={buttonTitle}
         onClick={handleOpen}
+        aria-expanded={open.value}
         className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors text-[9px] font-medium leading-none whitespace-nowrap ${
           colour
             ? "hover:bg-divider/60"
@@ -421,7 +423,7 @@ function EmptyWorkspace() {
           <p className="text-sm text-muted">Choose a layout to get started.</p>
         </div>
 
-        <div className="grid w-full max-w-5xl gap-3 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        <div className="grid w-full max-w-5xl gap-3 grid-cols-cards-220">
           {templates.map((tpl) => (
             <button
               key={tpl.id}
@@ -550,7 +552,9 @@ export function DashboardLayout() {
           <ChannelContext.Provider
             value={{ instanceId, panelType, outgoing, incoming, settings: cfg?.settings }}
           >
-            <div className="h-full overflow-hidden bg-page">{content}</div>
+            <PanelRegion id={instanceId} title={node.getName()}>
+              {content}
+            </PanelRegion>
           </ChannelContext.Provider>
         );
       }

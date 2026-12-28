@@ -11,7 +11,7 @@ import { AppPage } from "./helpers/pages/AppPage.ts";
 function selectedTab(page: Page, name: string): Locator {
   return page
     .locator(".flexlayout__tabset_tabbar_inner")
-    .locator('[data-testid="tab-select"][aria-pressed="true"]', { hasText: name })
+    .locator('[data-testid="tab-select"][aria-current="true"]', { hasText: name })
     .first();
 }
 

@@ -595,7 +595,7 @@ test("screenshot: fixed income workspace", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1300 });
   await page
     .locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rate Options (Black-76)" })
-    .getByTitle("Maximize tab set")
+    .getByTitle("Maximise panel group")
     .click();
   await rateOptions.getByTestId("rate-option-mode-strategy").click();
   await rateOptions.getByTestId("rate-strategy-price-btn").click();
@@ -651,7 +651,7 @@ test("screenshot: rates book", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1300 });
   // Rates Book is the last tab of the Rate Options tabset, behind its overflow menu.
   const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Rate Options" });
-  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.getByTitle("Maximise panel group").click();
   await tabbar.locator(".flexlayout__tab_button_overflow").click();
   await page
     .locator(".flexlayout__popup_menu_item", { hasText: "Rates Book (swaps & options)" })
@@ -715,7 +715,7 @@ test("screenshot: rates RFQ", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 1300 });
   // Rates RFQ is the last tab of the order blotter tabset, behind its overflow menu.
   const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Orders (active" });
-  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.getByTitle("Maximise panel group").click();
   await tabbar.locator(".flexlayout__tab_button_overflow").click();
   await page.locator(".flexlayout__popup_menu_item", { hasText: "Rates RFQ" }).click();
   const panel = page.getByTestId("rates-rfq-panel");
@@ -750,7 +750,7 @@ test("screenshot: rates RFQ", async ({ page }) => {
 /** Opens Desk Chat, the last tab of the FI Trading order tabset, behind its overflow menu. */
 async function openDeskChat(page: Page) {
   const tabbar = page.locator(".flexlayout__tabset_tabbar_outer", { hasText: "Orders (active" });
-  await tabbar.getByTitle("Maximize tab set").click();
+  await tabbar.getByTitle("Maximise panel group").click();
   await tabbar.locator(".flexlayout__tab_button_overflow").click();
   await page.locator(".flexlayout__popup_menu_item", { hasText: "Desk Chat" }).click();
   return page.getByTestId("desk-chat-panel");
@@ -803,7 +803,7 @@ test("screenshot: desk chat compliance", async ({ page }) => {
   await panel.waitFor({ timeout: 5_000 });
   await page
     .locator(".flexlayout__tabset_tabbar_outer", { hasText: "Desk Chat" })
-    .getByTitle("Maximize tab set")
+    .getByTitle("Maximise panel group")
     .click();
   await panel.getByTestId("chat-view-compliance").click();
   await panel.getByTestId("chat-verify").click();

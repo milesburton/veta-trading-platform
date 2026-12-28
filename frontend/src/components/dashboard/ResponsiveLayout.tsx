@@ -2,6 +2,7 @@ import { useNarrowViewport } from "@veta/frontend/hooks/useNarrowViewport.ts";
 import {
   type Action,
   Actions,
+  I18nLabel,
   type IJsonModel,
   type ILayoutProps,
   Layout,
@@ -73,7 +74,22 @@ function NarrowLayout(props: ILayoutProps) {
  * at full width (WCAG 1.4.10 Reflow). The narrow view never writes back to
  * the saved layout, apart from closing a panel.
  */
+/** flexlayout's control names, said in terms of panels (WCAG 2.4.6). */
+const LAYOUT_LABELS: Partial<Record<I18nLabel, string>> = {
+  [I18nLabel.Close_Tab]: "Close selected panel",
+  [I18nLabel.Close_Tabset]: "Close panel group",
+  [I18nLabel.Maximize]: "Maximise panel group",
+  [I18nLabel.Restore]: "Restore panel group",
+  [I18nLabel.Popout_Tab]: "Open selected panel in new window",
+  [I18nLabel.Overflow_Menu_Tooltip]: "Hidden panels",
+};
+
+function layoutLabel(id: string): string | undefined {
+  return LAYOUT_LABELS[id as I18nLabel];
+}
+
 export function ResponsiveLayout(props: ILayoutProps): ReactNode {
   const narrow = useNarrowViewport();
-  return narrow ? <NarrowLayout {...props} /> : <Layout {...props} />;
+  const labelled = { i18nMapper: layoutLabel, ...props };
+  return narrow ? <NarrowLayout {...labelled} /> : <Layout {...labelled} />;
 }

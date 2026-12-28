@@ -146,7 +146,9 @@ export function ContextMenu({ items, x, y, onClose }: ContextMenuProps) {
             }`}
           >
             {entry.icon && (
-              <span className="w-4 text-center shrink-0 text-muted">{entry.icon}</span>
+              <span className="w-4 text-center shrink-0 text-muted" aria-hidden="true">
+                {entry.icon}
+              </span>
             )}
             <span className="flex-1">{entry.label}</span>
             {entry.shortcut && (

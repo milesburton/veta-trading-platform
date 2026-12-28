@@ -73,6 +73,7 @@ module.exports = {
       spacing: {
         15: "3.75rem",
         25: "6.25rem",
+        27.5: "6.875rem",
         50: "12.5rem",
         85: "21.25rem",
         88: "22rem",
@@ -86,6 +87,7 @@ module.exports = {
       },
       gridTemplateColumns: {
         "vol-surface": "56px repeat(5, minmax(0, 1fr))",
+        "cards-220": "repeat(auto-fill, minmax(220px, 1fr))",
       },
       zIndex: {
         60: "60",

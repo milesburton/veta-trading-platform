@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ChartFigure } from "../ChartFigure.tsx";
 
@@ -57,5 +57,26 @@ describe("ChartFigure", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show Empty as a table" }));
     expect(screen.getByText("No data")).toBeInTheDocument();
+  });
+
+  it("hides the chart drawing and legend from screen readers, also when they render later", async () => {
+    const { rerender } = render(
+      <ChartFigure title="Yield curve" columns={columns} rows={rows}>
+        <svg className="recharts-surface" />
+      </ChartFigure>
+    );
+    expect(document.querySelector("svg.recharts-surface")).toHaveAttribute("aria-hidden", "true");
+    rerender(
+      <ChartFigure title="Yield curve" columns={columns} rows={rows}>
+        <svg className="recharts-surface" />
+        <div className="recharts-legend-wrapper">legend</div>
+      </ChartFigure>
+    );
+    await waitFor(() =>
+      expect(document.querySelector(".recharts-legend-wrapper")).toHaveAttribute(
+        "aria-hidden",
+        "true"
+      )
+    );
   });
 });

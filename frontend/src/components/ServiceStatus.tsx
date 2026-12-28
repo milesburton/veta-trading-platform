@@ -45,7 +45,6 @@ export function ServiceStatus({ services }: Props) {
   const overall = aggregateState(services);
   const { consistent, commit, lastChecked } = commitSummary(services);
   const buttonRef = useRef<HTMLButtonElement>(null);
-
   const okCount = services.filter((s) => countsAsUp(s.state)).length;
   const totalCount = services.length;
 
@@ -71,6 +70,7 @@ export function ServiceStatus({ services }: Props) {
         ref={buttonRef}
         type="button"
         data-testid="services-status-btn"
+        aria-expanded={open.value}
         onClick={() => {
           open.value = !open.value;
         }}

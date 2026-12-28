@@ -1,11 +1,11 @@
 {
-  "totalComponents": 315,
-  "totalEdges": 283,
+  "totalComponents": 320,
+  "totalEdges": 288,
   "nodes": [
     {
       "name": "App",
       "path": "App.tsx",
-      "importCount": 23,
+      "importCount": 25,
       "importedByCount": 1
     },
     {
@@ -229,6 +229,12 @@
       "path": "components/FixSessionsPanel.tsx",
       "importCount": 1,
       "importedByCount": 0
+    },
+    {
+      "name": "Glyph",
+      "path": "components/Glyph.tsx",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "GreeksSurfacePanel",
@@ -481,6 +487,12 @@
       "path": "components/OrderTicket/constants.ts",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "fieldErrors",
+      "path": "components/OrderTicket/fieldErrors.ts",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "OrderTicket",
@@ -774,7 +786,13 @@
       "name": "WorkspaceBar",
       "path": "components/WorkspaceBar.tsx",
       "importCount": 7,
-      "importedByCount": 2
+      "importedByCount": 3
+    },
+    {
+      "name": "WorkspaceMain",
+      "path": "components/WorkspaceMain.tsx",
+      "importCount": 1,
+      "importedByCount": 1
     },
     {
       "name": "WorldClocksPanel",
@@ -803,7 +821,7 @@
     {
       "name": "DashboardLayout",
       "path": "components/dashboard/DashboardLayout.tsx",
-      "importCount": 10,
+      "importCount": 11,
       "importedByCount": 1
     },
     {
@@ -819,6 +837,12 @@
       "importedByCount": 1
     },
     {
+      "name": "PanelRegion",
+      "path": "components/dashboard/PanelRegion.tsx",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "ResponsiveLayout",
       "path": "components/dashboard/ResponsiveLayout.tsx",
       "importCount": 2,
@@ -827,7 +851,7 @@
     {
       "name": "TabSelectButton",
       "path": "components/dashboard/TabSelectButton.tsx",
-      "importCount": 0,
+      "importCount": 1,
       "importedByCount": 1
     },
     {
@@ -839,6 +863,12 @@
     {
       "name": "layoutArrange",
       "path": "components/dashboard/layoutArrange.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
+      "name": "layoutIcons",
+      "path": "components/dashboard/layoutIcons.tsx",
       "importCount": 0,
       "importedByCount": 1
     },

@@ -248,7 +248,9 @@ function TradeRow({ order }: { order: OrderRecord }) {
         <td className="px-3 py-1.5 text-right tabular-nums text-muted text-[10px]">
           {filledChildren.length}
         </td>
-        <td className="px-3 py-1.5 text-subtle text-[10px]">{expanded.value ? "▾" : "▸"}</td>
+        <td className="px-3 py-1.5 text-subtle text-[10px]" aria-hidden="true">
+          {expanded.value ? "▾" : "▸"}
+        </td>
       </tr>
 
       {expanded.value && (
