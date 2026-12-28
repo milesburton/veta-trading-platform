@@ -1,5 +1,5 @@
 import { test } from "#veta/test";
-import { assertEquals } from "#veta/test-assert";
+import { assert, assertEquals } from "#veta/test-assert";
 import type { GatewayContext } from "../gateway/context.ts";
 import { LoadAgent } from "../gateway/load-agent.ts";
 import { handleAdminRoute, testTraderIds } from "../gateway/routes/admin.ts";
@@ -152,6 +152,47 @@ test("/admin/market-hours rejects non-admin roles", async () => {
     makeContext("trader")
   );
   const res = await result;
+  if (!res) throw new Error("expected a response");
+  assertEquals(res.status, 403);
+});
+
+test("GET /synthetic-instruments is open to any signed-in role", async () => {
+  const seen: string[] = [];
+  globalThis.fetch = ((url: string) => {
+    seen.push(String(url));
+    return Promise.resolve(new Response(JSON.stringify({ enabled: true }), { status: 200 }));
+  }) as typeof fetch;
+  try {
+    const res = await handleAdminRoute(
+      new Request("http://localhost/synthetic-instruments"),
+      "/synthetic-instruments",
+      makeContext("trader")
+    );
+    if (!res) throw new Error("expected a response");
+    assertEquals(res.status, 200);
+    assertEquals(await res.json(), { enabled: true });
+    assertEquals(seen.length, 1);
+    assert(seen[0].endsWith("/admin/synthetic-instruments"));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("PUT /synthetic-instruments is not routed; changing it stays admin-only", () => {
+  const result = handleAdminRoute(
+    new Request("http://localhost/synthetic-instruments", { method: "PUT", body: "{}" }),
+    "/synthetic-instruments",
+    makeContext("admin")
+  );
+  assertEquals(result, null);
+});
+
+test("/admin/synthetic-instruments rejects non-admin roles", async () => {
+  const res = await handleAdminRoute(
+    new Request("http://localhost/admin/synthetic-instruments"),
+    "/admin/synthetic-instruments",
+    makeContext("trader")
+  );
   if (!res) throw new Error("expected a response");
   assertEquals(res.status, 403);
 });

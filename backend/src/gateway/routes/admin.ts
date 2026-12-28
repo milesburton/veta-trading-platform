@@ -631,6 +631,24 @@ async function handleSyntheticInstruments(req: Request, ctx: GatewayContext): Pr
   if (isResponse(auth)) return auth;
   const rej = requireAdmin(auth);
   if (rej) return rej;
+  return proxySyntheticInstruments(req, ctx, auth.user.id);
+}
+
+/** Read-only for any signed-in user: the header badge shows every role the instrument universe. */
+async function handleSyntheticInstrumentsRead(
+  req: Request,
+  ctx: GatewayContext
+): Promise<Response> {
+  const auth = await ctx.requireAuth(req);
+  if (isResponse(auth)) return auth;
+  return proxySyntheticInstruments(req, ctx, auth.user.id);
+}
+
+async function proxySyntheticInstruments(
+  req: Request,
+  ctx: GatewayContext,
+  userId: string
+): Promise<Response> {
   const headers = { "Content-Type": "application/json", ...CORS_HEADERS };
   try {
     const init: RequestInit = { method: req.method, signal: AbortSignal.timeout(5_000) };
@@ -643,7 +661,7 @@ async function handleSyntheticInstruments(req: Request, ctx: GatewayContext): Pr
         });
       }
       init.headers = { "Content-Type": "application/json" };
-      init.body = JSON.stringify({ ...body, updatedBy: auth.user.id });
+      init.body = JSON.stringify({ ...body, updatedBy: userId });
     }
     const upstream = await fetch(`${ctx.urls.marketSim}/admin/synthetic-instruments`, init);
     if (req.method === "PUT" && upstream.ok) {
@@ -671,6 +689,9 @@ export function handleAdminRoute(
 ): Promise<Response | null> | null {
   if (path === "/admin/synthetic-instruments" && (req.method === "GET" || req.method === "PUT")) {
     return handleSyntheticInstruments(req, ctx);
+  }
+  if (path === "/synthetic-instruments" && req.method === "GET") {
+    return handleSyntheticInstrumentsRead(req, ctx);
   }
   if (path === "/admin/market-hours" && (req.method === "GET" || req.method === "PUT")) {
     return handleMarketHours(req, ctx);

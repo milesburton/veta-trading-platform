@@ -173,7 +173,7 @@ export const gatewayApi = createApi({
       invalidatesTags: ["MarketHours"],
     }),
     getSyntheticInstruments: builder.query<{ enabled: boolean }, void>({
-      query: () => "/admin/synthetic-instruments",
+      query: () => "/synthetic-instruments",
       providesTags: ["SyntheticInstruments"],
     }),
     updateSyntheticInstruments: builder.mutation<{ enabled: boolean }, { enabled: boolean }>({
