@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.3...veta-trading-platform-v1.160.0) (2026-12-28)
+
+
+### Features
+
+* **synthetic-probe:** add PROBE_SUBMIT_ORDER and fix the market feed step ([#1630](https://github.com/milesburton/veta-trading-platform/issues/1630)) ([fa89fa4](https://github.com/milesburton/veta-trading-platform/commit/fa89fa4ac7274ba01d15c556c6343cd667a110ad))
+
 ## [1.159.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.2...veta-trading-platform-v1.159.3) (2026-12-28)
 
 
