@@ -12,6 +12,7 @@ import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
 import { ORDER_STATUS_STYLES } from "@veta/frontend/utils/orderStatusStyles.ts";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
+import { ColumnSettingsButton } from "./grid/ColumnSettingsButton.tsx";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 
 const CHILD_COL_TOOLTIPS: Partial<Record<string, string>> = {
@@ -137,9 +138,18 @@ export function ChildOrdersPanel() {
               }`
             : "No order selected"}
         </span>
+        <span className="ml-auto">
+          <ColumnSettingsButton
+            title="Child order columns"
+            cols={orderedCols}
+            getWidth={getWidth}
+            onResize={onResize}
+            onReorder={onReorder}
+          />
+        </span>
         {outColour && (
           <span
-            className="ml-auto w-2 h-2 rounded-full shrink-0"
+            className="w-2 h-2 rounded-full shrink-0"
             style={{ backgroundColor: outColour }}
             title="Broadcasts selected child to linked panel"
           />

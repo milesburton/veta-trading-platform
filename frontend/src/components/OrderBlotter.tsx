@@ -37,6 +37,7 @@ import type { ContextMenuEntry } from "./ContextMenu.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
 import { CHANNEL_COLOURS } from "./dashboard/panelRegistry.ts";
 import { CfRuleEditor } from "./grid/CfRuleEditor.tsx";
+import { ColumnSettingsButton } from "./grid/ColumnSettingsButton.tsx";
 import { FilterBar } from "./grid/FilterBar.tsx";
 import { OrderPivotControls, OrderPivotTable } from "./grid/OrderPivotTable.tsx";
 import { OrderSummaryBar } from "./grid/OrderSummaryBar.tsx";
@@ -522,7 +523,20 @@ export function OrderBlotter() {
         <PopOutButton panelId="order-blotter" />
       </div>
 
-      <FilterBar gridId="orderBlotter" fields={BLOTTER_FIELDS} openFieldSignal={filterField} />
+      <FilterBar
+        gridId="orderBlotter"
+        fields={BLOTTER_FIELDS}
+        openFieldSignal={filterField}
+        trailing={
+          <ColumnSettingsButton
+            title="Order blotter columns"
+            cols={orderedCols}
+            getWidth={getWidth}
+            onResize={onResize}
+            onReorder={onReorder}
+          />
+        }
+      />
 
       {pivotPrefs.enabled && <OrderPivotControls prefs={pivotPrefs} onChange={updatePivot} />}
 

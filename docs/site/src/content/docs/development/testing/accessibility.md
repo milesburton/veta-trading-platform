@@ -49,6 +49,10 @@ Each persona's default workspace is also walked with 120 presses of Tab (`focusW
 
 `keyboard.spec.ts` uses the keyboard only. It adds a panel from the picker, switches tabs, closes a tab, closes the picker with Escape, switches single-key shortcuts off from the shortcut list, and opens the Kill Switch dialog. It also checks that the dialog takes focus, keeps Tab inside, and returns focus to its button on Escape.
 
+### Dragging alternatives
+
+`dragging.spec.ts` uses single clicks only. It docks a panel on the left and right edges and widens it from the arrange dialog. It also resizes and reorders a blotter column from the column list, and checks that each chart button redraws the chart.
+
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
 ## Fixing common findings
@@ -105,12 +109,25 @@ flexlayout also keeps off-screen copies of every tab button to use as drag image
 
 flexlayout's tab toolbar buttons are sized in `src/index.css`. Its stylesheet removes their focus outline, so the same rule restores a `:focus-visible` ring.
 
+## Alternatives to dragging
+
+WCAG 2.5.7 requires every drag to have a single-pointer alternative. The same controls also work from the keyboard.
+
+| Drag | Alternative |
+| --- | --- |
+| Panel picker: drag a panel into the layout | Click it to add it, then place it with the arrange dialog. |
+| Docking layout: drag a tab to another group or an edge | The tabset toolbar's **Move or resize panel** button opens the arrange dialog. It moves the panel earlier or later in its group, to the previous or next group, or docks it on any edge of the workspace. Pinned panels cannot be moved. |
+| Docking layout: drag a splitter | **Wider**, **Narrower**, **Taller** and **Shorter** in the arrange dialog, 10% of the shared space per press. The dialog shows the panel's current share. |
+| Docking layout: drag a tab out of the window | The **Open panel in new window** toolbar button. |
+| Grid: drag a header edge or a header | The **columns** button (blotter, executions, child orders, algo monitor, fill tape, market ladder) lists every column with buttons to change its width by 20 px and move it left or right. |
+| Price chart: drag to pan, wheel to zoom | The chart toolbar's Earlier, Later, Zoom in, Zoom out and Fit buttons. |
+
+The flexlayout moves and resizes live in `src/components/dashboard/layoutArrange.ts` as functions that return flexlayout actions, with unit tests. The chart steps live in `src/utils/chartRange.ts`. Native `type="range"` sliders and resizable text areas need nothing extra: a click on a slider's track sets its value, and browsers own the text area handle.
+
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- Keyboard resizing of panels and columns (splitters and resize handles), as part of the dragging alternatives.
-- Alternatives to dragging (2.5.7).
 - Status messages, flashing and timeouts on live data (4.1.3, 2.3.1, 2.2.1).
 - Colour use in charts and reflow at 320 px.
 - A screen reader pass, and the accessibility statement.

@@ -21,6 +21,7 @@ import { templatesFor } from "./layoutAccess.ts";
 import { LayoutRoot } from "./LayoutRoot.tsx";
 import type { LayoutItem } from "./layoutUtils.ts";
 import { wouldCreateCycleIn, wouldCreateCycleOut } from "./layoutUtils.ts";
+import { ArrangePanelButton, PanelArrangeHost } from "./PanelArrangeDialog.tsx";
 import { getPanelComponent } from "./panelComponents.ts";
 import type { PanelId, TabChannelConfig } from "./panelRegistry.ts";
 import {
@@ -151,13 +152,13 @@ function ChannelPicker({
     : null;
 
   return (
-    <div data-channel-picker className="relative flex items-center gap-0.5">
+    <div data-channel-picker className="relative flex items-center gap-0.5 shrink-0">
       <button
         ref={btnRef}
         type="button"
         title={buttonTitle}
         onClick={handleOpen}
-        className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors text-[9px] font-medium leading-none ${
+        className={`flex items-center gap-1 rounded px-1.5 py-0.5 transition-colors text-[9px] font-medium leading-none whitespace-nowrap ${
           colour
             ? "hover:bg-divider/60"
             : "text-muted hover:bg-divider/40 border border-dashed border-divider/60 hover:border-muted hover:text-label"
@@ -714,6 +715,7 @@ export function DashboardLayout() {
       }
 
       renderValues.buttons.push(
+        <ArrangePanelButton key="arrange" tabId={instanceId} />,
         <button
           key="dialog"
           type="button"
@@ -857,6 +859,7 @@ export function DashboardLayout() {
           };
         }}
       />
+      <PanelArrangeHost />
       {tabCtxMenu.value && (
         <ContextMenu
           items={tabCtxMenu.value.items}

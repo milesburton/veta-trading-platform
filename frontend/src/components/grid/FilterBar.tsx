@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import type { ExprGroup, FieldDef } from "@veta/frontend/types/gridPrefs.ts";
 import { EMPTY_EXPR_GROUP } from "@veta/frontend/types/gridPrefs.ts";
 import { exprGroupToDisplay } from "@veta/frontend/utils/gridFilter.ts";
+import type React from "react";
 import { ExpressionBuilder } from "./ExpressionBuilder.tsx";
 
 interface Props {
@@ -12,9 +13,11 @@ interface Props {
   fields: FieldDef[];
   /** Optional: open the builder pre-selecting a specific field (e.g. from header context menu). */
   openFieldSignal?: { value: string | null };
+  /** Extra controls shown at the right-hand end of the bar. */
+  trailing?: React.ReactNode;
 }
 
-export function FilterBar({ gridId, fields, openFieldSignal }: Props) {
+export function FilterBar({ gridId, fields, openFieldSignal, trailing }: Props) {
   const dispatch = useAppDispatch();
   const filterExpr = useAppSelector((s) => s.gridPrefs[gridId].filterExpr ?? EMPTY_EXPR_GROUP);
   const showBuilder = useSignal(false);
@@ -67,16 +70,19 @@ export function FilterBar({ gridId, fields, openFieldSignal }: Props) {
           <span>Filter</span>
         </button>
 
-        {hasRules && (
-          <button
-            type="button"
-            onClick={clearExpr}
-            className="text-[10px] text-muted hover:text-label ml-auto transition-colors"
-            aria-label="Clear all filters"
-          >
-            Clear all
-          </button>
-        )}
+        <span className="ml-auto flex items-center gap-2">
+          {hasRules && (
+            <button
+              type="button"
+              onClick={clearExpr}
+              className="text-[10px] text-muted hover:text-label transition-colors"
+              aria-label="Clear all filters"
+            >
+              Clear all
+            </button>
+          )}
+          {trailing}
+        </span>
       </div>
 
       {showBuilder.value && (

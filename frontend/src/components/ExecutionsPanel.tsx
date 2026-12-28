@@ -24,6 +24,7 @@ import {
   YAxis,
 } from "recharts";
 import { CfRuleEditor } from "./grid/CfRuleEditor.tsx";
+import { ColumnSettingsButton } from "./grid/ColumnSettingsButton.tsx";
 import { FilterBar } from "./grid/FilterBar.tsx";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 import { PopOutButton } from "./PopOutButton.tsx";
@@ -491,7 +492,19 @@ export function ExecutionsPanel() {
         <PopOutButton panelId="executions" />
       </div>
 
-      <FilterBar gridId="executions" fields={EXEC_FIELDS} />
+      <FilterBar
+        gridId="executions"
+        fields={EXEC_FIELDS}
+        trailing={
+          <ColumnSettingsButton
+            title="Executions columns"
+            cols={orderedCols}
+            getWidth={getWidth}
+            onResize={onResize}
+            onReorder={onReorder}
+          />
+        }
+      />
 
       <div ref={containerRef} className="flex-1 min-h-0 overflow-auto">
         {isLoading && tradeOrders.length === 0 ? (
