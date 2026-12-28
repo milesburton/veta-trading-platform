@@ -102,6 +102,8 @@ test.describe("deploy-gate password change", () => {
     const alice = await browser.newContext();
     const alicePage = await alice.newPage();
     await alicePage.goto("/");
+    await expect(alicePage.getByTestId("login-page")).toBeVisible({ timeout: 15_000 });
+    await expect(alicePage.getByTestId("persona-alice")).toBeVisible({ timeout: 30_000 });
     await alicePage.getByTestId("persona-alice").click();
     await expect(alicePage.getByTestId("app-header")).toBeVisible({ timeout: 30_000 });
     const forbidden = await alice.request.put(`${USER_SERVICE}/users/${username}/password`, {
