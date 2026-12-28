@@ -39,6 +39,8 @@ interface UiState {
   showOverridesOnly: boolean;
   /** Single-character shortcuts (B, S, F, N, ?). Users can turn them off (WCAG 2.1.4). */
   singleKeyShortcuts: boolean;
+  /** Stops pulsing and flashing animations, on top of the OS setting (WCAG 2.2.2, 2.3.3). */
+  reduceMotion: boolean;
 }
 
 interface PersistedUiPrefs {
@@ -51,6 +53,7 @@ interface PersistedUiPrefs {
   observabilityTab?: ObservabilityTab;
   showOverridesOnly?: boolean;
   singleKeyShortcuts?: boolean;
+  reduceMotion?: boolean;
 }
 
 const initialState: UiState = {
@@ -67,6 +70,7 @@ const initialState: UiState = {
   observabilityTab: "summary",
   showOverridesOnly: false,
   singleKeyShortcuts: true,
+  reduceMotion: false,
 };
 
 const VALID_STRATEGIES = STRATEGIES;
@@ -74,14 +78,22 @@ const VALID_SIDES: OrderSide[] = ["BUY", "SELL"];
 const VALID_ALGO_TABS: AlgoMonitorTab[] = ["active", "needs-action", "history"];
 const VALID_OBS_TABS: ObservabilityTab[] = ["summary", "trades", "events"];
 
-function parseShortcutPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
-  return typeof blob.singleKeyShortcuts === "boolean"
-    ? { singleKeyShortcuts: blob.singleKeyShortcuts }
-    : {};
+const ACCESSIBILITY_PREFS = ["singleKeyShortcuts", "reduceMotion"] as const;
+
+function parseAccessibilityPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
+  return Object.fromEntries(
+    ACCESSIBILITY_PREFS.filter((key) => typeof blob[key] === "boolean").map((key) => [
+      key,
+      blob[key],
+    ])
+  );
 }
 
-function applyShortcutPrefs(state: UiState, p: PersistedUiPrefs): void {
-  if (p.singleKeyShortcuts !== undefined) state.singleKeyShortcuts = p.singleKeyShortcuts;
+function applyAccessibilityPrefs(state: UiState, p: PersistedUiPrefs): void {
+  for (const key of ACCESSIBILITY_PREFS) {
+    const value = p[key];
+    if (value !== undefined) state[key] = value;
+  }
 }
 
 function parseUiPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
@@ -112,7 +124,7 @@ function parseUiPrefs(blob: Record<string, unknown>): PersistedUiPrefs {
 
   if (typeof blob.showOverridesOnly === "boolean") prefs.showOverridesOnly = blob.showOverridesOnly;
 
-  return { ...prefs, ...parseShortcutPrefs(blob) };
+  return { ...prefs, ...parseAccessibilityPrefs(blob) };
 }
 
 export const loadUiPrefs = createAsyncThunk("ui/loadPrefs", async () => {
@@ -162,6 +174,7 @@ export const saveUiPrefs = createAsyncThunk("ui/savePrefs", async (_: undefined,
         observabilityTab: ui.observabilityTab,
         showOverridesOnly: ui.showOverridesOnly,
         singleKeyShortcuts: ui.singleKeyShortcuts,
+        reduceMotion: ui.reduceMotion,
       }),
     });
   });
@@ -182,6 +195,9 @@ export const uiSlice = createSlice({
     },
     setSingleKeyShortcuts(state, action: PayloadAction<boolean>) {
       state.singleKeyShortcuts = action.payload;
+    },
+    setReduceMotion(state, action: PayloadAction<boolean>) {
+      state.reduceMotion = action.payload;
     },
     hideShortcuts(state) {
       state.showShortcuts = false;
@@ -229,7 +245,7 @@ export const uiSlice = createSlice({
       if (p.showHeartbeats !== undefined) state.showHeartbeats = p.showHeartbeats;
       if (p.observabilityTab) state.observabilityTab = p.observabilityTab;
       if (p.showOverridesOnly !== undefined) state.showOverridesOnly = p.showOverridesOnly;
-      applyShortcutPrefs(state, p);
+      applyAccessibilityPrefs(state, p);
     });
   },
 });
@@ -242,6 +258,7 @@ export const {
   toggleShortcuts,
   hideShortcuts,
   setSingleKeyShortcuts,
+  setReduceMotion,
   setSelectedAsset,
   setUpdateAvailable,
   dismissUpdateAvailable,

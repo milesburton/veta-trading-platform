@@ -171,6 +171,20 @@ test("[user-service] returns the current user with limits, defaults when none st
   assertEquals((stored.limits as { allowed_desks: string[] }).allowed_desks, ["equity", "fx"]);
 });
 
+test("[user-service] reports and extends the session expiry", async () => {
+  assertEquals((await call("/sessions/expiry")).status, 401);
+  const end = new Date("2026-12-28T20:00:00.000Z");
+  when(/SELECT expires_at FROM users\.sessions/, () => [[end]]);
+  assertEquals((await json(await call("/sessions/expiry"))).expiresAt, end.toISOString());
+
+  const later = new Date("2026-12-29T04:00:00.000Z");
+  when(/UPDATE users\.sessions SET expires_at/, () => [[later]]);
+  const res = await call("/sessions/extend", { method: "POST" });
+  assertEquals((await json(res)).expiresAt, later.toISOString());
+  assert(res.headers.get("set-cookie")?.includes("Max-Age=28800"));
+  assert(h.queries.some((q) => q.sql.includes("interval '8 hours'")));
+});
+
 test("[user-service] validates a posted session token", async () => {
   assertEquals(
     (await call("/sessions/validate", { method: "POST", body: { token: "x" } })).status,

@@ -87,7 +87,9 @@ export function OverflowBar({
   useEffect(() => {
     if (!menuOpen.value) return;
     function handleDown(e: MouseEvent) {
-      if (burgerRef.current?.contains(e.target as Node)) return;
+      const target = e.target as Element;
+      // A press inside the menu is not an outside click: let the item's click run.
+      if (burgerRef.current?.contains(target) || target.closest?.("[data-overflow-menu]")) return;
       menuOpen.value = false;
     }
     function handleKey(e: KeyboardEvent) {
@@ -158,10 +160,14 @@ export function OverflowBar({
             createPortal(
               <div
                 role="menu"
+                data-overflow-menu
                 aria-label={menuLabel}
                 style={menuStyle()}
                 onClickCapture={() => {
-                  menuOpen.value = false;
+                  // Deferred: closing now unmounts the item before its own click runs.
+                  setTimeout(() => {
+                    menuOpen.value = false;
+                  }, 0);
                 }}
                 className={`flex flex-col items-stretch gap-1 bg-surface border border-divider rounded shadow-xl p-2 min-w-[180px] ${menuClassName}`}
               >

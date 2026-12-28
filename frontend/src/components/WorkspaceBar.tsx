@@ -24,6 +24,7 @@ import {
   makeResearchModel,
   makeSystemStatusModel,
 } from "./DashboardLayout.tsx";
+import { Announce } from "./LiveAnnouncer.tsx";
 import { SharedWorkspaceBrowser } from "./SharedWorkspaceBrowser.tsx";
 import { ShareWorkspaceDialog } from "./ShareWorkspaceDialog.tsx";
 import { WorkspaceListItem } from "./WorkspaceBar/WorkspaceListItem";
@@ -580,6 +581,7 @@ export function WorkspaceSidebar({
       {shareToast.value && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-panel text-primary text-xs px-4 py-2 rounded shadow-lg border border-divider">
           {shareToast.value}
+          <Announce message={shareToast.value} />
         </div>
       )}
 

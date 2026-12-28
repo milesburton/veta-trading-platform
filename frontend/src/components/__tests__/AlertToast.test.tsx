@@ -162,6 +162,19 @@ describe("AlertToast", () => {
     );
   });
 
+  it("holds a WARNING while the pointer is on it (WCAG 2.2.1)", () => {
+    mockQueue = [makeAlert({ id: "held", severity: "WARNING" })];
+    render(<AlertToast />);
+    fireEvent.pointerEnter(screen.getByTestId("alert-toast"));
+    vi.advanceTimersByTime(30_000);
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.pointerLeave(screen.getByTestId("alert-toast"));
+    vi.advanceTimersByTime(8_000);
+    expect(dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "alerts/alertAcknowledged", payload: "held" })
+    );
+  });
+
   it("does NOT auto-acknowledge CRITICAL", () => {
     mockQueue = [makeAlert({ id: "crit", severity: "CRITICAL" })];
     render(<AlertToast />);

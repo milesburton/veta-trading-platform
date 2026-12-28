@@ -47,6 +47,7 @@ function makeStore(selectedAsset: string | null = null) {
         observabilityTab: "summary" as const,
         showOverridesOnly: false,
         singleKeyShortcuts: true,
+        reduceMotion: false,
       },
       news: {
         bySymbol: {},

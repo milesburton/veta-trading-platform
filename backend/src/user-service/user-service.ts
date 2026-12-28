@@ -48,6 +48,11 @@ import {
   makePasswordStatusRoute,
   type PasswordSave,
 } from "./password-change.ts";
+import {
+  makeSessionExpiryRoute,
+  SESSION_HOURS,
+  SESSION_MAX_AGE_SECONDS,
+} from "./session-expiry.ts";
 import { startSessionPurge } from "./session-purge.ts";
 
 const AUTH_ROLES = [
@@ -549,6 +554,49 @@ const withPasswordRoutes =
     if (!pending) return next(req);
     const reply = await pending;
     return json(reply.body, reply.status);
+  };
+
+async function readSessionExpiry(token: string): Promise<Date | null> {
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryArray<[Date]>(
+      "SELECT expires_at FROM users.sessions WHERE token = $1 AND expires_at > now()",
+      [token]
+    );
+    return rows[0]?.[0] ?? null;
+  } finally {
+    client.release();
+  }
+}
+
+async function extendSession(token: string): Promise<Date | null> {
+  const client = await usersPool.connect();
+  try {
+    const { rows } = await client.queryArray<[Date]>(
+      `UPDATE users.sessions SET expires_at = now() + interval '${SESSION_HOURS} hours'
+       WHERE token = $1 AND expires_at > now() RETURNING expires_at`,
+      [token]
+    );
+    return rows[0]?.[0] ?? null;
+  } finally {
+    client.release();
+  }
+}
+
+const sessionExpiryRoute = makeSessionExpiryRoute({
+  token: getCookieToken,
+  readExpiry: readSessionExpiry,
+  extend: extendSession,
+  cookie: (token) => `veta_user=${token}; ${COOKIE_BASE}; Max-Age=${SESSION_MAX_AGE_SECONDS}`,
+});
+
+const withSessionExpiry =
+  (next: (req: Request) => Promise<Response>) =>
+  async (req: Request): Promise<Response> => {
+    const pending = sessionExpiryRoute(req);
+    if (!pending) return next(req);
+    const reply = await pending;
+    return json(reply.body, reply.status, reply.headers);
   };
 
 // Logs every log off with its outcome, so a failed one shows up in `docker logs`.
@@ -1419,5 +1467,8 @@ async function handle(req: Request): Promise<Response> {
 logger.info(`running on port ${PORT}`);
 startSessionPurge({ connect: () => usersPool.connect() });
 serveFetch({ port: PORT }, async (req) =>
-  applyCors(await withDirectory(withPasswordRoutes(withLogoutLog(handle)))(req), req)
+  applyCors(
+    await withDirectory(withPasswordRoutes(withSessionExpiry(withLogoutLog(handle))))(req),
+    req
+  )
 );

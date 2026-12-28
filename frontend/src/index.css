@@ -344,3 +344,18 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
   outline: 2px solid #10b981 !important;
   outline-offset: -2px;
 }
+
+/* WCAG 2.2.2 / 2.3.3: MotionPreference sets data-reduce-motion when the OS
+   asks for reduced motion or the user turns on VETA's toggle. It stops
+   pulsing, price flashes and fades; spinners keep turning, as they only show
+   that something is loading. The selector outranks single utility classes. */
+[data-reduce-motion] * {
+  animation-duration: 0.01ms;
+  animation-iteration-count: 1;
+  transition-duration: 0.01ms;
+  scroll-behavior: auto;
+}
+[data-reduce-motion] .animate-spin {
+  animation-duration: 1s;
+  animation-iteration-count: infinite;
+}

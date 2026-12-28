@@ -1,12 +1,17 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./index.html",
-    "./src/**/*.{ts,tsx}",
-    "./src/**/*.stories.{ts,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{ts,tsx}", "./src/**/*.stories.{ts,tsx}"],
   theme: {
     extend: {
+      // Named sizes for values that were arbitrary (`w-[22rem]` etc.).
+      spacing: {
+        50: "12.5rem",
+        88: "22rem",
+      },
+      zIndex: {
+        60: "60",
+        120: "120",
+      },
       fontFamily: {
         mono: ["JetBrains Mono", "Fira Code", "Cascadia Code", "monospace"],
       },

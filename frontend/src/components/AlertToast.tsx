@@ -7,11 +7,10 @@ import {
   selectToastQueue,
 } from "@veta/frontend/store/alertsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { ALERTS_DRAWER_ID } from "./AlertDrawer.tsx";
 import { useDrawers } from "./drawers/DrawersContext.tsx";
-
-const AUTO_DISMISS_MS = 8_000;
+import { useToastAutoDismiss } from "./useToastAutoDismiss.ts";
 
 const SEVERITY_STYLES = {
   CRITICAL: {
@@ -99,15 +98,7 @@ export function AlertToast() {
   }, [current, dispatch, openDrawer]);
 
   // CRITICAL alerts persist until explicitly acknowledged.
-  const currentId = current?.id;
-  const currentSeverity = current?.severity;
-  useEffect(() => {
-    if (!currentId || currentSeverity === "CRITICAL") return;
-    const t = setTimeout(() => {
-      dispatch(alertAcknowledged(currentId));
-    }, AUTO_DISMISS_MS);
-    return () => clearTimeout(t);
-  }, [currentId, currentSeverity, dispatch]);
+  const holdProps = useToastAutoDismiss(current);
 
   const causedBy = useMemo(() => (current ? formatCausedBy(current) : null), [current]);
 
@@ -117,10 +108,11 @@ export function AlertToast() {
   const sourceLabel = SOURCE_LABELS[current.source] ?? current.source;
 
   return (
-    <output
+    <section
       data-testid="alert-toast"
-      aria-live="polite"
-      className={`fixed bottom-4 right-4 z-[120] w-[22rem] rounded-lg border bg-surface shadow-2xl ring-1 ${styles.accent}`}
+      aria-label="Latest alert"
+      {...holdProps}
+      className={`fixed bottom-4 right-4 z-120 w-88 rounded-lg border bg-surface shadow-2xl ring-1 ${styles.accent}`}
     >
       <div className="flex items-start justify-between gap-2 px-3 pt-3">
         <div className="flex items-center gap-2">
@@ -218,7 +210,7 @@ export function AlertToast() {
           </button>
         </div>
       </div>
-    </output>
+    </section>
   );
 }
 
