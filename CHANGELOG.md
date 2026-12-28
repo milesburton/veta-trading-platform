@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.2...veta-trading-platform-v1.160.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** add click alternatives to every drag gesture ([#1639](https://github.com/milesburton/veta-trading-platform/issues/1639)) ([cdc5675](https://github.com/milesburton/veta-trading-platform/commit/cdc5675b41cca94ef206ba168ba18459e8776bd6)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.1...veta-trading-platform-v1.160.2) (2026-12-28)
 
 
