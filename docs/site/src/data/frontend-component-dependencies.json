@@ -1,6 +1,6 @@
 {
-  "totalComponents": 311,
-  "totalEdges": 280,
+  "totalComponents": 315,
+  "totalEdges": 283,
   "nodes": [
     {
       "name": "App",
@@ -798,12 +798,12 @@
       "name": "DashboardContext",
       "path": "components/dashboard/DashboardContext.tsx",
       "importCount": 4,
-      "importedByCount": 5
+      "importedByCount": 6
     },
     {
       "name": "DashboardLayout",
       "path": "components/dashboard/DashboardLayout.tsx",
-      "importCount": 9,
+      "importCount": 10,
       "importedByCount": 1
     },
     {
@@ -816,6 +816,12 @@
       "name": "PanelArrangeDialog",
       "path": "components/dashboard/PanelArrangeDialog.tsx",
       "importCount": 3,
+      "importedByCount": 1
+    },
+    {
+      "name": "ResponsiveLayout",
+      "path": "components/dashboard/ResponsiveLayout.tsx",
+      "importCount": 2,
       "importedByCount": 1
     },
     {
@@ -847,6 +853,12 @@
       "path": "components/dashboard/layoutUtils.ts",
       "importCount": 2,
       "importedByCount": 3
+    },
+    {
+      "name": "narrowLayout",
+      "path": "components/dashboard/narrowLayout.ts",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "panelComponents",
@@ -1359,6 +1371,12 @@
       "importedByCount": 0
     },
     {
+      "name": "useHoverCard",
+      "path": "hooks/useHoverCard.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
       "name": "useLadderSelection",
       "path": "hooks/useLadderSelection.ts",
       "importCount": 0,
@@ -1373,6 +1391,12 @@
     {
       "name": "useModalFocus",
       "path": "hooks/useModalFocus.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useNarrowViewport",
+      "path": "hooks/useNarrowViewport.ts",
       "importCount": 0,
       "importedByCount": 0
     },

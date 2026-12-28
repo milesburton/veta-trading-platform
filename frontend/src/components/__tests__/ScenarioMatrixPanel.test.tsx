@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ScenarioMatrixPanel } from "@veta/frontend/components/ScenarioMatrixPanel";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -217,7 +217,7 @@ describe("ScenarioMatrixPanel", () => {
     expect(screen.getAllByText(/^[+-]\d+\.\d%$/).length).toBeGreaterThan(0);
   });
 
-  it("keeps the tooltip following the pointer while hovering a cell", async () => {
+  it("anchors the tooltip where the pointer entered and lets Escape dismiss it", async () => {
     render(<ScenarioMatrixPanel />);
     fireEvent.click(screen.getByTestId("run-scenario-btn"));
     const table = await screen.findByTestId("scenario-table");
@@ -228,8 +228,29 @@ describe("ScenarioMatrixPanel", () => {
     expect(tooltip()?.style.left).toBe("22px");
 
     fireEvent.mouseMove(cell, { clientX: 40, clientY: 60 });
+    expect(tooltip()?.style.left).toBe("22px");
 
-    expect(tooltip()?.style.left).toBe("52px");
-    expect(tooltip()?.style.top).toBe("52px");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(tooltip()).toBeNull();
+  });
+
+  it("keeps the tooltip while the pointer moves from the table onto it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<ScenarioMatrixPanel />);
+    fireEvent.click(screen.getByTestId("run-scenario-btn"));
+    const table = await screen.findByTestId("scenario-table");
+    const cell = table.querySelector("tbody td:nth-child(2)") as HTMLElement;
+    const tooltip = () => document.querySelector<HTMLElement>("div[style*='left']");
+
+    fireEvent.mouseEnter(cell, { clientX: 10, clientY: 20 });
+    fireEvent.mouseLeave(table);
+    fireEvent.mouseEnter(tooltip() as HTMLElement);
+    act(() => vi.advanceTimersByTime(500));
+    expect(tooltip()).not.toBeNull();
+
+    fireEvent.mouseLeave(tooltip() as HTMLElement);
+    act(() => vi.advanceTimersByTime(500));
+    expect(tooltip()).toBeNull();
+    vi.useRealTimers();
   });
 });

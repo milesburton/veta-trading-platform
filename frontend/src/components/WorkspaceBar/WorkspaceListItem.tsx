@@ -233,7 +233,7 @@ function UnlockedActions({
           e.stopPropagation();
           toggleUserLock(ws.id);
         }}
-        className="shrink-0 text-subtle hover:text-label opacity-0 group-hover:opacity-100 p-0.5 transition-all"
+        className="shrink-0 text-subtle hover:text-label opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 p-0.5 transition-all"
       >
         <Icon path={LOCK_PATH_UNLOCKED} className="w-3 h-3" />
       </button>
@@ -249,7 +249,7 @@ function UnlockedActions({
         className={`shrink-0 transition-all hover:scale-110 p-0.5 ${
           isShared
             ? "text-emerald-400 opacity-100 hover:text-emerald-300"
-            : "text-default opacity-0 group-hover:opacity-100 hover:text-emerald-300"
+            : "text-default opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:text-emerald-300"
         }`}
       >
         <Icon path={SHARE_PATH} className="w-3 h-3" />
@@ -262,7 +262,7 @@ function UnlockedActions({
           e.stopPropagation();
           confirmDeleteId.value = ws.id;
         }}
-        className="shrink-0 text-default hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all hover:scale-110 p-0.5"
+        className="shrink-0 text-default hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-all hover:scale-110 p-0.5"
       >
         <Icon path={DELETE_PATH} fillRule className="w-3 h-3" />
       </button>

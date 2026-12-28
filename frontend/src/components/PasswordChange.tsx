@@ -28,16 +28,17 @@ interface FieldProps {
   label: string;
   value: string;
   testId: string;
+  autoComplete: "current-password" | "new-password";
   onChange: (value: string) => void;
 }
 
-function PasswordField({ label, value, testId, onChange }: FieldProps) {
+function PasswordField({ label, value, testId, autoComplete, onChange }: FieldProps) {
   return (
     <label className="block space-y-0.5">
       <span className="text-[10px] text-muted">{label}</span>
       <input
         type="password"
-        autoComplete="new-password"
+        autoComplete={autoComplete}
         className={INPUT}
         value={value}
         data-testid={testId}
@@ -84,6 +85,7 @@ export function ChangePasswordForm({ userId, requireCurrent, onDone }: ChangePas
       {requireCurrent && (
         <PasswordField
           label="Current password"
+          autoComplete="current-password"
           value={current.value}
           testId="password-current"
           onChange={(v) => (current.value = v)}
@@ -91,12 +93,14 @@ export function ChangePasswordForm({ userId, requireCurrent, onDone }: ChangePas
       )}
       <PasswordField
         label="New password"
+        autoComplete="new-password"
         value={next.value}
         testId="password-new"
         onChange={(v) => (next.value = v)}
       />
       <PasswordField
         label="Confirm new password"
+        autoComplete="new-password"
         value={confirm.value}
         testId="password-confirm"
         onChange={(v) => (confirm.value = v)}

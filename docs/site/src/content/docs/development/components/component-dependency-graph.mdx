@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`311` components analysed.
+`315` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -58,18 +58,20 @@ graph TD
 | ComponentPicker | `components/ComponentPicker.tsx` | 3 (panelRegistry, DashboardLayout, panelDragState) | 1 (StatusBar) |
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
-| DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 5 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout, PanelArrangeDialog) |
-| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 9 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, PanelArrangeDialog, +3 more) | 1 (DashboardLayout) |
+| DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 6 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout, PanelArrangeDialog, ResponsiveLayout) |
+| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 10 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, PanelArrangeDialog, +4 more) | 1 (DashboardLayout) |
 | layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
 | layoutArrange | `components/dashboard/layoutArrange.ts` | 0 (n/a) | 1 (PanelArrangeDialog) |
 | layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
 | LayoutRoot | `components/dashboard/LayoutRoot.tsx` | 1 (useInertTabStamps) | 1 (DashboardLayout) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
+| narrowLayout | `components/dashboard/narrowLayout.ts` | 0 (n/a) | 1 (ResponsiveLayout) |
 | PanelArrangeDialog | `components/dashboard/PanelArrangeDialog.tsx` | 3 (ModalFocusScope, DashboardContext, layoutArrange) | 1 (DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
 | popOut | `components/dashboard/popOut.ts` | 0 (n/a) | 2 (PopOutHost, DashboardContext) |
 | presetChannels | `components/dashboard/presetChannels.ts` | 0 (n/a) | 1 (WorkspaceBar) |
+| ResponsiveLayout | `components/dashboard/ResponsiveLayout.tsx` | 2 (DashboardContext, narrowLayout) | 1 (DashboardLayout) |
 | TabSelectButton | `components/dashboard/TabSelectButton.tsx` | 0 (n/a) | 1 (DashboardLayout) |
 | useInertTabStamps | `components/dashboard/useInertTabStamps.ts` | 0 (n/a) | 1 (LayoutRoot) |
 | DashboardLayout | `components/DashboardLayout.tsx` | 5 (DashboardContext, DashboardLayout, layoutModels, layoutUtils, panelRegistry) | 6 (App, ComponentPicker, PanelMenu, PopOutHost, TemplatePicker, WorkspaceBar) |
@@ -258,9 +260,11 @@ graph TD
 | useEscapeToClose | `hooks/useEscapeToClose.ts` | 0 (n/a) | 0 (n/a) |
 | useFrontendMemoryTelemetry | `hooks/useFrontendMemoryTelemetry.ts` | 0 (n/a) | 0 (n/a) |
 | useGridQuery | `hooks/useGridQuery.ts` | 0 (n/a) | 0 (n/a) |
+| useHoverCard | `hooks/useHoverCard.ts` | 0 (n/a) | 0 (n/a) |
 | useLadderSelection | `hooks/useLadderSelection.ts` | 0 (n/a) | 0 (n/a) |
 | useLinkedSymbol | `hooks/useLinkedSymbol.ts` | 0 (n/a) | 0 (n/a) |
 | useModalFocus | `hooks/useModalFocus.ts` | 0 (n/a) | 0 (n/a) |
+| useNarrowViewport | `hooks/useNarrowViewport.ts` | 0 (n/a) | 0 (n/a) |
 | usePopOut | `hooks/usePopOut.ts` | 0 (n/a) | 0 (n/a) |
 | useSessionRecording | `hooks/useSessionRecording.ts` | 0 (n/a) | 1 (App) |
 | useTabSetting | `hooks/useTabSetting.ts` | 0 (n/a) | 0 (n/a) |

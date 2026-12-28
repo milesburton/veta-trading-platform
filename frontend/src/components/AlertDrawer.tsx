@@ -205,7 +205,7 @@ export function AlertList({
                           })
                         )
                       }
-                      className="hidden group-hover:block text-subtle hover:text-amber-400 transition-colors text-[9px] leading-none"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-subtle hover:text-amber-400 transition-colors text-[9px] leading-none"
                       title={`Mute ${alert.severity} alerts from ${SOURCE_LABELS[alert.source]}`}
                       data-testid="mute-similar-btn"
                     >

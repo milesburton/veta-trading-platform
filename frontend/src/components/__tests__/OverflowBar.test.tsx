@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { OverflowBar } from "../OverflowBar.tsx";
+import { fitCount, OverflowBar } from "../OverflowBar.tsx";
 
 function stubWidths(itemWidth: number, containerWidth: number) {
   Object.defineProperty(HTMLElement.prototype, "clientWidth", {
@@ -86,5 +86,19 @@ describe("OverflowBar", () => {
     await waitFor(() =>
       expect(screen.queryByRole("menu", { name: "More controls" })).not.toBeInTheDocument()
     );
+  });
+});
+
+describe("fitCount", () => {
+  it("shows every item when they all fit, without room for the menu button", () => {
+    expect(fitCount([50, 50], 10, 110, 40)).toBe(2);
+  });
+
+  it("reserves the menu button once anything overflows", () => {
+    expect(fitCount([50, 50, 50], 10, 130, 40)).toBe(1);
+  });
+
+  it("shows nothing when only the menu button fits", () => {
+    expect(fitCount([50, 50], 0, 60, 40)).toBe(0);
   });
 });

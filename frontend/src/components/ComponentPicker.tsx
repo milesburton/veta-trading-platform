@@ -161,7 +161,7 @@ export function ComponentPicker() {
                             <span className="ml-1 text-[9px] text-orange-400">mission control</span>
                           )}
                         </span>
-                        <span className="text-subtle text-[10px] truncate">
+                        <span className="text-subtle text-[10px] truncate max-md:whitespace-normal">
                           {PANEL_DESCRIPTIONS[id]}
                         </span>
                       </div>

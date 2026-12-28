@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
+import { useHoverCard } from "@veta/frontend/hooks/useHoverCard.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { COLOR } from "@veta/frontend/tokens.ts";
 import type { AssetDef } from "@veta/frontend/types.ts";
@@ -222,7 +223,8 @@ export function MarketHeatmap() {
   const sessionOpen = useAppSelector((s) => s.market.sessionOpen);
   const broadcast = useChannelOut();
 
-  const tooltip = useSignal<TooltipState | null>(null);
+  const hover = useHoverCard<TooltipState>();
+  const tooltip = hover.card;
   const sortBy = useSignal<"cap" | "change">("cap");
   const drilldown = useSignal<string | null>(null);
 
@@ -357,14 +359,25 @@ export function MarketHeatmap() {
     : null;
   const tooltipTile = tooltipSymbol ? tiles.find((t) => t.symbol === tooltipSymbol) : null;
 
-  function handleTileMouseEvent(e: React.MouseEvent, symbol: string) {
+  // Anchored where the pointer enters, so the pointer can move onto the card (WCAG 1.4.13).
+  function handleTileMouseEnter(e: React.MouseEvent, symbol: string) {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const rect = wrap.getBoundingClientRect();
-    tooltip.value = {
+    hover.show({
       symbol,
       mouseX: e.clientX - rect.left,
       mouseY: e.clientY - rect.top + wrap.scrollTop,
+    });
+  }
+
+  function tileHoverProps(tile: LayoutTile) {
+    return {
+      onMouseEnter: (e: React.MouseEvent) => handleTileMouseEnter(e, tile.symbol),
+      onMouseLeave: hover.hideSoon,
+      onFocus: () =>
+        hover.show({ symbol: tile.symbol, mouseX: tile.x + tile.w / 2, mouseY: tile.y + tile.h }),
+      onBlur: hover.hide,
     };
   }
 
@@ -416,11 +429,7 @@ export function MarketHeatmap() {
         <g
           key={tile.symbol}
           onClick={() => onClickOther?.(tile.sector)}
-          onMouseEnter={(e) => handleTileMouseEvent(e, tile.symbol)}
-          onMouseMove={(e) => handleTileMouseEvent(e, tile.symbol)}
-          onMouseLeave={() => {
-            tooltip.value = null;
-          }}
+          {...tileHoverProps(tile)}
           style={{ cursor: "zoom-in" }}
           role="button"
           tabIndex={0}
@@ -470,11 +479,7 @@ export function MarketHeatmap() {
         key={tile.symbol}
         data-testid={`heatmap-cell-${tile.symbol}`}
         onClick={() => broadcast({ selectedAsset: tile.symbol })}
-        onMouseEnter={(e) => handleTileMouseEvent(e, tile.symbol)}
-        onMouseMove={(e) => handleTileMouseEvent(e, tile.symbol)}
-        onMouseLeave={() => {
-          tooltip.value = null;
-        }}
+        {...tileHoverProps(tile)}
         style={{ cursor: "pointer" }}
         role="button"
         tabIndex={0}
@@ -538,7 +543,7 @@ export function MarketHeatmap() {
               type="button"
               onClick={() => {
                 drilldown.value = null;
-                tooltip.value = null;
+                hover.hide();
               }}
               className="flex items-center gap-1 text-label hover:text-secondary transition-colors"
               aria-label="Back to full market view"
@@ -663,7 +668,7 @@ export function MarketHeatmap() {
                     {block.layoutTiles.map((tile) =>
                       renderTile(tile, (sector) => {
                         drilldown.value = sector;
-                        tooltip.value = null;
+                        hover.hide();
                       })
                     )}
                   </g>
@@ -671,7 +676,11 @@ export function MarketHeatmap() {
               })}
         </svg>
 
-        {tooltip.value && renderTooltip()}
+        {tooltip.value && (
+          <div className="contents" data-testid="heatmap-hover-card" {...hover.cardProps}>
+            {renderTooltip()}
+          </div>
+        )}
       </div>
     </div>
   );

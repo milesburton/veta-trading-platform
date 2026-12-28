@@ -1,4 +1,4 @@
-import { useSignal } from "@preact/signals-react";
+import { useHoverCard } from "@veta/frontend/hooks/useHoverCard.ts";
 import { useLinkedSymbol } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetVolSurfaceQuery } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppDispatch } from "@veta/frontend/store/hooks.ts";
@@ -56,7 +56,7 @@ export function VolSurfacePanel() {
     pollingInterval: 60_000,
   });
 
-  const tooltip = useSignal<TooltipState | null>(null);
+  const { card: tooltip, ...hover } = useHoverCard<TooltipState>();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const vols = data?.surface.map((p) => p.impliedVol) ?? [];
@@ -78,15 +78,16 @@ export function VolSurfacePanel() {
     dispatch(setOptionPrefill({ strike: point.strike, expirySecs: point.expirySecs }));
   }
 
-  function handleCellMouseEnter(point: VolSurfacePoint, e: React.MouseEvent) {
+  function showCardAt(point: VolSurfacePoint, clientX: number, clientY: number) {
     const rect = containerRef.current?.getBoundingClientRect();
     if (rect) {
-      tooltip.value = {
-        point,
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-      };
+      hover.show({ point, x: clientX - rect.left, y: clientY - rect.top });
     }
+  }
+
+  function showCellCard(point: VolSurfacePoint, cell: HTMLElement) {
+    const box = cell.getBoundingClientRect();
+    showCardAt(point, box.left, box.bottom);
   }
 
   return (
@@ -167,10 +168,10 @@ export function VolSurfacePanel() {
                       className={`h-7 rounded text-center text-[9px] font-mono font-semibold transition-all hover:ring-1 hover:ring-white/50`}
                       style={{ backgroundColor: rgbCss(fill), color: readableTextOn(fill) }}
                       onClick={() => handleCellClick(point)}
-                      onMouseEnter={(e) => handleCellMouseEnter(point, e)}
-                      onMouseLeave={() => {
-                        tooltip.value = null;
-                      }}
+                      onMouseEnter={(e) => showCardAt(point, e.clientX, e.clientY)}
+                      onMouseLeave={hover.hideSoon}
+                      onFocus={(e) => showCellCard(point, e.currentTarget)}
+                      onBlur={hover.hide}
                     >
                       {(point.impliedVol * 100).toFixed(1)}%
                     </button>
@@ -198,7 +199,8 @@ export function VolSurfacePanel() {
 
       {tooltip.value && (
         <div
-          className="pointer-events-none absolute z-50 rounded border border-subtle bg-surface p-2 text-[10px] shadow-xl"
+          {...hover.cardProps}
+          className="absolute z-50 rounded border border-subtle bg-surface p-2 text-[10px] shadow-xl"
           style={{
             left: Math.min(tooltip.value.x + 12, (containerRef.current?.clientWidth ?? 300) - 180),
             top: Math.min(tooltip.value.y + 8, (containerRef.current?.clientHeight ?? 300) - 100),

@@ -366,7 +366,7 @@ export function NewsSourcesPanel() {
                       }}
                       disabled={testing && testingId === source.id}
                       title={`Test ${source.label}`}
-                      className="text-[10px] text-muted hover:text-cyan-400 opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-cyan-700/50 transition-all disabled:opacity-40"
+                      className="text-[10px] text-muted hover:text-cyan-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-cyan-700/50 transition-all disabled:opacity-40"
                     >
                       {testing && testingId === source.id ? "…" : "Test"}
                     </button>
@@ -377,7 +377,7 @@ export function NewsSourcesPanel() {
                         showAddForm.value = false;
                       }}
                       title={`Edit ${source.label}`}
-                      className="text-[10px] text-muted hover:text-default opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-muted transition-all"
+                      className="text-[10px] text-muted hover:text-default opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-muted transition-all"
                     >
                       Edit
                     </button>
@@ -387,7 +387,7 @@ export function NewsSourcesPanel() {
                         confirmDeleteId.value = source.id;
                       }}
                       title={`Delete ${source.label}`}
-                      className="text-[10px] text-muted hover:text-red-400 opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-red-700/50 transition-all"
+                      className="text-[10px] text-muted hover:text-red-400 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 px-1.5 py-0.5 rounded border border-divider hover:border-red-700/50 transition-all"
                     >
                       ✕
                     </button>

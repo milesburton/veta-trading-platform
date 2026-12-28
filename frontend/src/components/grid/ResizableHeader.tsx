@@ -152,7 +152,7 @@ export function ResizableHeader({
             className={`ml-0.5 shrink-0 transition-opacity ${
               frozen
                 ? "text-sky-400 opacity-100"
-                : "text-muted opacity-0 group-hover/freeze:opacity-100"
+                : "text-muted opacity-0 group-hover/freeze:opacity-100 group-focus-within/freeze:opacity-100 focus-visible:opacity-100"
             }`}
           >
             <svg aria-hidden="true" viewBox="0 0 16 16" width="10" height="10" fill="currentColor">

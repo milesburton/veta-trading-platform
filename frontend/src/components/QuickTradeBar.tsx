@@ -124,7 +124,7 @@ export function QuickTradeBar() {
   return (
     <div
       data-testid="quick-trade-bar"
-      className="flex items-center gap-3 px-4 h-9 bg-page border-b border-panel text-xs"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1 min-h-9 bg-page border-b border-panel text-xs"
     >
       <button
         type="button"
@@ -156,7 +156,7 @@ export function QuickTradeBar() {
             ? "Quick trade, natural-language order entry"
             : "Quick trade, shorthand order entry"
         }
-        className="flex-1 bg-surface border border-panel rounded px-3 py-1 text-sm font-mono text-primary placeholder:text-subtle focus:outline-none focus:border-emerald-600"
+        className="flex-1 min-w-40 bg-surface border border-panel rounded px-3 py-1 text-sm font-mono text-primary placeholder:text-subtle focus:outline-none focus:border-emerald-600"
         autoComplete="off"
         spellCheck={false}
         maxLength={200}

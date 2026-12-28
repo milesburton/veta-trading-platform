@@ -5,8 +5,8 @@ description: Required Playwright gates for WCAG 2.2 AA. Every panel is checked w
 
 VETA targets **WCAG 2.2 level AA**. 2.2 AA includes every 2.1 AA success criterion, so meeting it also meets the 2.1 AA commitment. Epic [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632) tracks the full programme.
 
-**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts)
-**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts`
+**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts), [`frontend/tests/reflow.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/reflow.spec.ts)
+**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts tests/reflow.spec.ts`
 **Where it runs:** the required "Playwright UI tests" shards run it with the rest of the suite.
 
 ## What it does
@@ -65,6 +65,12 @@ Each persona's default workspace is also walked with 120 presses of Tab (`focusW
 
 `live-data.spec.ts` covers the session warning: it appears with a countdown and takes focus, Stay signed in clears it, no answer signs the user out, and nothing shows while hours remain. It also checks that the Reduce motion toggle and the operating system setting both stop pulsing and flashes while spinners keep turning, and that quick trade feedback reaches the live region without moving focus.
 
+### Reflow and text
+
+`reflow.spec.ts` loads the sign-in page and the admin and trader dashboards at 320×640, 320×256 and 640×400 (200% zoom of a 1280×800 screen). It fails if anything outside a scrolling panel reaches past the right edge, or the page scrolls sideways. At 320 px it also switches tabs, checks the arrange button is gone, and opens the Kill Switch dialog to check it fits.
+
+It then opens every admin panel and applies the 1.4.12 text spacing (line height 1.5, letter spacing 0.12em, word spacing 0.16em, paragraph spacing 2em). Any text clipped by a box that does not scroll, that was not clipped before, fails. It checks that the heatmap card shows on hover and on focus, stays while the pointer is on it, and closes on Escape. Finally it checks the sign-in fields' `autocomplete` values.
+
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
 ## Fixing common findings
@@ -90,6 +96,8 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `useEscapeToClose(signal)` and `useEscapeKey(active, fn)` | Escape for popovers such as the panel picker. |
 | `announce(text, urgency)` and `<Announce message>` (`src/components/LiveAnnouncer.tsx`) | Read a status message out without moving focus. |
 | `ChartFigure` (`src/components/ChartFigure.tsx`) | Wrap every chart. It names the chart and adds a **Table** button that lays the chart's data over it as a table. Give it `columns` (label and value function per column) and `rows`. |
+| `useHoverCard<T>()` (`src/hooks/useHoverCard.ts`) | Content shown on hover or focus. Call `show(data)` on enter and focus, `hideSoon` on leave, `hide` on blur, and spread `cardProps` on the card. |
+| `useNarrowViewport()` (`src/hooks/useNarrowViewport.ts`) | True below 768 px. Use it for layout that must change shape, not only size, on a narrow screen. |
 | `readableTextOn(rgb)` (`src/utils/contrast.ts`) | Black or white text for a fill computed at run time, such as a heat cell. Always 4.58:1 or more. |
 
 ### Keyboard shortcuts
@@ -176,9 +184,23 @@ So a light-on-dark tint becomes dark-on-light without touching the component. So
 
 **Page glow.** The violet glow behind the page uses `--page-glow`: 15% in dark, 6% in darker and light. At those strengths `text-subtle` still meets 4.5:1 where the glow is strongest. High-contrast has no glow.
 
+## Reflow and text
+
+| Criterion | How VETA meets it |
+| --- | --- |
+| 1.4.10 Reflow | Below 768 px, `ResponsiveLayout` (`src/components/dashboard/ResponsiveLayout.tsx`) shows the workspace as a single tab group: every panel is a tab, and the selected one fills the width. Docking, dragging, splitting and the arrange button are switched off there; the saved layout is untouched and comes back on a wider screen. The header rows wrap instead of clipping, and the page scrolls down rather than across. The workspace sidebar overlays the content as a 32 px rail. |
+| 1.4.4 Resize text | 200% zoom on a 1280 px screen is a 640 px viewport, so it gets the same narrow layout. |
+| 1.4.12 Text spacing | No panel clips text when the WCAG spacing is applied. Tab titles in the narrow layout wrap. |
+| 1.4.13 Content on hover or focus | Heatmap, vol surface and scenario matrix cards use `useHoverCard`. The card is placed where the pointer entered, so the pointer can move onto it; it stays for 200 ms after the pointer leaves; and Escape closes it until the pointer leaves the trigger. Controls that appear on hover (workspace, news source, column freeze and alert mute buttons) also appear on focus. |
+| 1.3.4 Orientation | Nothing locks the orientation. |
+| 1.3.5 Input purpose | The sign-in form uses `username` and `current-password`. The password change form uses `current-password` and `new-password`. |
+
+`narrowLayoutJson(json, selectedId)` (`src/components/dashboard/narrowLayout.ts`) builds the single-group model from the saved one. In narrow mode only tab selection and closing reach the saved model: closing goes through `removeTabById`, and new panels are selected when they appear.
+
+`OverflowBar` hides header controls that do not fit behind a menu button. It re-measures when the bar or any control changes size, one frame later, so hiding a control cannot re-trigger the measurement in the same frame.
+
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- Reflow at 320 px and text spacing.
 - A screen reader pass, and the accessibility statement.
