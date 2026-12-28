@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.6](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.5...veta-trading-platform-v1.160.6) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** meet WCAG reflow, text spacing and hover content criteria ([#1645](https://github.com/milesburton/veta-trading-platform/issues/1645)) ([f10dec4](https://github.com/milesburton/veta-trading-platform/commit/f10dec4ac992d8a1258c3c2c8ad8421337b3b341)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.5](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.4...veta-trading-platform-v1.160.5) (2026-12-28)
 
 
