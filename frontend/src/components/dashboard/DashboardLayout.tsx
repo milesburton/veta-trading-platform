@@ -505,17 +505,8 @@ export function DashboardLayout() {
       const cfg = (tabNode as TabNode).getConfig() as TabChannelConfig | undefined;
       const panelType = cfg?.panelType ?? ((tabNode as TabNode).getComponent() as PanelId);
       const instanceId = (tabNode as TabNode).getId();
-      const params = new URLSearchParams({
-        panel: instanceId,
-        type: panelType,
-        layout: "dashboard-layout",
-      });
-      const url = `${globalThis.location.origin}${globalThis.location.pathname}?${params}`;
-      const w = globalThis.open(url, `panel-${instanceId}`, "width=1200,height=700,resizable=yes");
-      if (w) {
-        // Remove the tab so the host layout closes the gap left by the drag.
-        model.doAction(Actions.deleteTab(instanceId));
-      }
+      // Same path as the menu's pop-out, so the tab comes back when the window closes.
+      popOutTab(instanceId, panelType);
     }
 
     document.addEventListener("mousedown", onMouseDown);
@@ -524,7 +515,7 @@ export function DashboardLayout() {
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("mouseleave", onMouseLeave);
     };
-  }, [model]);
+  }, [model, popOutTab]);
 
   const handleChannelChange = useCallback(
     (instanceId: string, dir: "out" | "in", ch: ChannelNumber | null) => {
