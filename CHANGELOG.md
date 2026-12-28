@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.1...veta-trading-platform-v1.160.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **a11y:** keyboard access across the platform (WCAG 2.1.1, 2.1.2, 2.1.4) ([#1637](https://github.com/milesburton/veta-trading-platform/issues/1637)) ([7224361](https://github.com/milesburton/veta-trading-platform/commit/72243617522856eba907981c1cea96545876de84)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.0...veta-trading-platform-v1.160.1) (2026-12-28)
 
 
