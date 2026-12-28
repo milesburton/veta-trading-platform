@@ -3,7 +3,7 @@ title: Visual anomalies
 description: Required Playwright merge gate that detects DOM overflows and accessibility violations. Catches bugs that pixel-diff regression misses.
 ---
 
-The visual anomalies suite is a required merge gate. It walks 10 scenarios (login plus every persona's dashboard plus four theme variants of the trader dashboard) and reports two classes of problem that traditional pixel-diff testing misses. Any overflow or axe-core violation fails the check and prevents the pull request from merging.
+The visual anomalies suite is a required merge gate. It walks 10 scenarios (login plus every persona's dashboard plus four theme variants of the trader dashboard) and reports two classes of problem that traditional pixel-diff testing misses. The theme scenarios fail on any colour-contrast violation. Other findings go into the report and the PR comment; the per-panel WCAG gate is [Accessibility (WCAG 2.2 AA)](/veta-trading-platform/development/testing/accessibility/).
 
 **File:** [`frontend/tests/visual-anomalies.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/visual-anomalies.spec.ts)
 **Run:** `cd frontend && npx playwright test tests/visual-anomalies.spec.ts`
@@ -26,14 +26,14 @@ Tolerance is **1px**. Absolutely positioned elements with `clip` or `clip-path` 
 
 ### Accessibility violations
 
-`@axe-core/playwright` runs against the rendered page and reports WCAG and ARIA issues:
+`@axe-core/playwright` runs against the rendered page with the WCAG 2.2 AA tags (`WCAG_AA_TAGS` in `tests/helpers/a11y.ts`) and reports issues such as:
 
 - Colour contrast failures (any text under 4.5:1, or large text under 3:1)
 - `aria-*` misuse (invalid roles, contradictory `aria-hidden` with a focusable child, etc.)
 - Link distinguishability (links that rely on colour alone to differ from surrounding text)
 - Form labelling (inputs without an associated label)
 
-The `region` rule is disabled in `captureAnomalies`.
+Best-practice rules such as `region` are outside those tags, so they are not reported.
 
 ## Scenarios run
 

@@ -173,6 +173,17 @@ describe("ComponentPicker – toggle open/closed", () => {
     expect(screen.queryByText(/^Market Ladder/)).not.toBeInTheDocument();
   });
 
+  it("closes dropdown on Escape and reports expanded state", () => {
+    renderPicker();
+    const toggle = screen.getByTitle("Add a panel to the workspace");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    openDropdown();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText(/^Market Ladder/)).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("does not show a reset layout button inside the dropdown", () => {
     renderPicker();
     openDropdown();

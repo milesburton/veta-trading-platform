@@ -105,6 +105,7 @@ export function LoadTestPanel() {
             <div className="flex items-center gap-2">
               <input
                 type="range"
+                aria-label="Order count"
                 min={1}
                 max={500}
                 step={10}
