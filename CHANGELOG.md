@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.5](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.4...veta-trading-platform-v1.160.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** meet WCAG colour and chart criteria in every theme ([#1643](https://github.com/milesburton/veta-trading-platform/issues/1643)) ([0c7a7b6](https://github.com/milesburton/veta-trading-platform/commit/0c7a7b68b0f0f469482f5dd323a540d5fe5987e7)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.4](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.3...veta-trading-platform-v1.160.4) (2026-12-28)
 
 
