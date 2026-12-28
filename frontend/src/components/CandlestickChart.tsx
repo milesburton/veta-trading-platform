@@ -12,6 +12,7 @@ import {
   LineSeries,
 } from "lightweight-charts";
 import { type MutableRefObject, useEffect, useRef } from "react";
+import { ChartNavButtons } from "./ChartNavButtons.tsx";
 
 type MinuteInterval = `${number}m`;
 
@@ -413,7 +414,7 @@ export function CandlestickChart({ symbol, candles }: Props) {
 
   return (
     <div className="relative flex flex-col h-full bg-page" data-testid="candlestick-chart-panel">
-      <div className="flex items-center gap-2 px-2 py-1.5 border-b border-panel shrink-0">
+      <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 border-b border-panel shrink-0">
         <div className="flex rounded overflow-hidden border border-divider">
           {INTERVAL_OPTIONS.map((iv) => (
             <button
@@ -470,9 +471,14 @@ export function CandlestickChart({ symbol, candles }: Props) {
             </span>
           )}
         </div>
-        {raw.length > 0 && (
-          <span className="ml-auto text-[10px] text-muted tabular-nums">{raw.length} bars</span>
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          <ChartNavButtons chartRef={chartRef} />
+          {raw.length > 0 && (
+            <span className="text-[10px] text-muted tabular-nums whitespace-nowrap">
+              {raw.length} bars
+            </span>
+          )}
+        </div>
       </div>
 
       {raw.length === 0 && (

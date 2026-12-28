@@ -13,6 +13,7 @@ import { formatBps } from "@veta/frontend/utils/format.ts";
 import { formatPrice } from "@veta/frontend/utils/formatPrice.ts";
 import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { Fragment } from "react";
+import { ColumnSettingsButton } from "./grid/ColumnSettingsButton.tsx";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 import { PopOutButton } from "./PopOutButton.tsx";
 
@@ -439,7 +440,16 @@ export function AlgoMonitor() {
             ))}
           </select>
         </div>
-        <PopOutButton panelId="algo-monitor" />
+        <div className="flex items-center gap-1">
+          <ColumnSettingsButton
+            title="Algo monitor columns"
+            cols={orderedCols}
+            getWidth={getWidth}
+            onResize={onResize}
+            onReorder={onReorder}
+          />
+          <PopOutButton panelId="algo-monitor" />
+        </div>
       </div>
 
       <div className="min-h-0 overflow-auto flex-1">

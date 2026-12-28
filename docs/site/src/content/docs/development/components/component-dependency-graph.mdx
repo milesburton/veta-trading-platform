@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`297` components analysed.
+`302` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -41,24 +41,27 @@ graph TD
 | AlertsPanel | `components/AlertsPanel.tsx` | 1 (AlertDrawer) | 0 (n/a) |
 | AlertToast | `components/AlertToast.tsx` | 2 (AlertDrawer, DrawersContext) | 1 (App) |
 | AlgoLeaderboardPanel | `components/AlgoLeaderboardPanel.tsx` | 0 (n/a) | 0 (n/a) |
-| AlgoMonitor | `components/AlgoMonitor.tsx` | 2 (ResizableHeader, PopOutButton) | 1 (PopOutHost) |
+| AlgoMonitor | `components/AlgoMonitor.tsx` | 3 (ColumnSettingsButton, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
 | AnalysisPanel | `components/AnalysisPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | AssetSelector | `components/AssetSelector.tsx` | 0 (n/a) | 1 (OrderTicket) |
 | BasketOrderPanel | `components/BasketOrderPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | BugReportModal | `components/BugReportModal.tsx` | 0 (n/a) | 1 (StatusBar) |
 | BuildInfo | `components/BuildInfo.tsx` | 0 (n/a) | 3 (LoginPage, StartupOverlay, StatusBar) |
-| CandlestickChart | `components/CandlestickChart.tsx` | 0 (n/a) | 1 (PopOutHost) |
-| ChildOrdersPanel | `components/ChildOrdersPanel.tsx` | 2 (panelRegistry, ResizableHeader) | 0 (n/a) |
+| CandlestickChart | `components/CandlestickChart.tsx` | 1 (ChartNavButtons) | 1 (PopOutHost) |
+| ChartNavButtons | `components/ChartNavButtons.tsx` | 0 (n/a) | 1 (CandlestickChart) |
+| ChildOrdersPanel | `components/ChildOrdersPanel.tsx` | 3 (panelRegistry, ColumnSettingsButton, ResizableHeader) | 0 (n/a) |
 | ClientRfqPanel | `components/ClientRfqPanel.tsx` | 1 (shared) | 0 (n/a) |
 | ComponentPicker | `components/ComponentPicker.tsx` | 3 (panelRegistry, DashboardLayout, panelDragState) | 1 (StatusBar) |
 | ConnectionLostBanner | `components/ConnectionLostBanner.tsx` | 0 (n/a) | 1 (App) |
 | ContextMenu | `components/ContextMenu.tsx` | 0 (n/a) | 4 (DecisionLog, MarketLadder, MarketMatch, OrderBlotter) |
-| DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 4 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout) |
-| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 8 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, panelComponents, +2 more) | 1 (DashboardLayout) |
+| DashboardContext | `components/dashboard/DashboardContext.tsx` | 4 (layoutModels, layoutUtils, panelRegistry, popOut) | 5 (AlertDrawer, DashboardLayout, StatusBar, DashboardLayout, PanelArrangeDialog) |
+| DashboardLayout | `components/dashboard/DashboardLayout.tsx` | 9 (ModalFocusScope, DashboardContext, layoutAccess, LayoutRoot, layoutUtils, PanelArrangeDialog, +3 more) | 1 (DashboardLayout) |
 | layoutAccess | `components/dashboard/layoutAccess.ts` | 2 (layoutModels, panelRegistry) | 3 (TemplatePicker, WorkspaceBar, DashboardLayout) |
+| layoutArrange | `components/dashboard/layoutArrange.ts` | 0 (n/a) | 1 (PanelArrangeDialog) |
 | layoutModels | `components/dashboard/layoutModels.ts` | 1 (panelRegistry) | 4 (DashboardLayout, DashboardContext, layoutAccess, layoutUtils) |
 | LayoutRoot | `components/dashboard/LayoutRoot.tsx` | 1 (useInertTabStamps) | 1 (DashboardLayout) |
 | layoutUtils | `components/dashboard/layoutUtils.ts` | 2 (layoutModels, panelRegistry) | 3 (DashboardLayout, DashboardContext, DashboardLayout) |
+| PanelArrangeDialog | `components/dashboard/PanelArrangeDialog.tsx` | 3 (ModalFocusScope, DashboardContext, layoutArrange) | 1 (DashboardLayout) |
 | panelComponents | `components/dashboard/panelComponents.ts` | 1 (panelRegistry) | 1 (DashboardLayout) |
 | panelRegistry | `components/dashboard/panelRegistry.ts` | 0 (n/a) | 13 (ChildOrdersPanel, ComponentPicker, DashboardLayout, MarketLadder, OrderBlotter, PopOutHost, +7 more) |
 | popOut | `components/dashboard/popOut.ts` | 0 (n/a) | 2 (PopOutHost, DashboardContext) |
@@ -87,10 +90,11 @@ graph TD
 | EnvironmentOverlay | `components/EnvironmentOverlay.tsx` | 0 (n/a) | 1 (App) |
 | EstateOverviewPanel | `components/EstateOverviewPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | ExchangeBadge | `components/ExchangeBadge.tsx` | 0 (n/a) | 0 (n/a) |
-| ExecutionsPanel | `components/ExecutionsPanel.tsx` | 4 (CfRuleEditor, FilterBar, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
+| ExecutionsPanel | `components/ExecutionsPanel.tsx` | 5 (CfRuleEditor, ColumnSettingsButton, FilterBar, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
 | FixSessionsPanel | `components/FixSessionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
 | GreeksSurfacePanel | `components/GreeksSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | CfRuleEditor | `components/grid/CfRuleEditor.tsx` | 1 (ExpressionBuilder) | 2 (ExecutionsPanel, OrderBlotter) |
+| ColumnSettingsButton | `components/grid/ColumnSettingsButton.tsx` | 1 (ModalFocusScope) | 5 (AlgoMonitor, ChildOrdersPanel, ExecutionsPanel, MarketMatch, OrderBlotter) |
 | ExpressionBuilder | `components/grid/ExpressionBuilder.tsx` | 0 (n/a) | 2 (CfRuleEditor, FilterBar) |
 | FilterBar | `components/grid/FilterBar.tsx` | 1 (ExpressionBuilder) | 2 (ExecutionsPanel, OrderBlotter) |
 | OrderPivotTable | `components/grid/OrderPivotTable.tsx` | 0 (n/a) | 1 (OrderBlotter) |
@@ -119,14 +123,14 @@ graph TD
 | MarketHoursModeSwitch | `components/MarketHoursModeSwitch.tsx` | 0 (n/a) | 1 (AdminPanel) |
 | MarketLadder | `components/MarketLadder.tsx` | 7 (ContextMenu, panelRegistry, LadderCells, ladderLayout, MarketLadderTiles, PopOutButton, +1 more) | 1 (PopOutHost) |
 | MarketLadderTiles | `components/MarketLadderTiles.tsx` | 2 (LadderCells, ladderLayout) | 1 (MarketLadder) |
-| MarketMatch | `components/MarketMatch.tsx` | 2 (ContextMenu, ResizableHeader) | 1 (PopOutHost) |
+| MarketMatch | `components/MarketMatch.tsx` | 3 (ContextMenu, ColumnSettingsButton, ResizableHeader) | 1 (PopOutHost) |
 | MarketSessionBadge | `components/MarketSessionBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
-| ModalFocusScope | `components/ModalFocusScope.tsx` | 0 (n/a) | 4 (KillSwitchButton, ShareWorkspaceDialog, SharedWorkspaceBrowser, DashboardLayout) |
+| ModalFocusScope | `components/ModalFocusScope.tsx` | 0 (n/a) | 6 (KillSwitchButton, ShareWorkspaceDialog, SharedWorkspaceBrowser, DashboardLayout, PanelArrangeDialog, ColumnSettingsButton) |
 | MyPositionsPanel | `components/MyPositionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
 | NewsSourcesPanel | `components/NewsSourcesPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | ObservabilityPanel | `components/ObservabilityPanel.tsx` | 1 (PopOutButton) | 1 (PopOutHost) |
 | OptionPricingPanel | `components/OptionPricingPanel.tsx` | 0 (n/a) | 0 (n/a) |
-| OrderBlotter | `components/OrderBlotter.tsx` | 8 (ContextMenu, panelRegistry, CfRuleEditor, FilterBar, OrderPivotTable, OrderSummaryBar, +2 more) | 1 (PopOutHost) |
+| OrderBlotter | `components/OrderBlotter.tsx` | 9 (ContextMenu, panelRegistry, CfRuleEditor, ColumnSettingsButton, FilterBar, OrderPivotTable, +3 more) | 1 (PopOutHost) |
 | OrderProgressPanel | `components/OrderProgressPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | OrderRoutingSankeyPanel | `components/OrderRoutingSankeyPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | OrderTicket | `components/OrderTicket.tsx` | 10 (AssetSelector, AiOrderNotice, AssetInfoBar, buildAlgoParams, buildTrade, constants, +4 more) | 1 (PopOutHost) |
@@ -317,6 +321,7 @@ graph TD
 | marketHours | `types/marketHours.ts` | 0 (n/a) | 0 (n/a) |
 | ratesBook | `types/ratesBook.ts` | 0 (n/a) | 0 (n/a) |
 | ratesRfq | `types/ratesRfq.ts` | 0 (n/a) | 0 (n/a) |
+| chartRange | `utils/chartRange.ts` | 0 (n/a) | 0 (n/a) |
 | clock | `utils/clock.ts` | 0 (n/a) | 0 (n/a) |
 | fillPct | `utils/fillPct.ts` | 0 (n/a) | 0 (n/a) |
 | format | `utils/format.ts` | 0 (n/a) | 0 (n/a) |

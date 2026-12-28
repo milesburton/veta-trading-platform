@@ -1,6 +1,6 @@
 {
-  "totalComponents": 297,
-  "totalEdges": 261,
+  "totalComponents": 302,
+  "totalEdges": 272,
   "nodes": [
     {
       "name": "App",
@@ -59,7 +59,7 @@
     {
       "name": "AlgoMonitor",
       "path": "components/AlgoMonitor.tsx",
-      "importCount": 2,
+      "importCount": 3,
       "importedByCount": 1
     },
     {
@@ -95,13 +95,19 @@
     {
       "name": "CandlestickChart",
       "path": "components/CandlestickChart.tsx",
+      "importCount": 1,
+      "importedByCount": 1
+    },
+    {
+      "name": "ChartNavButtons",
+      "path": "components/ChartNavButtons.tsx",
       "importCount": 0,
       "importedByCount": 1
     },
     {
       "name": "ChildOrdersPanel",
       "path": "components/ChildOrdersPanel.tsx",
-      "importCount": 2,
+      "importCount": 3,
       "importedByCount": 0
     },
     {
@@ -197,7 +203,7 @@
     {
       "name": "ExecutionsPanel",
       "path": "components/ExecutionsPanel.tsx",
-      "importCount": 4,
+      "importCount": 5,
       "importedByCount": 1
     },
     {
@@ -341,7 +347,7 @@
     {
       "name": "MarketMatch",
       "path": "components/MarketMatch.tsx",
-      "importCount": 2,
+      "importCount": 3,
       "importedByCount": 1
     },
     {
@@ -354,7 +360,7 @@
       "name": "ModalFocusScope",
       "path": "components/ModalFocusScope.tsx",
       "importCount": 0,
-      "importedByCount": 4
+      "importedByCount": 6
     },
     {
       "name": "MyPositionsPanel",
@@ -383,7 +389,7 @@
     {
       "name": "OrderBlotter",
       "path": "components/OrderBlotter.tsx",
-      "importCount": 8,
+      "importCount": 9,
       "importedByCount": 1
     },
     {
@@ -750,18 +756,24 @@
       "name": "DashboardContext",
       "path": "components/dashboard/DashboardContext.tsx",
       "importCount": 4,
-      "importedByCount": 4
+      "importedByCount": 5
     },
     {
       "name": "DashboardLayout",
       "path": "components/dashboard/DashboardLayout.tsx",
-      "importCount": 8,
+      "importCount": 9,
       "importedByCount": 1
     },
     {
       "name": "LayoutRoot",
       "path": "components/dashboard/LayoutRoot.tsx",
       "importCount": 1,
+      "importedByCount": 1
+    },
+    {
+      "name": "PanelArrangeDialog",
+      "path": "components/dashboard/PanelArrangeDialog.tsx",
+      "importCount": 3,
       "importedByCount": 1
     },
     {
@@ -775,6 +787,12 @@
       "path": "components/dashboard/layoutAccess.ts",
       "importCount": 2,
       "importedByCount": 3
+    },
+    {
+      "name": "layoutArrange",
+      "path": "components/dashboard/layoutArrange.ts",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "layoutModels",
@@ -889,6 +907,12 @@
       "path": "components/grid/CfRuleEditor.tsx",
       "importCount": 1,
       "importedByCount": 2
+    },
+    {
+      "name": "ColumnSettingsButton",
+      "path": "components/grid/ColumnSettingsButton.tsx",
+      "importCount": 1,
+      "importedByCount": 5
     },
     {
       "name": "ExpressionBuilder",
@@ -1711,6 +1735,12 @@
       "path": "types.ts",
       "importCount": 0,
       "importedByCount": 1
+    },
+    {
+      "name": "chartRange",
+      "path": "utils/chartRange.ts",
+      "importCount": 0,
+      "importedByCount": 0
     },
     {
       "name": "clock",

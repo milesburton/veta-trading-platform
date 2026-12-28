@@ -10,6 +10,7 @@ import { formatPrice } from "@veta/frontend/utils/formatPrice.ts";
 import { useMemo } from "react";
 import type { ContextMenuEntry } from "./ContextMenu.tsx";
 import { ContextMenu } from "./ContextMenu.tsx";
+import { ColumnSettingsButton } from "./grid/ColumnSettingsButton.tsx";
 import { ResizableHeader } from "./grid/ResizableHeader.tsx";
 
 const MATCH_COLS: ColDef[] = [
@@ -381,6 +382,15 @@ export function MarketMatch() {
           </div>
 
           {/* Fill tape */}
+          <div className="flex justify-end px-1 shrink-0">
+            <ColumnSettingsButton
+              title="Fill tape columns"
+              cols={orderedCols}
+              getWidth={getWidth}
+              onResize={onResize}
+              onReorder={onReorder}
+            />
+          </div>
           <div className="flex-1 min-h-0 overflow-auto" data-testid="fill-tape">
             <table className="w-full text-[10px]">
               <thead>

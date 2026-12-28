@@ -1,5 +1,6 @@
 import { useSignal } from "@preact/signals-react";
 import { ExchangeBadge, useExchangeStatus } from "@veta/frontend/components/ExchangeBadge.tsx";
+import { ColumnSettingsButton } from "@veta/frontend/components/grid/ColumnSettingsButton.tsx";
 import { useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { useColumnLayout } from "@veta/frontend/hooks/useColumnLayout.ts";
 import { useColumnResize } from "@veta/frontend/hooks/useColumnResize.ts";
@@ -399,7 +400,15 @@ export function MarketLadder() {
                   />
                 </div>
               ))}
-              <div className="flex-1 text-right pr-2 py-1.5">Trend</div>
+              <div className="flex-1 flex items-center justify-end gap-1 pr-1 py-1">
+                Trend
+                <ColumnSettingsButton
+                  title="Market ladder columns"
+                  cols={LADDER_COLS}
+                  getWidth={getWidth}
+                  onResize={onResize}
+                />
+              </div>
             </div>
 
             <div ref={listBox.ref} className="flex-1 overflow-hidden" data-testid="ladder-table">
