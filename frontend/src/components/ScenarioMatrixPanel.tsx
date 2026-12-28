@@ -1,4 +1,5 @@
 import { useSignal } from "@preact/signals-react";
+import { useHoverCard } from "@veta/frontend/hooks/useHoverCard.ts";
 import { useLinkedEquity } from "@veta/frontend/hooks/useLinkedSymbol.ts";
 import { useGetScenarioMutation } from "@veta/frontend/store/analyticsApi.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
@@ -82,7 +83,7 @@ function CellTooltip({ cell, x, y }: CellTooltipProps) {
   if (!cell) return null;
   return (
     <div
-      className="fixed z-50 pointer-events-none bg-surface border border-divider rounded p-2 text-[10px] shadow-lg"
+      className="fixed z-50 bg-surface border border-divider rounded p-2 text-[10px] shadow-lg"
       style={{ left: x + 12, top: y - 8 }}
     >
       <div className="text-label mb-1">
@@ -116,7 +117,7 @@ export function ScenarioMatrixPanel() {
   const spotRange = useSignal(20);
   const volRange = useSignal(20);
   const showRanges = useSignal(false);
-  const hovered = useSignal<{ cell: ScenarioCell; x: number; y: number } | null>(null);
+  const { card: hovered, ...hover } = useHoverCard<{ cell: ScenarioCell; x: number; y: number }>();
 
   const [getScenario, { isLoading, error }] = useGetScenarioMutation();
 
@@ -342,9 +343,7 @@ export function ScenarioMatrixPanel() {
             <table
               className="border-collapse text-[10px] w-full"
               data-testid="scenario-table"
-              onMouseLeave={() => {
-                hovered.value = null;
-              }}
+              onMouseLeave={hover.hideSoon}
             >
               <thead>
                 <tr>
@@ -357,7 +356,7 @@ export function ScenarioMatrixPanel() {
                   {result.value.volShocks.map((vs) => (
                     <th
                       key={vs}
-                      className="text-[9px] text-muted text-center pb-1 px-1 font-semibold min-w-[60px]"
+                      className="text-[9px] text-muted text-center pb-1 px-1 font-semibold min-w-15"
                     >
                       {pctLabel(vs)}
                     </th>
@@ -388,17 +387,7 @@ export function ScenarioMatrixPanel() {
                             key={cell.volPct}
                             className="text-center px-1 py-0.5 rounded-sm text-[10px] tabular-nums font-mono cursor-default"
                             style={{ backgroundColor: bg, color: textColor }}
-                            onMouseEnter={(e) => {
-                              hovered.value = {
-                                cell,
-                                x: e.clientX,
-                                y: e.clientY,
-                              };
-                            }}
-                            onMouseMove={(e) => {
-                              if (hovered.value)
-                                hovered.value = { ...hovered.value, x: e.clientX, y: e.clientY };
-                            }}
+                            onMouseEnter={(e) => hover.show({ cell, x: e.clientX, y: e.clientY })}
                           >
                             {fmtCell(val, metric.value)}
                           </td>
@@ -433,7 +422,9 @@ export function ScenarioMatrixPanel() {
       )}
 
       {hovered.value && (
-        <CellTooltip cell={hovered.value.cell} x={hovered.value.x} y={hovered.value.y} />
+        <div className="contents" {...hover.cardProps}>
+          <CellTooltip cell={hovered.value.cell} x={hovered.value.x} y={hovered.value.y} />
+        </div>
       )}
 
       {!result.value && (

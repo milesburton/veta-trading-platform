@@ -380,7 +380,7 @@ function TradingApp() {
         <div
           data-testid="trading-app"
           data-theme={theme}
-          className="flex flex-col h-screen bg-page bg-page-gradient text-primary overflow-hidden"
+          className="flex flex-col h-screen bg-page bg-page-gradient text-primary overflow-hidden max-md:h-auto max-md:min-h-screen max-md:overflow-visible"
         >
           <AppHeader />
           <ConnectionLostBanner />
@@ -430,7 +430,7 @@ function TradingApp() {
             </div>
           )}
 
-          <div className="flex flex-1 min-h-0">
+          <div className="relative flex flex-1 min-h-0 max-md:min-h-120">
             <DashboardProvider
               key={`${userId}:${activeId}`}
               model={activeModel}

@@ -21,6 +21,32 @@ function BurgerIcon() {
 
 const BURGER_RESERVE_PX = 40;
 
+/** Live width, or the last width seen while the item was shown. */
+function measureItem(el: HTMLElement | null, cache: WeakMap<HTMLElement, number>): number {
+  if (!el) return 0;
+  const live = el.offsetWidth;
+  if (live > 0) cache.set(el, live);
+  return live > 0 ? live : (cache.get(el) ?? 0);
+}
+
+/** How many leading items fit in `available` px after `reserved` px. */
+function countFitting(widths: number[], gap: number, available: number, reserved: number) {
+  let used = reserved;
+  let fit = 0;
+  for (const [index, w] of widths.entries()) {
+    used += w + (index > 0 ? gap : 0);
+    if (used > available) break;
+    fit += 1;
+  }
+  return fit;
+}
+
+/** Items to show: all if they fit, otherwise as many as fit beside the menu button. */
+export function fitCount(widths: number[], gap: number, available: number, burger: number) {
+  const all = countFitting(widths, gap, available, 0);
+  return all < widths.length ? countFitting(widths, gap, available, burger) : all;
+}
+
 export function OverflowBar({
   children,
   className = "",
@@ -44,43 +70,26 @@ export function OverflowBar({
     function recompute() {
       const c = containerRef.current;
       if (!c) return;
-      const available = c.clientWidth;
       const gap = Number.parseFloat(getComputedStyle(c).columnGap) || 0;
-      const measured = itemRefs.current.map((el) => {
-        if (!el) return 0;
-        const live = el.offsetWidth;
-        if (live > 0) {
-          widthCache.current.set(el, live);
-          return live;
-        }
-        return widthCache.current.get(el) ?? 0;
-      });
-
-      let used = 0;
-      let fit = 0;
-      for (const [index, w] of measured.entries()) {
-        used += w + (index > 0 ? gap : 0);
-        if (used <= available) fit += 1;
-        else break;
-      }
-
-      if (fit < measured.length) {
-        let usedWithBurger = BURGER_RESERVE_PX;
-        fit = 0;
-        for (const [index, w] of measured.entries()) {
-          usedWithBurger += w + (index > 0 ? gap : 0);
-          if (usedWithBurger <= available) fit += 1;
-          else break;
-        }
-      }
-
-      visibleCount.value = Math.max(0, fit);
+      const measured = itemRefs.current.map((el) => measureItem(el, widthCache.current));
+      const reserve = (burgerRef.current?.offsetWidth || BURGER_RESERVE_PX) + gap;
+      visibleCount.value = fitCount(measured, gap, c.clientWidth, reserve);
     }
 
-    const obs = new ResizeObserver(recompute);
+    // Next frame: hiding items resizes them, which would re-enter the observer in one frame.
+    let frame = 0;
+    const obs = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(recompute);
+    });
     obs.observe(container);
+    // Items change width too (a readout filling in), not only the bar.
+    for (const el of itemRefs.current) if (el) obs.observe(el);
     recompute();
-    return () => obs.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      obs.disconnect();
+    };
   }, [items.length, visibleCount]);
   // oxlint-enable react/exhaustive-deps
 

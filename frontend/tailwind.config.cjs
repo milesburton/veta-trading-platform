@@ -7,8 +7,24 @@ const plugin = require("tailwindcss/plugin");
 // shade, so light-on-dark pairs become dark-on-light pairs.
 // See docs: development/testing/accessibility, "Colour and contrast".
 const ACCENT_HUES = [
-  "slate", "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal",
-  "cyan", "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose",
+  "slate",
+  "red",
+  "orange",
+  "amber",
+  "yellow",
+  "lime",
+  "green",
+  "emerald",
+  "teal",
+  "cyan",
+  "sky",
+  "blue",
+  "indigo",
+  "violet",
+  "purple",
+  "fuchsia",
+  "pink",
+  "rose",
 ];
 const LIGHT_SHADES = {
   tx: { 50: 950, 100: 950, 200: 900, 300: 800, 400: 800, 500: 800, 600: 800, 700: 800 },
@@ -17,8 +33,7 @@ const LIGHT_SHADES = {
 };
 const LIGHT_THEMES = '[data-theme="light"], [data-theme="high-contrast"]';
 
-const rgbTriplet = (hex) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+const rgbTriplet = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
 
 const fromEntries = (pairs) => Object.fromEntries(pairs);
 
@@ -30,9 +45,9 @@ const accentScale = (kind) =>
         Object.entries(twColors[hue]).map(([shade, hex]) => [
           shade,
           `rgb(var(--${kind}-${hue}-${shade}, ${rgbTriplet(hex)}) / <alpha-value>)`,
-        ]),
+        ])
       ),
-    ]),
+    ])
   );
 
 const lightOverrides = () =>
@@ -42,9 +57,9 @@ const lightOverrides = () =>
         Object.entries(map).map(([from, to]) => [
           `--${kind}-${hue}-${from}`,
           rgbTriplet(twColors[hue][to]),
-        ]),
-      ),
-    ),
+        ])
+      )
+    )
   );
 
 const accessibleAccents = plugin(({ addBase }) => addBase({ [LIGHT_THEMES]: lightOverrides() }));
@@ -61,6 +76,7 @@ module.exports = {
         50: "12.5rem",
         85: "21.25rem",
         88: "22rem",
+        120: "30rem",
       },
       maxHeight: {
         "9/20": "45%",

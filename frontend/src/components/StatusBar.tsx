@@ -535,8 +535,8 @@ export function AppHeader() {
           </button>
         </div>
       )}
-      <div className="flex items-center gap-3 px-4 h-10 bg-surface border-b border-panel text-xs text-label">
-        <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1 min-h-10 bg-surface border-b border-panel text-xs text-label">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           <img src="/favicon.png" alt="" aria-hidden="true" className="h-5 w-5 rounded shrink-0" />
           <EnvironmentBadge />
           <BuildInfo
@@ -554,7 +554,7 @@ export function AppHeader() {
         <div className="w-px self-stretch my-2 bg-panel shrink-0" />
 
         <OverflowBar
-          className="gap-4 flex-1 min-w-0"
+          className="gap-4 flex-1 min-w-10"
           menuLabel="More controls"
           testId="header-controls"
           menuClassName="gap-2 min-w-50"
@@ -660,7 +660,7 @@ export function AppHeader() {
           )}
         </OverflowBar>
 
-        <div className="flex items-center gap-4 shrink-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 max-w-full">
           {user && (
             <div data-testid="theme-selector">
               <ThemeSwitcher />
@@ -671,7 +671,7 @@ export function AppHeader() {
           </div>
           <span className="tabular-nums text-muted">{time.value}</span>
           {user && (
-            <div className="flex items-center gap-2 pl-3 border-l border-panel">
+            <div className="flex flex-wrap items-center gap-2 pl-3 border-l border-panel">
               <span data-testid="user-menu-btn" className="flex items-center gap-1.5 text-label">
                 <span
                   className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold tracking-wide ${

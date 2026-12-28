@@ -36,7 +36,7 @@ export function OtherTooltip({
 }) {
   return (
     <div
-      className="absolute bg-surface/95 border border-divider rounded shadow-xl px-3 py-2 text-[11px] pointer-events-none z-10"
+      className="absolute bg-surface/95 border border-divider rounded shadow-xl px-3 py-2 text-[11px] z-10"
       style={{ left: position.left, top: position.top, width: position.width }}
       aria-live="polite"
     >
@@ -76,7 +76,7 @@ export function SymbolTooltip({
   const capB = asset.marketCapB;
   return (
     <div
-      className="absolute bg-surface/95 border border-divider rounded shadow-xl px-3 py-2 text-[11px] pointer-events-none z-10"
+      className="absolute bg-surface/95 border border-divider rounded shadow-xl px-3 py-2 text-[11px] z-10"
       style={{ left: position.left, top: position.top, width: position.width }}
       aria-live="polite"
     >
@@ -91,7 +91,7 @@ export function SymbolTooltip({
       <div className="space-y-0.5 text-[10px]">
         <div className="flex justify-between">
           <span className="text-muted">Price</span>
-          <span className="text-secondary tabular-nums">${price.toFixed(2)}</span>
+          <span className="text-secondary tabular-nums">{priceLabel(price)}</span>
         </div>
         {capB != null && (
           <div className="flex justify-between">
@@ -135,4 +135,9 @@ export function SymbolTooltip({
       </div>
     </div>
   );
+}
+
+/** A tile can be hovered before its first price arrives. */
+function priceLabel(price: number | undefined): string {
+  return Number.isFinite(price) ? `$${(price as number).toFixed(2)}` : "–";
 }

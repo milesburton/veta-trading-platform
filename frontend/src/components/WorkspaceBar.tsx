@@ -1,8 +1,9 @@
 import { useSignal } from "@preact/signals-react";
+import { useNarrowViewport } from "@veta/frontend/hooks/useNarrowViewport.ts";
 import { publishSharedWorkspace } from "@veta/frontend/hooks/useWorkspaceSync.ts";
 import type { TradingStyle } from "@veta/frontend/store/authSlice.ts";
 import type { IJsonModel, Model } from "flexlayout-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type FocusEvent, useCallback, useEffect, useRef, useState } from "react";
 import { accessFor, withoutBlockedPanels } from "./dashboard/layoutAccess.ts";
 import { CHANNEL_WIRING_VERSION, syncPresetChannels } from "./dashboard/presetChannels.ts";
 import {
@@ -318,6 +319,17 @@ function loadPinned(): boolean {
   return localStorage.getItem("sidebar-pinned") !== "false";
 }
 
+/** On a narrow screen the saved pin is ignored, so the list starts collapsed. */
+function sidebarExpanded(pinned: boolean, hovered: boolean, narrow: boolean): boolean {
+  return hovered || (pinned && !narrow);
+}
+
+/** Narrow screens overlay the open list instead of squeezing the panels (WCAG 1.4.10). */
+function sidebarPlacement(expanded: boolean, narrow: boolean): string {
+  if (!narrow) return expanded ? "w-40" : "w-8";
+  return `absolute inset-y-0 left-0 z-40 ${expanded ? "w-40 shadow-lg" : "w-8"}`;
+}
+
 function savePinned(pinned: boolean) {
   localStorage.setItem("sidebar-pinned", String(pinned));
 }
@@ -365,7 +377,8 @@ export function WorkspaceSidebar({
   const sharedIds = useSignal<Set<string>>(new Set());
   const shareDialog = useSignal<{ ws: Workspace; description: string } | null>(null);
 
-  const isExpanded = pinned.value || hovered.value;
+  const narrow = useNarrowViewport();
+  const isExpanded = sidebarExpanded(pinned.value, hovered.value, narrow);
 
   useEffect(() => {
     if (editingId.value !== null) {
@@ -385,6 +398,11 @@ export function WorkspaceSidebar({
     hoverTimeoutRef.current = setTimeout(() => {
       hovered.value = false;
     }, 150);
+  }
+
+  // Keyboard parity with hover: focus inside opens the list, leaving it closes it.
+  function handleBlur(e: FocusEvent<HTMLElement>) {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) handleMouseLeave();
   }
 
   function togglePin() {
@@ -475,15 +493,16 @@ export function WorkspaceSidebar({
 
   return (
     <>
+      {narrow && <div aria-hidden="true" className="w-8 shrink-0" />}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- nav is a landmark; onMouseEnter/Leave only control visual expansion, no keyboard equivalent needed */}
       <nav
         data-testid="workspace-sidebar"
         aria-label="Workspace navigation"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        className={`flex flex-col shrink-0 bg-page border-r border-panel transition-all duration-200 ${
-          isExpanded ? "w-40" : "w-8"
-        }`}
+        onFocus={handleMouseEnter}
+        onBlur={handleBlur}
+        className={`flex flex-col shrink-0 bg-page border-r border-panel transition-all duration-200 ${sidebarPlacement(isExpanded, narrow)}`}
       >
         {/* ── Top bar ── */}
         <div className="flex items-center shrink-0 border-b border-panel h-8">

@@ -412,3 +412,17 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
 [data-theme="light"] {
   --page-glow: 124 58 237 / 0.06;
 }
+
+/* WCAG 1.4.10: the narrow layout wraps its tab strip. A long title and its
+   channel chip may then take the full width and wrap onto a second line
+   instead of running off the screen. */
+.narrow-layout .flexlayout__tab_button {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+}
+
+.narrow-layout .flexlayout__tab_button_content {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

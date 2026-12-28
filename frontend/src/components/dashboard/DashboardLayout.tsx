@@ -10,10 +10,9 @@ import type { ChannelNumber } from "@veta/frontend/store/channelsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { panelDialogClosed, panelDialogOpened } from "@veta/frontend/store/windowSlice.ts";
 import type { BorderNode, IJsonModel, IJsonTabNode, TabNode, TabSetNode } from "flexlayout-react";
-import { Actions, Layout, Model } from "flexlayout-react";
+import { Actions, Model } from "flexlayout-react";
 import type React from "react";
-import type { ReactNode } from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ModalFocusScope } from "../ModalFocusScope.tsx";
 import { useDashboard } from "./DashboardContext.tsx";
@@ -33,6 +32,7 @@ import {
   PANEL_TITLES,
   SINGLETON_PANELS,
 } from "./panelRegistry.ts";
+import { ResponsiveLayout } from "./ResponsiveLayout.tsx";
 import { LAYOUT_ICONS, TabSelectButton } from "./TabSelectButton.tsx";
 
 interface ChannelPickerProps {
@@ -835,7 +835,7 @@ export function DashboardLayout() {
   return (
     <LayoutRoot>
       {isEmpty && <EmptyWorkspace />}
-      <Layout
+      <ResponsiveLayout
         model={model}
         factory={factory}
         onRenderTab={onRenderTab}
