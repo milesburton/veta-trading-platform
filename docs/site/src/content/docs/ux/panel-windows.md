@@ -5,7 +5,8 @@ description: Popping a panel out into a separate browser window, and how it retu
 
 Any panel can leave the workspace for a window of its own, for example to put a ladder on a
 second screen. Use the **↗** button on the tab strip, **New window** in a panel's actions menu,
-or a panel's own pop-out button.
+or a panel's own pop-out button, or drag its tab out of the browser window. All four take the
+same path, so each one comes back when its window closes.
 
 ## While it is popped out
 
