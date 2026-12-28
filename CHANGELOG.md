@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.159.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.1...veta-trading-platform-v1.159.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** fetch candles on demand instead of for the whole universe ([#1626](https://github.com/milesburton/veta-trading-platform/issues/1626)) ([f598896](https://github.com/milesburton/veta-trading-platform/commit/f59889611b2b8266fecef0acc937bf219b99a461))
+
 ## [1.159.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.0...veta-trading-platform-v1.159.1) (2026-12-28)
 
 
