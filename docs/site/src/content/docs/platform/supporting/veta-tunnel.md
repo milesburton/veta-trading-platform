@@ -145,7 +145,7 @@ unaffected. The snippet at
 [`edge/sshd/veta-tunnel.conf`](https://github.com/milesburton/veta-trading-platform/blob/main/edge/sshd/veta-tunnel.conf)
 contains:
 
-```sshd_config
+```ssh-config
 Match User veta-tunnel
     ClientAliveInterval 30
     ClientAliveCountMax 3
