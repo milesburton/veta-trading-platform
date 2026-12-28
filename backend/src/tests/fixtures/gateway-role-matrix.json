@@ -110,6 +110,7 @@
     "GET /market-data/signals": "all",
     "GET /market-data/sources": "all",
     "GET /market-hours": "all",
+    "GET /synthetic-instruments": "all",
     "GET /me": "all",
     "GET /orders": "all",
     "GET /pool/stats": "all",
