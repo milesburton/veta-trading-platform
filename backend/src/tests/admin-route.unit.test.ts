@@ -197,6 +197,40 @@ test("/admin/synthetic-instruments rejects non-admin roles", async () => {
   assertEquals(res.status, 403);
 });
 
+test("PUT /admin/synthetic-instruments refuses a body that is not a JSON object", async () => {
+  const res = await handleAdminRoute(
+    new Request("http://localhost/admin/synthetic-instruments", { method: "PUT", body: "[1]" }),
+    "/admin/synthetic-instruments",
+    makeContext("admin")
+  );
+  if (!res) throw new Error("expected a response");
+  assertEquals(res.status, 400);
+});
+
+test("PUT /admin/synthetic-instruments forwards the change with who made it", async () => {
+  const bodies: string[] = [];
+  globalThis.fetch = ((_url: string, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    return Promise.resolve(new Response(JSON.stringify({ enabled: false }), { status: 200 }));
+  }) as typeof fetch;
+  try {
+    const res = await handleAdminRoute(
+      new Request("http://localhost/admin/synthetic-instruments", {
+        method: "PUT",
+        body: JSON.stringify({ enabled: false }),
+      }),
+      "/admin/synthetic-instruments",
+      makeContext("admin")
+    );
+    if (!res) throw new Error("expected a response");
+    assertEquals(res.status, 200);
+    assertEquals(JSON.parse(bodies[0]).enabled, false);
+    assert(typeof JSON.parse(bodies[0]).updatedBy === "string");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test("/load-gen/start rejects roles below admin/oncall", async () => {
   const result = handleAdminRoute(
     new Request("http://localhost/load-gen/start", { method: "POST" }),

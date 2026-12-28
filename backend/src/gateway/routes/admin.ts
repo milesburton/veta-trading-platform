@@ -644,78 +644,85 @@ async function handleSyntheticInstrumentsRead(
   return proxySyntheticInstruments(req, ctx, auth.user.id);
 }
 
+const JSON_HEADERS = { "Content-Type": "application/json", ...CORS_HEADERS };
+
+function isJsonObject(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+/** The upstream request for a read or a change; a Response when a PUT body is not a JSON object. */
+async function syntheticInstrumentsInit(
+  req: Request,
+  userId: string
+): Promise<RequestInit | Response> {
+  const init: RequestInit = { method: req.method, signal: AbortSignal.timeout(5_000) };
+  if (req.method !== "PUT") return init;
+  const body: unknown = await req.json().catch(() => null);
+  if (!isJsonObject(body)) {
+    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+      status: 400,
+      headers: JSON_HEADERS,
+    });
+  }
+  init.headers = { "Content-Type": "application/json" };
+  init.body = JSON.stringify({ ...body, updatedBy: userId });
+  return init;
+}
+
+/** Tells every connected client after a successful change. */
+async function broadcastSyntheticInstruments(req: Request, upstream: Response): Promise<void> {
+  if (req.method !== "PUT" || !upstream.ok) return;
+  const data = (await upstream
+    .clone()
+    .json()
+    .catch(() => null)) as { enabled: boolean } | null;
+  if (data) broadcastAll({ event: "syntheticInstrumentsUpdate", data });
+}
+
 async function proxySyntheticInstruments(
   req: Request,
   ctx: GatewayContext,
   userId: string
 ): Promise<Response> {
-  const headers = { "Content-Type": "application/json", ...CORS_HEADERS };
   try {
-    const init: RequestInit = { method: req.method, signal: AbortSignal.timeout(5_000) };
-    if (req.method === "PUT") {
-      const body = await req.json().catch(() => null);
-      if (body === null || typeof body !== "object" || Array.isArray(body)) {
-        return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-          status: 400,
-          headers,
-        });
-      }
-      init.headers = { "Content-Type": "application/json" };
-      init.body = JSON.stringify({ ...body, updatedBy: userId });
-    }
+    const init = await syntheticInstrumentsInit(req, userId);
+    if (isResponse(init)) return init;
     const upstream = await fetch(`${ctx.urls.marketSim}/admin/synthetic-instruments`, init);
-    if (req.method === "PUT" && upstream.ok) {
-      const data = (await upstream
-        .clone()
-        .json()
-        .catch(() => null)) as {
-        enabled: boolean;
-      } | null;
-      if (data) broadcastAll({ event: "syntheticInstrumentsUpdate", data });
-    }
-    return new Response(upstream.body, { status: upstream.status, headers });
+    await broadcastSyntheticInstruments(req, upstream);
+    return new Response(upstream.body, { status: upstream.status, headers: JSON_HEADERS });
   } catch {
     return new Response(JSON.stringify({ error: "Market simulator unavailable" }), {
       status: 502,
-      headers,
+      headers: JSON_HEADERS,
     });
   }
 }
+
+type AdminHandler = (req: Request, ctx: GatewayContext) => Promise<Response>;
+
+/** Keyed by path, then method. */
+const ADMIN_ROUTES: Readonly<Record<string, Readonly<Record<string, AdminHandler>>>> = {
+  "/admin/synthetic-instruments": {
+    GET: handleSyntheticInstruments,
+    PUT: handleSyntheticInstruments,
+  },
+  "/synthetic-instruments": { GET: handleSyntheticInstrumentsRead },
+  "/admin/market-hours": { GET: handleMarketHours, PUT: handleMarketHours },
+  "/market-hours": { GET: handleMarketHoursRead },
+  "/market-calendar": { GET: handleMarketCalendar },
+  "/load-test": { POST: handleLoadTest },
+  "/demo-day": { POST: handleDemoDay },
+  "/load-gen/start": { POST: handleLoadGenStart },
+  "/load-gen/stop": { POST: handleLoadGenStop },
+  "/load-gen/status": { GET: handleLoadGenStatus },
+};
 
 export function handleAdminRoute(
   req: Request,
   path: string,
   ctx: GatewayContext
 ): Promise<Response | null> | null {
-  if (path === "/admin/synthetic-instruments" && (req.method === "GET" || req.method === "PUT")) {
-    return handleSyntheticInstruments(req, ctx);
-  }
-  if (path === "/synthetic-instruments" && req.method === "GET") {
-    return handleSyntheticInstrumentsRead(req, ctx);
-  }
-  if (path === "/admin/market-hours" && (req.method === "GET" || req.method === "PUT")) {
-    return handleMarketHours(req, ctx);
-  }
-  if (path === "/market-hours" && req.method === "GET") {
-    return handleMarketHoursRead(req, ctx);
-  }
-  if (path === "/market-calendar" && req.method === "GET") {
-    return handleMarketCalendar(req, ctx);
-  }
-  if (path === "/load-test" && req.method === "POST") {
-    return handleLoadTest(req, ctx);
-  }
-  if (path === "/demo-day" && req.method === "POST") {
-    return handleDemoDay(req, ctx);
-  }
-  if (path === "/load-gen/start" && req.method === "POST") {
-    return handleLoadGenStart(req, ctx);
-  }
-  if (path === "/load-gen/stop" && req.method === "POST") {
-    return handleLoadGenStop(req, ctx);
-  }
-  if (path === "/load-gen/status" && req.method === "GET") {
-    return handleLoadGenStatus(req, ctx);
-  }
-  return null;
+  const methods = Object.hasOwn(ADMIN_ROUTES, path) ? ADMIN_ROUTES[path] : undefined;
+  const handler = methods && Object.hasOwn(methods, req.method) ? methods[req.method] : undefined;
+  return handler ? handler(req, ctx) : null;
 }
