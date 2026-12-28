@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.159.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.0...veta-trading-platform-v1.159.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** restore a panel dragged out of the window when its window closes ([#1623](https://github.com/milesburton/veta-trading-platform/issues/1623)) ([59487b8](https://github.com/milesburton/veta-trading-platform/commit/59487b86ee457c17ea06dc7116f3c99e9cd27ae9))
+* **gateway:** let every role read the synthetic instruments setting ([#1624](https://github.com/milesburton/veta-trading-platform/issues/1624)) ([f6e9c69](https://github.com/milesburton/veta-trading-platform/commit/f6e9c69e842fe4648c14d7b9d7ebdcf022e4faed))
+
 ## [1.159.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.158.0...veta-trading-platform-v1.159.0) (2026-12-27)
 
 
