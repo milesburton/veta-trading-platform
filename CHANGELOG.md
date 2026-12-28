@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.4](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.3...veta-trading-platform-v1.160.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** warn before session expiry, reduce motion, announce status ([#1641](https://github.com/milesburton/veta-trading-platform/issues/1641)) ([6831f5c](https://github.com/milesburton/veta-trading-platform/commit/6831f5c30a11a02fdb3dfd5c9cb524b7a17a16c1)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.2...veta-trading-platform-v1.160.3) (2026-12-28)
 
 
