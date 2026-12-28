@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.159.3](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.2...veta-trading-platform-v1.159.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** stop signed-in-only requests firing on the login page ([#1628](https://github.com/milesburton/veta-trading-platform/issues/1628)) ([c7307bf](https://github.com/milesburton/veta-trading-platform/commit/c7307bf1757605427cb1879bc805444b0e2200bb))
+
 ## [1.159.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.1...veta-trading-platform-v1.159.2) (2026-12-28)
 
 
