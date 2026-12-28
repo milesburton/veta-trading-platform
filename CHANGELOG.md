@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.7](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.6...veta-trading-platform-v1.160.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* **docs:** highlight the tunnel sshd snippet with a bundled language ([#1647](https://github.com/milesburton/veta-trading-platform/issues/1647)) ([e3fee03](https://github.com/milesburton/veta-trading-platform/commit/e3fee03990bac7f64505437e5392b1fb56b52eeb))
+
 ## [1.160.6](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.5...veta-trading-platform-v1.160.6) (2026-12-28)
 
 
