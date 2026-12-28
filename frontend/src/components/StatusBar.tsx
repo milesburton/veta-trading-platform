@@ -390,8 +390,10 @@ function dataQualityLabel(days: number): {
 }
 
 export function DataDepthIndicator() {
+  const signedIn = useAppSelector((s) => s.auth.user !== null);
   const { data, isLoading } = useGetDataDepthQuery(undefined, {
     pollingInterval: 30_000,
+    skip: !signedIn,
   });
   const { toggle, isOpen } = useDrawers();
   const drawerOpen = isOpen(DATA_DEPTH_DRAWER_ID);
@@ -442,7 +444,8 @@ export function DataDepthIndicator() {
 }
 
 function MemoryIndicator() {
-  const snapshot = useFrontendMemoryTelemetry();
+  const signedIn = useAppSelector((s) => s.auth.user !== null);
+  const snapshot = useFrontendMemoryTelemetry(signedIn);
   if (!snapshot) {
     return null;
   }
@@ -724,10 +727,21 @@ export function AppHeader() {
           )}
         </div>
       </div>
-      <DataDepthDrawer />
-      <LogsDrawer />
+      <SignedInDrawers />
       <BugReportModal open={bugReportOpen.value} onClose={closeBugReport} />
     </div>
+  );
+}
+
+/** The logs and data-depth drawers query signed-in-only routes, so they mount after sign-in. */
+function SignedInDrawers() {
+  const signedIn = useAppSelector((s) => s.auth.user !== null);
+  if (!signedIn) return null;
+  return (
+    <>
+      <DataDepthDrawer />
+      <LogsDrawer />
+    </>
   );
 }
 

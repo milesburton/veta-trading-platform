@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { DashboardContext, DEFAULT_LAYOUT } from "@veta/frontend/components/DashboardLayout";
 import { DataDepthIndicator } from "@veta/frontend/components/StatusBar";
 import { alertsSlice } from "@veta/frontend/store/alertsSlice";
-import { authSlice } from "@veta/frontend/store/authSlice";
+import { authSlice, setUser } from "@veta/frontend/store/authSlice";
 import { feedSlice } from "@veta/frontend/store/feedSlice";
 import { killSwitchSlice } from "@veta/frontend/store/killSwitchSlice";
 import { marketSlice } from "@veta/frontend/store/marketSlice";
@@ -40,7 +40,7 @@ vi.mock("../../store/servicesApi", async (importOriginal) => {
 });
 
 function makeStore() {
-  return configureStore({
+  const store = configureStore({
     reducer: {
       auth: authSlice.reducer,
       feed: feedSlice.reducer,
@@ -55,6 +55,8 @@ function makeStore() {
     },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(servicesApi.middleware),
   });
+  store.dispatch(setUser({ id: "u1", name: "U", role: "trader", avatar_emoji: "🙂" }));
+  return store;
 }
 
 function renderIndicator() {

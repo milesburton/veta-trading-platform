@@ -75,4 +75,15 @@ describe("useFrontendMemoryTelemetry", () => {
       })
     );
   });
+
+  it("samples without posting while nobody is signed in", () => {
+    restoreMemory = setMemory({
+      jsHeapSizeLimit: 4_000_000_000,
+      totalJSHeapSize: 200_000_000,
+      usedJSHeapSize: 150_000_000,
+    });
+    const { result } = renderHook(() => useFrontendMemoryTelemetry(false));
+    expect(result.current?.usedMb).toBeGreaterThan(0);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
 });

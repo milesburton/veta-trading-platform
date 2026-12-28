@@ -47,7 +47,8 @@ async function postSample(memory: PerformanceMemory): Promise<void> {
   }
 }
 
-export function useFrontendMemoryTelemetry(): MemorySnapshot | null {
+/** Samples heap use; `report` posts each sample to the gateway, which needs a signed-in user. */
+export function useFrontendMemoryTelemetry(report = true): MemorySnapshot | null {
   const snapshot = useSignal<MemorySnapshot | null>(null);
 
   useEffect(() => {
@@ -66,13 +67,13 @@ export function useFrontendMemoryTelemetry(): MemorySnapshot | null {
         limitMb,
         pct: m.jsHeapSizeLimit > 0 ? (m.usedJSHeapSize / m.jsHeapSizeLimit) * 100 : 0,
       };
-      void postSample(m);
+      if (report) void postSample(m);
     }
 
     sample();
     const handle = globalThis.setInterval(sample, POLL_INTERVAL_MS);
     return () => globalThis.clearInterval(handle);
-  }, [snapshot]);
+  }, [snapshot, report]);
 
   return snapshot.value;
 }
