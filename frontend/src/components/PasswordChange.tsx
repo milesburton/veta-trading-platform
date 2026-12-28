@@ -5,6 +5,7 @@ import {
   useGetPasswordStatusQuery,
 } from "@veta/frontend/store/userApi.ts";
 import type { FormEvent } from "react";
+import { Announce } from "./LiveAnnouncer.tsx";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -106,6 +107,7 @@ export function ChangePasswordForm({ userId, requireCurrent, onDone }: ChangePas
           className={`text-[10px] ${message.value.ok ? "text-emerald-400" : "text-red-400"}`}
         >
           {message.value.text}
+          <Announce message={message.value.text} />
         </div>
       )}
       <button

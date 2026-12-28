@@ -66,7 +66,7 @@ export const userApi = createApi({
     baseUrl: import.meta.env.VITE_USER_SERVICE_URL ?? "/api/gateway/api/user-service",
     credentials: "include",
   }),
-  tagTypes: ["UserLimits", "PasswordStatus"],
+  tagTypes: ["UserLimits", "PasswordStatus", "SessionExpiry"],
   endpoints: (builder) => ({
     authorizeOAuth: builder.mutation<OAuthAuthorizeResponse, OAuthAuthorizeRequest>({
       query: (body) => ({
@@ -113,6 +113,15 @@ export const userApi = createApi({
         body,
       }),
       invalidatesTags: (_result, _error, { userId }) => [{ type: "UserLimits", id: userId }],
+    }),
+    // When the session ends; the app warns before then (WCAG 2.2.1).
+    getSessionExpiry: builder.query<{ expiresAt: string } | null, void>({
+      query: () => "/sessions/expiry",
+      providesTags: ["SessionExpiry"],
+    }),
+    extendSession: builder.mutation<{ expiresAt: string }, void>({
+      query: () => ({ url: "/sessions/extend", method: "POST" }),
+      invalidatesTags: ["SessionExpiry"],
     }),
     getPasswordStatus: builder.query<{ changeable: string[] }, void>({
       query: () => "/users/password-status",
@@ -166,6 +175,8 @@ export const {
   useExchangeOAuthCodeMutation,
   useLogoutMutation,
   useGetPasswordStatusQuery,
+  useGetSessionExpiryQuery,
+  useExtendSessionMutation,
   useChangePasswordMutation,
   useLoginAsGuestMutation,
   useGetUsersQuery,

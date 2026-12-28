@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { OverflowBar } from "../OverflowBar.tsx";
 
 function stubWidths(itemWidth: number, containerWidth: number) {
@@ -64,5 +64,27 @@ describe("OverflowBar", () => {
     expect(screen.getByRole("menu", { name: "More controls" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu", { name: "More controls" })).not.toBeInTheDocument();
+  });
+
+  it("runs a menu item's own click before closing the menu", async () => {
+    stubWidths(100, 50);
+    const onClick = vi.fn();
+    render(
+      <OverflowBar testId="bar" menuLabel="More controls">
+        <span>A</span>
+        <button type="button" onClick={onClick}>
+          B
+        </button>
+      </OverflowBar>
+    );
+    fireEvent.click(screen.getByTestId("bar-burger"));
+    const menu = screen.getByRole("menu", { name: "More controls" });
+    const item = within(menu).getByRole("button", { name: "B" });
+    fireEvent.mouseDown(item);
+    fireEvent.click(item);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByRole("menu", { name: "More controls" })).not.toBeInTheDocument()
+    );
   });
 });

@@ -13,8 +13,11 @@ import {
 } from "./components/DashboardLayout.tsx";
 import { DrawersProvider } from "./components/drawers/DrawersContext.tsx";
 import { EnvironmentOverlay } from "./components/EnvironmentOverlay.tsx";
+import { LiveAnnouncer } from "./components/LiveAnnouncer.tsx";
 import { LoginPage } from "./components/LoginPage.tsx";
+import { MotionPreference } from "./components/MotionToggle.tsx";
 import { QuickTradeBar } from "./components/QuickTradeBar.tsx";
+import { SessionTimeoutWarning } from "./components/SessionTimeoutWarning.tsx";
 import { StartupOverlay } from "./components/StartupOverlay.tsx";
 import { AppHeader, WorkspaceToolbar } from "./components/StatusBar.tsx";
 import {
@@ -525,6 +528,9 @@ export default function App() {
         </AuthGate>
       )}
       <AlertToast />
+      <SessionTimeoutWarning />
+      <MotionPreference />
+      <LiveAnnouncer />
       <EnvironmentOverlay />
     </ErrorBoundary>
   );

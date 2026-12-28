@@ -10,6 +10,7 @@ import {
   setSelectedAsset,
   setShowHeartbeats,
   setShowOverridesOnly,
+  setReduceMotion,
   setSingleKeyShortcuts,
   toggleShortcuts,
   uiSlice,
@@ -405,5 +406,14 @@ describe("uiSlice – singleKeyShortcuts (WCAG 2.1.4)", () => {
       loadUiPrefs.fulfilled({ singleKeyShortcuts: false }, "", undefined)
     );
     expect(state.singleKeyShortcuts).toBe(false);
+  });
+});
+
+describe("uiSlice – reduceMotion (WCAG 2.2.2)", () => {
+  it("defaults to off, can be turned on and is restored from saved prefs", () => {
+    expect(initial.reduceMotion).toBe(false);
+    expect(reducer(initial, setReduceMotion(true)).reduceMotion).toBe(true);
+    const state = reducer(initial, loadUiPrefs.fulfilled({ reduceMotion: true }, "", undefined));
+    expect(state.reduceMotion).toBe(true);
   });
 });

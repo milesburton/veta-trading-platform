@@ -143,6 +143,26 @@ user-service logs a `session.login` line (user and role) and a `session.logout` 
 a session existed, status) for every sign-in and log off, so a failed log off can be traced with
 `docker logs veta-user-service-1`. These lines are logs, not audit events.
 
+## Session length
+
+<Source path="backend/src/user-service/session-expiry.ts" label="makeSessionExpiryRoute" />
+
+A session lasts 8 hours from sign-in. WCAG 2.2.1 does not allow a silent time limit, so the web
+app asks first:
+
+- `GET /api/user-service/sessions/expiry` returns `{ expiresAt }` for the caller's live session, or
+  401 if there is none.
+- Two minutes before that time, `SessionTimeoutWarning` opens an alert dialog with a countdown,
+  **Stay signed in** and **Log out**.
+- **Stay signed in** calls `POST /api/user-service/sessions/extend`. That moves the session's end to
+  8 hours from now and re-issues the cookie with the same lifetime. An ended session cannot be
+  extended (401).
+- If nobody answers, the app signs out when the countdown reaches zero and shows the
+  session-expired notice on the login page.
+
+Each extension needs a person to press the button, so an unattended screen still ends its session
+on time.
+
 ## Expired sessions
 
 <Source path="backend/src/user-service/session-purge.ts" label="startSessionPurge" />

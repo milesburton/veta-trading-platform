@@ -30,7 +30,13 @@ export class AppPage {
   }
 
   async goto(
-    opts: { user?: AuthUser; limits?: TradingLimits; assets?: AssetDef[]; url?: string } = {}
+    opts: {
+      user?: AuthUser;
+      limits?: TradingLimits;
+      assets?: AssetDef[];
+      url?: string;
+      sessionExpiresInMs?: number;
+    } = {}
   ): Promise<this> {
     this.gateway = await GatewayMock.attach(this.page, opts);
     await this.page.addInitScript(() => {

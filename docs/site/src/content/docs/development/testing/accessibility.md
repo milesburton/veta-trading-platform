@@ -53,6 +53,10 @@ Each persona's default workspace is also walked with 120 presses of Tab (`focusW
 
 `dragging.spec.ts` uses single clicks only. It docks a panel on the left and right edges and widens it from the arrange dialog. It also resizes and reorders a blotter column from the column list, and checks that each chart button redraws the chart.
 
+### Live data and time limits
+
+`live-data.spec.ts` covers the session warning: it appears with a countdown and takes focus, Stay signed in clears it, no answer signs the user out, and nothing shows while hours remain. It also checks that the Reduce motion toggle and the operating system setting both stop pulsing and flashes while spinners keep turning, and that quick trade feedback reaches the live region without moving focus.
+
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
 ## Fixing common findings
@@ -75,6 +79,7 @@ The [visual anomalies](/veta-trading-platform/development/testing/visual-anomali
 | `ModalFocusScope` (`src/components/ModalFocusScope.tsx`) | The box of a modal dialog. Mount it only while the dialog is open. It focuses the first control, keeps Tab inside, returns focus when it unmounts, and closes on Escape when `onEscape` is given. |
 | `useModalFocus(ref, active)` (`src/hooks/useModalFocus.ts`) | The same focus handling for an element that stays mounted, such as a drawer. |
 | `useEscapeToClose(signal)` and `useEscapeKey(active, fn)` | Escape for popovers such as the panel picker. |
+| `announce(text, urgency)` and `<Announce message>` (`src/components/LiveAnnouncer.tsx`) | Read a status message out without moving focus. |
 
 ### Keyboard shortcuts
 
@@ -124,10 +129,22 @@ WCAG 2.5.7 requires every drag to have a single-pointer alternative. The same co
 
 The flexlayout moves and resizes live in `src/components/dashboard/layoutArrange.ts` as functions that return flexlayout actions, with unit tests. The chart steps live in `src/utils/chartRange.ts`. Native `type="range"` sliders and resizable text areas need nothing extra: a click on a slider's track sets its value, and browsers own the text area handle.
 
+## Live data, motion and status messages
+
+| Criterion | How VETA meets it |
+| --- | --- |
+| 2.2.1 Timing adjustable | Sessions last 8 hours. Two minutes before the end, an alert dialog offers **Stay signed in** (see [Session length](/veta-trading-platform/platform/security/#session-length)). Alert toasts dismiss after 8 seconds, but the timer holds while the pointer or focus is on the toast, and every alert stays in Alert Centre. Quote and RFQ expiry times belong to live market events, which the real-time exception covers. |
+| 2.2.2 Pause, stop, hide | Pulsing status dots and the critical-alert border stop when **Reduce motion** is on (header controls) or the operating system asks for reduced motion. Live prices are the trading activity itself; a panel can be hidden by closing it. |
+| 2.3.1 Three flashes | Price changes tint a single cell for 0.4 s, far below the size the general flash threshold applies to. The critical-alert border fades once every 2 seconds. Reduce motion removes both. |
+| 4.1.3 Status messages | `LiveAnnouncer` mounts a polite and an assertive live region once, at the app root. `announce(text, urgency)` writes to them, and `<Announce message>` announces a message when it appears. New alerts are read out (critical ones assertively), as are quick trade, share link and password messages. The order ticket keeps its own persistent `aria-live` line. |
+
+Screen readers ignore a live region that is added together with its text, so add `<Announce>` beside a transient message instead of putting `aria-live` on an element that mounts with the message.
+
+`MotionPreference` sets `data-reduce-motion` on `<html>`; the rule at the end of `src/index.css` shortens every animation and transition except `.animate-spin`.
+
 ## What automation does not cover
 
 axe finds roughly a third to a half of WCAG failures. The rest need manual review. The remaining phases of #1632 cover them:
 
-- Status messages, flashing and timeouts on live data (4.1.3, 2.3.1, 2.2.1).
 - Colour use in charts and reflow at 320 px.
 - A screen reader pass, and the accessibility statement.

@@ -13,6 +13,7 @@ import { selectOrderTicketWindowSize } from "@veta/frontend/store/uiSlice.ts";
 import { openOrderTicketWindow } from "@veta/frontend/utils/orderTicketWindow.ts";
 import type React from "react";
 import { useMemo } from "react";
+import { Announce } from "./LiveAnnouncer.tsx";
 
 function formatIntent(intent: QuickTradeIntent): string {
   const parts: string[] = [intent.side, intent.symbol];
@@ -223,6 +224,7 @@ export function QuickTradeBar() {
           }`}
         >
           {flash.value.msg}
+          <Announce message={flash.value.msg} />
         </span>
       )}
     </div>

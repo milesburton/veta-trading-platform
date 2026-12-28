@@ -1,11 +1,11 @@
 {
-  "totalComponents": 302,
-  "totalEdges": 272,
+  "totalComponents": 308,
+  "totalEdges": 280,
   "nodes": [
     {
       "name": "App",
       "path": "App.tsx",
-      "importCount": 20,
+      "importCount": 23,
       "importedByCount": 1
     },
     {
@@ -17,6 +17,18 @@
     {
       "name": "rbac",
       "path": "auth/rbac.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "sessionTimer",
+      "path": "auth/sessionTimer.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "useLogOff",
+      "path": "auth/useLogOff.ts",
       "importCount": 0,
       "importedByCount": 0
     },
@@ -41,7 +53,7 @@
     {
       "name": "AlertToast",
       "path": "components/AlertToast.tsx",
-      "importCount": 2,
+      "importCount": 3,
       "importedByCount": 1
     },
     {
@@ -243,6 +255,12 @@
       "importedByCount": 2
     },
     {
+      "name": "LiveAnnouncer",
+      "path": "components/LiveAnnouncer.tsx",
+      "importCount": 0,
+      "importedByCount": 4
+    },
+    {
       "name": "LlmSubsystemPanel",
       "path": "components/LlmSubsystemPanel.tsx",
       "importCount": 0,
@@ -360,7 +378,13 @@
       "name": "ModalFocusScope",
       "path": "components/ModalFocusScope.tsx",
       "importCount": 0,
-      "importedByCount": 6
+      "importedByCount": 7
+    },
+    {
+      "name": "MotionToggle",
+      "path": "components/MotionToggle.tsx",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "MyPositionsPanel",
@@ -473,7 +497,7 @@
     {
       "name": "PasswordChange",
       "path": "components/PasswordChange.tsx",
-      "importCount": 0,
+      "importCount": 1,
       "importedByCount": 2
     },
     {
@@ -533,7 +557,7 @@
     {
       "name": "QuickTradeBar",
       "path": "components/QuickTradeBar.tsx",
-      "importCount": 0,
+      "importCount": 1,
       "importedByCount": 1
     },
     {
@@ -625,6 +649,12 @@
       "path": "components/SessionReplayPanel.tsx",
       "importCount": 2,
       "importedByCount": 0
+    },
+    {
+      "name": "SessionTimeoutWarning",
+      "path": "components/SessionTimeoutWarning.tsx",
+      "importCount": 1,
+      "importedByCount": 1
     },
     {
       "name": "ShareWorkspaceDialog",
@@ -737,7 +767,7 @@
     {
       "name": "WorkspaceBar",
       "path": "components/WorkspaceBar.tsx",
-      "importCount": 6,
+      "importCount": 7,
       "importedByCount": 2
     },
     {
@@ -1039,6 +1069,12 @@
       "path": "components/rfq/shared.ts",
       "importCount": 0,
       "importedByCount": 2
+    },
+    {
+      "name": "useToastAutoDismiss",
+      "path": "components/useToastAutoDismiss.ts",
+      "importCount": 0,
+      "importedByCount": 1
     },
     {
       "name": "ShortcutOverlay",

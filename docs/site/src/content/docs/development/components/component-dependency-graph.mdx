@@ -28,18 +28,20 @@ graph TD
 
 ## Component Inventory
 
-`302` components analysed.
+`308` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
-| App | `App.tsx` | 20 (AlertToast, ConnectionLostBanner, DashboardLayout, DrawersContext, EnvironmentOverlay, LoginPage, +14 more) | 1 (main) |
+| App | `App.tsx` | 23 (AlertToast, ConnectionLostBanner, DashboardLayout, DrawersContext, EnvironmentOverlay, LiveAnnouncer, +17 more) | 1 (main) |
 | logout | `auth/logout.ts` | 0 (n/a) | 0 (n/a) |
 | rbac | `auth/rbac.ts` | 0 (n/a) | 0 (n/a) |
+| sessionTimer | `auth/sessionTimer.ts` | 0 (n/a) | 0 (n/a) |
+| useLogOff | `auth/useLogOff.ts` | 0 (n/a) | 0 (n/a) |
 | AdminPanel | `components/AdminPanel.tsx` | 2 (MarketHoursModeSwitch, PasswordChange) | 1 (PopOutHost) |
 | AdvisoryPanel | `components/AdvisoryPanel.tsx` | 0 (n/a) | 1 (InstrumentAnalysisPanel) |
 | AlertDrawer | `components/AlertDrawer.tsx` | 2 (DashboardContext, Drawer) | 3 (AlertToast, AlertsPanel, StatusBar) |
 | AlertsPanel | `components/AlertsPanel.tsx` | 1 (AlertDrawer) | 0 (n/a) |
-| AlertToast | `components/AlertToast.tsx` | 2 (AlertDrawer, DrawersContext) | 1 (App) |
+| AlertToast | `components/AlertToast.tsx` | 3 (AlertDrawer, DrawersContext, useToastAutoDismiss) | 1 (App) |
 | AlgoLeaderboardPanel | `components/AlgoLeaderboardPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | AlgoMonitor | `components/AlgoMonitor.tsx` | 3 (ColumnSettingsButton, ResizableHeader, PopOutButton) | 1 (PopOutHost) |
 | AnalysisPanel | `components/AnalysisPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
@@ -106,6 +108,7 @@ graph TD
 | payloads | `components/KillSwitchButton/payloads.ts` | 0 (n/a) | 1 (KillSwitchButton) |
 | LadderCells | `components/LadderCells.tsx` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
 | ladderLayout | `components/ladderLayout.ts` | 0 (n/a) | 2 (MarketLadder, MarketLadderTiles) |
+| LiveAnnouncer | `components/LiveAnnouncer.tsx` | 0 (n/a) | 4 (App, PasswordChange, QuickTradeBar, WorkspaceBar) |
 | LlmSubsystemPanel | `components/LlmSubsystemPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | LoadGenPanel | `components/LoadGenPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | LoadTestPanel | `components/LoadTestPanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -125,7 +128,8 @@ graph TD
 | MarketLadderTiles | `components/MarketLadderTiles.tsx` | 2 (LadderCells, ladderLayout) | 1 (MarketLadder) |
 | MarketMatch | `components/MarketMatch.tsx` | 3 (ContextMenu, ColumnSettingsButton, ResizableHeader) | 1 (PopOutHost) |
 | MarketSessionBadge | `components/MarketSessionBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
-| ModalFocusScope | `components/ModalFocusScope.tsx` | 0 (n/a) | 6 (KillSwitchButton, ShareWorkspaceDialog, SharedWorkspaceBrowser, DashboardLayout, PanelArrangeDialog, ColumnSettingsButton) |
+| ModalFocusScope | `components/ModalFocusScope.tsx` | 0 (n/a) | 7 (KillSwitchButton, SessionTimeoutWarning, ShareWorkspaceDialog, SharedWorkspaceBrowser, DashboardLayout, PanelArrangeDialog, +1 more) |
+| MotionToggle | `components/MotionToggle.tsx` | 0 (n/a) | 1 (App) |
 | MyPositionsPanel | `components/MyPositionsPanel.tsx` | 1 (PopOutButton) | 0 (n/a) |
 | NewsSourcesPanel | `components/NewsSourcesPanel.tsx` | 0 (n/a) | 1 (PopOutHost) |
 | ObservabilityPanel | `components/ObservabilityPanel.tsx` | 1 (PopOutButton) | 1 (PopOutHost) |
@@ -145,7 +149,7 @@ graph TD
 | OverflowBar | `components/OverflowBar.tsx` | 0 (n/a) | 1 (StatusBar) |
 | panelDragState | `components/panelDragState.ts` | 0 (n/a) | 1 (ComponentPicker) |
 | PanelMenu | `components/PanelMenu.tsx` | 1 (DashboardLayout) | 0 (n/a) |
-| PasswordChange | `components/PasswordChange.tsx` | 0 (n/a) | 2 (AdminPanel, StatusBar) |
+| PasswordChange | `components/PasswordChange.tsx` | 1 (LiveAnnouncer) | 2 (AdminPanel, StatusBar) |
 | PlatformStatusPanel | `components/PlatformStatusPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | PopOutButton | `components/PopOutButton.tsx` | 0 (n/a) | 9 (AlgoMonitor, ExecutionsPanel, FixSessionsPanel, MarketLadder, MyPositionsPanel, ObservabilityPanel, +3 more) |
 | PopOutHost | `components/PopOutHost.tsx` | 18 (AdminPanel, AlgoMonitor, AnalysisPanel, CandlestickChart, panelRegistry, popOut, +12 more) | 1 (main) |
@@ -155,7 +159,7 @@ graph TD
 | api | `components/ProductBuilder/api.ts` | 0 (n/a) | 2 (legs, ProductBuilderPanel) |
 | legs | `components/ProductBuilder/legs.ts` | 1 (api) | 1 (ProductBuilderPanel) |
 | ProductBuilderPanel | `components/ProductBuilderPanel.tsx` | 2 (api, legs) | 0 (n/a) |
-| QuickTradeBar | `components/QuickTradeBar.tsx` | 0 (n/a) | 1 (App) |
+| QuickTradeBar | `components/QuickTradeBar.tsx` | 1 (LiveAnnouncer) | 1 (App) |
 | RateOptionPricingPanel | `components/RateOptionPricingPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | RateOptionSmileControls | `components/RateOptionSmileControls.tsx` | 0 (n/a) | 0 (n/a) |
 | RateOptionStrategyBuilder | `components/RateOptionStrategyBuilder.tsx` | 0 (n/a) | 0 (n/a) |
@@ -184,6 +188,7 @@ graph TD
 | ServiceRow | `components/ServiceRow.tsx` | 1 (StatusDot) | 1 (ServiceStatus) |
 | ServiceStatus | `components/ServiceStatus.tsx` | 2 (ServiceRow, StatusDot) | 1 (StatusBar) |
 | SessionReplayPanel | `components/SessionReplayPanel.tsx` | 2 (PopOutButton, replayVideoExport) | 0 (n/a) |
+| SessionTimeoutWarning | `components/SessionTimeoutWarning.tsx` | 1 (ModalFocusScope) | 1 (App) |
 | SharedWorkspaceBrowser | `components/SharedWorkspaceBrowser.tsx` | 1 (ModalFocusScope) | 1 (WorkspaceBar) |
 | ShareWorkspaceDialog | `components/ShareWorkspaceDialog.tsx` | 1 (ModalFocusScope) | 1 (WorkspaceBar) |
 | SignalExplainabilityPanel | `components/SignalExplainabilityPanel.tsx` | 0 (n/a) | 0 (n/a) |
@@ -199,9 +204,10 @@ graph TD
 | ThroughputGaugesPanel | `components/ThroughputGaugesPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | TradeRecommendationPanel | `components/TradeRecommendationPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | UniverseBadge | `components/UniverseBadge.tsx` | 0 (n/a) | 1 (StatusBar) |
+| useToastAutoDismiss | `components/useToastAutoDismiss.ts` | 0 (n/a) | 1 (AlertToast) |
 | VolatilityProfilePanel | `components/VolatilityProfilePanel.tsx` | 0 (n/a) | 0 (n/a) |
 | VolSurfacePanel | `components/VolSurfacePanel.tsx` | 0 (n/a) | 0 (n/a) |
-| WorkspaceBar | `components/WorkspaceBar.tsx` | 6 (layoutAccess, presetChannels, DashboardLayout, SharedWorkspaceBrowser, ShareWorkspaceDialog, WorkspaceListItem) | 2 (App, WorkspaceListItem) |
+| WorkspaceBar | `components/WorkspaceBar.tsx` | 7 (layoutAccess, presetChannels, DashboardLayout, LiveAnnouncer, SharedWorkspaceBrowser, ShareWorkspaceDialog, +1 more) | 2 (App, WorkspaceListItem) |
 | WorkspaceListItem | `components/WorkspaceBar/WorkspaceListItem.tsx` | 1 (WorkspaceBar) | 1 (WorkspaceBar) |
 | WorldClocksPanel | `components/WorldClocksPanel.tsx` | 0 (n/a) | 0 (n/a) |
 | YieldCurvePanel | `components/YieldCurvePanel.tsx` | 0 (n/a) | 0 (n/a) |

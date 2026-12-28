@@ -1,6 +1,7 @@
 import { useSignal } from "@preact/signals-react";
-import { performLogout } from "@veta/frontend/auth/logout.ts";
 import { NON_TRADING_ROLES } from "@veta/frontend/auth/rbac.ts";
+import { useLogOff } from "@veta/frontend/auth/useLogOff.ts";
+import { MotionToggle } from "@veta/frontend/components/MotionToggle.tsx";
 import { useAllServiceHealth } from "@veta/frontend/hooks/useAllServiceHealth.ts";
 import { useFrontendMemoryTelemetry } from "@veta/frontend/hooks/useFrontendMemoryTelemetry.ts";
 import type { AlertSeverity } from "@veta/frontend/store/alertsSlice.ts";
@@ -9,13 +10,11 @@ import {
   selectAlertCount,
   selectHighestSeverity,
 } from "@veta/frontend/store/alertsSlice.ts";
-import { clearUser } from "@veta/frontend/store/authSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { DEPLOYMENT, useGetDataDepthQuery } from "@veta/frontend/store/servicesApi.ts";
 import type { Theme } from "@veta/frontend/store/themeSlice.ts";
 import { saveTheme, setTheme } from "@veta/frontend/store/themeSlice.ts";
 import { dismissUpdateAvailable } from "@veta/frontend/store/uiSlice.ts";
-import { useLogoutMutation } from "@veta/frontend/store/userApi.ts";
 import type { ServiceHealth } from "@veta/frontend/types.ts";
 import { formatUtcTime } from "@veta/frontend/utils/clock.ts";
 import type { IJsonModel, TabNode } from "flexlayout-react";
@@ -483,7 +482,7 @@ export function AppHeader() {
   const time = useSignal(formatUtcTime(new Date()));
   const bugReportOpen = useSignal(false);
   const dispatch = useAppDispatch();
-  const [logout] = useLogoutMutation();
+  const handleLogout = useLogOff();
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -495,17 +494,6 @@ export function AppHeader() {
   const closeBugReport = useCallback(() => {
     bugReportOpen.value = false;
   }, [bugReportOpen]);
-
-  async function handleLogout() {
-    await performLogout({
-      request: () => logout(),
-      cleanups: [
-        () => localStorage.removeItem("veta:last-known-user"),
-        () => dispatch(clearUser()),
-      ],
-      navigate: () => globalThis.location.assign("/"),
-    });
-  }
 
   return (
     <div className="shrink-0" data-testid="app-header">
@@ -569,7 +557,7 @@ export function AppHeader() {
           className="gap-4 flex-1 min-w-0"
           menuLabel="More controls"
           testId="header-controls"
-          menuClassName="gap-2 min-w-[200px]"
+          menuClassName="gap-2 min-w-50"
         >
           <DataFreshness />
           <DataDepthIndicator />
@@ -633,6 +621,7 @@ export function AppHeader() {
             </svg>
             <span>User Guide</span>
           </a>
+          <MotionToggle />
           {user && (
             <button
               type="button"

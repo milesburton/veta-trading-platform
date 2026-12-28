@@ -129,7 +129,13 @@ export class GatewayMock {
 
   static async attach(
     page: Page,
-    opts: { user?: AuthUser; limits?: TradingLimits; assets?: AssetDef[] } = {}
+    opts: {
+      user?: AuthUser;
+      limits?: TradingLimits;
+      assets?: AssetDef[];
+      /** When set, the session ends this long after the page loads (no expiry otherwise). */
+      sessionExpiresInMs?: number;
+    } = {}
   ): Promise<GatewayMock> {
     const mock = new GatewayMock(page);
     const user = opts.user ?? DEFAULT_TRADER;
@@ -420,6 +426,20 @@ export class GatewayMock {
         body: JSON.stringify({ service: "replay", version: "dev", status: "ok" }),
       })
     );
+
+    let sessionEnd =
+      opts.sessionExpiresInMs === undefined ? null : Date.now() + opts.sessionExpiresInMs;
+    const expiryBody = () =>
+      JSON.stringify(
+        sessionEnd === null ? null : { expiresAt: new Date(sessionEnd).toISOString() }
+      );
+    await page.route("**/api/user-service/sessions/expiry", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: expiryBody() })
+    );
+    await page.route("**/api/user-service/sessions/extend", (route) => {
+      sessionEnd = Date.now() + 8 * 60 * 60 * 1000;
+      return route.fulfill({ status: 200, contentType: "application/json", body: expiryBody() });
+    });
 
     await page.route("**/api/user-service/sessions/me", (route) =>
       route.fulfill({
