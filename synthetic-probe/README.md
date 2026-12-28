@@ -1,10 +1,12 @@
 # Synthetic probe
 
-Node script that probes `https://veta.mnetcs.com/` every 60 s from the
+Script that probes `https://veta.mnetcs.com/` every 60 s from the
 OVH edge box. Detects user-visible outages and alerts via webhook on
-3 consecutive failures. The probe now exercises guest login, gateway
-readiness, personas, market feed frames, and an authenticated order
-lifecycle over WebSocket.
+3 consecutive failures. It exercises guest login, gateway readiness,
+personas and market feed frames. The order step places a real order, so
+it runs only with `PROBE_SUBMIT_ORDER=true`: CI's post-deploy probe sets
+it, the edge timer does not. It runs under Deno (on the edge box) or
+Node 24 (in CI).
 
 **Full documentation**:
 [Synthetic probe](https://milesburton.github.io/veta-trading-platform/platform/supporting/synthetic-probe/).
@@ -12,8 +14,8 @@ lifecycle over WebSocket.
 ## One-time install (on OVH)
 
 ```bash
-# Prereq: Node.js 24 or later (see https://nodejs.org/en/download)
-node --version
+# Prereq: Deno 2 at /usr/local/bin/deno (see https://deno.com)
+deno --version
 
 # Dedicated user + dirs
 sudo useradd -r -s /usr/sbin/nologin -d /opt/veta-probe veta-probe

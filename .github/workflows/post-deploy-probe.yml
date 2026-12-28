@@ -35,7 +35,7 @@ on:
       wait_minutes:
         description: "Max minutes to wait for the new commit to go live"
         type: number
-        default: 12
+        default: 45
       base_url:
         description: "Probe target URL"
         type: string
@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [changes]
     if: always() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.docker == 'true')
-    timeout-minutes: 60
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
@@ -149,7 +149,9 @@ jobs:
           # Hard cap on how long we wait for auto-pull (5-min timer + image
           # pull + recreate). Not observing the requested SHA is itself a
           # failed deployment; availability of an older build is not success.
-          MAX_WAIT_MIN: ${{ inputs.wait_minutes || 12 }}
+          # Merge to live usually takes 30-40 min: the release PR merges straight after and
+          # auto-pull deploys once that build publishes. A newer live commit ends the wait early.
+          MAX_WAIT_MIN: ${{ inputs.wait_minutes || 45 }}
         run: |
           echo "Waiting for ${GITHUB_SHA:0:7} to be live at ${BASE_URL} (up to ${MAX_WAIT_MIN}m)..."
           deadline=$(( $(date +%s) + MAX_WAIT_MIN * 60 ))
@@ -163,14 +165,14 @@ jobs:
               echo "✅ ${GITHUB_SHA:0:7} is live (gateway /health matches)."
               exit 0
             fi
-            # A newer commit went live first (auto-pull deploys the head of
-            # main, not every commit). Its own probe run covers it.
+            # A newer commit went live first (auto-pull deploys the head of main, not every
+            # commit). Its build contains this one, so probe it: the newer commit is often a
+            # release-please commit, whose own run skips the probe.
             if [ -n "$live" ] && [ "$live" != "$checked" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
               checked="$live"
               status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...${live}" --jq .status 2>/dev/null || true)
               if [ "$status" = "ahead" ]; then
-                echo "::notice::Newer commit ${live:0:7} is live, superseding ${GITHUB_SHA:0:7}; its own probe run covers it."
-                echo "superseded=true" >> "$GITHUB_OUTPUT"
+                echo "::notice::Newer commit ${live:0:7} is live and contains ${GITHUB_SHA:0:7}; probing it."
                 exit 0
               fi
             fi
@@ -181,10 +183,12 @@ jobs:
           exit 1
 
       - name: Run synthetic probe
-        if: steps.ci.outputs.deployable != 'false' && steps.live.outputs.superseded != 'true'
+        if: steps.ci.outputs.deployable != 'false'
         env:
           PROBE_BASE_URL: ${{ inputs.base_url || 'https://veta.mnetcs.com' }}
           PROBE_TIMEOUT_MS: "15000"
+          # Once per merge, CI runs the full order journey; the 60 s edge timer leaves it off.
+          PROBE_SUBMIT_ORDER: "true"
         run: |
           # Retry up to 3 times: auto-pull cadence has jitter, and the
           # probe may catch a brief gateway recreate window.
