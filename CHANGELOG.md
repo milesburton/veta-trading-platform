@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.0...veta-trading-platform-v1.160.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **a11y:** gate every panel on WCAG 2.2 AA and fix violations ([#1633](https://github.com/milesburton/veta-trading-platform/issues/1633)) ([c5d6aac](https://github.com/milesburton/veta-trading-platform/commit/c5d6aacd62f3db5ded7ae3e079590f42de2880ce)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.159.3...veta-trading-platform-v1.160.0) (2026-12-28)
 
 
