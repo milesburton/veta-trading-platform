@@ -260,7 +260,14 @@ The middleware keeps this to a single live socket:
 - `connect()` detaches the handlers of any existing socket and closes it before opening a new one, so an orphaned socket can never schedule its own reconnects.
 - Reconnect nudges (browser online, tab visible, focus, click while disconnected) are ignored while a socket is still connecting.
 - Only one reconnect health probe runs at a time.
-- Candle seeding is single-flight with a 60 second minimum interval.
+- Candle seeding is single-flight with a 60 second minimum interval, and it fetches only the
+  selected symbol. A candle chart asks for its own symbol (`candlesRequested`, through
+  `useCandleHistory`) the first time it shows it. Earlier, every symbol in the universe was
+  fetched at 50 ms intervals: over 4,000 requests per sign-in, which Traefik's 60 requests a
+  second limit answered with 429s.
+- A 429 on a candle request is retried after 1, 3 and 8 seconds instead of being stored as "no
+  bars", which left that symbol's chart spinning. Requests for one symbol are de-duplicated while
+  in flight.
 
 Symptom of a regression: many `Client connected user=...` lines in the gateway log for one browser session, or a flood of `/candles` requests after login. See issue #1069.
 

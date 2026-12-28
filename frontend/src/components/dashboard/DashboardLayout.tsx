@@ -5,6 +5,7 @@ import { ContextMenu } from "@veta/frontend/components/ContextMenu.tsx";
 import { clearDraggedPanelId, draggedPanelId } from "@veta/frontend/components/panelDragState.ts";
 import { ChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
 import "flexlayout-react/style/dark.css";
+import { useCandleHistory } from "@veta/frontend/hooks/useCandleHistory.ts";
 import type { ChannelNumber } from "@veta/frontend/store/channelsSlice.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { panelDialogClosed, panelDialogOpened } from "@veta/frontend/store/windowSlice.ts";
@@ -368,8 +369,7 @@ function CandleChartPanel({ incoming }: { incoming: ChannelNumber | null }) {
     incoming !== null
       ? (channelsData[incoming]?.selectedAsset ?? legacySelectedAsset)
       : legacySelectedAsset;
-  const candles = useAppSelector((s) => (symbol ? s.market.candleHistory[symbol] : undefined));
-  const ready = useAppSelector((s) => (symbol ? s.market.candlesReady[symbol] : false));
+  const { candles, ready } = useCandleHistory(symbol);
   const hasEnoughBars = candles && (candles["1m"]?.length >= 2 || candles["5m"]?.length >= 2);
 
   if (symbol && ready && hasEnoughBars) {

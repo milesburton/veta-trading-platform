@@ -1,6 +1,7 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ChannelContextValue } from "@veta/frontend/contexts/ChannelContext.tsx";
 import { ChannelContext, useChannelContext } from "@veta/frontend/contexts/ChannelContext.tsx";
+import { useCandleHistory } from "@veta/frontend/hooks/useCandleHistory.ts";
 import { useAppDispatch, useAppSelector } from "@veta/frontend/store/hooks.ts";
 import { DEPLOYMENT } from "@veta/frontend/store/servicesApi.ts";
 import { saveUiPrefs, setOrderTicketWindowSize } from "@veta/frontend/store/uiSlice.ts";
@@ -47,8 +48,7 @@ function CandleChartForPopOut() {
     incoming !== null
       ? (channelsData[incoming]?.selectedAsset ?? legacySelectedAsset)
       : legacySelectedAsset;
-  const candles = useAppSelector((s) => (symbol ? s.market.candleHistory[symbol] : undefined));
-  const ready = useAppSelector((s) => (symbol ? s.market.candlesReady[symbol] : false));
+  const { candles, ready } = useCandleHistory(symbol);
 
   if (symbol && ready && candles && (candles["1m"].length >= 2 || candles["5m"].length >= 2)) {
     return <CandlestickChart key={symbol} symbol={symbol} candles={candles} />;
