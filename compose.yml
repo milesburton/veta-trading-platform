@@ -677,6 +677,7 @@ services:
       ems:
         condition: service_healthy
     environment:
+      ALGO_RESTING_CHILDREN: "${ALGO_RESTING_CHILDREN:-}"
       ALGO_TRADER_PORT: "5003"
       EMS_HOST: ems
       EMS_PORT: "5001"
@@ -716,6 +717,7 @@ services:
       ems:
         condition: service_healthy
     environment:
+      ALGO_RESTING_CHILDREN: "${ALGO_RESTING_CHILDREN:-}"
       TWAP_ALGO_PORT: "5004"
       EMS_HOST: ems
       EMS_PORT: "5001"
@@ -756,6 +758,7 @@ services:
       ems:
         condition: service_healthy
     environment:
+      ALGO_RESTING_CHILDREN: "${ALGO_RESTING_CHILDREN:-}"
       POV_ALGO_PORT: "5005"
       EMS_HOST: ems
       EMS_PORT: "5001"
@@ -798,6 +801,7 @@ services:
       ems:
         condition: service_healthy
     environment:
+      ALGO_RESTING_CHILDREN: "${ALGO_RESTING_CHILDREN:-}"
       VWAP_ALGO_PORT: "5006"
       EMS_HOST: ems
       EMS_PORT: "5001"

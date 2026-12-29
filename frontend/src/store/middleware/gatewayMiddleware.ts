@@ -138,6 +138,8 @@ interface OrderEventData {
   parentOrderId?: string;
   clientOrderId?: string;
   filledQty?: number;
+  /** Total filled on the child so far, this fill included. */
+  cumQty?: number;
   remainingQty?: number;
   avgFillPrice?: number;
   marketImpactBps?: number;
@@ -163,6 +165,12 @@ interface OrderEventData {
   /** Set on orders.expired when the algo host ended the order itself (ADR 0021). */
   reason?: string;
   ts?: number;
+}
+
+/** A fill's running total on its child, and the child's size (filled so far plus what is left). */
+function childFillQuantities(data: OrderEventData): { quantity: number; filled: number } {
+  const filled = data.cumQty ?? data.filledQty ?? 0;
+  return { quantity: filled + (data.remainingQty ?? 0), filled };
 }
 
 export const gatewayMiddleware: Middleware = (storeAPI) => {
@@ -249,6 +257,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
       status: "working" | "filled";
       filled: number;
       enrichedWithFill?: boolean;
+      restsUntil?: number;
     }
   ) {
     if (!data.parentOrderId || !data.childId) return;
@@ -266,6 +275,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
           status: opts.status,
           filled: opts.filled,
           submittedAt: data.ts ?? Date.now(),
+          restsUntil: opts.restsUntil,
           ...(opts.enrichedWithFill
             ? {
                 avgFillPrice: data.avgFillPrice,
@@ -295,6 +305,7 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
       limitPrice: data.limitPrice ?? 0,
       status: "working",
       filled: 0,
+      restsUntil: data.expiresAt,
     });
   }
 
@@ -309,10 +320,9 @@ export const gatewayMiddleware: Middleware = (storeAPI) => {
       })
     );
     dispatchChildAddedFromEvent(data, {
-      quantity: data.filledQty,
+      ...childFillQuantities(data),
       limitPrice: data.avgFillPrice ?? 0,
       status: "filled",
-      filled: data.filledQty,
       enrichedWithFill: true,
     });
   }

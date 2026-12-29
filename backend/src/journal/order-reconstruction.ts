@@ -77,8 +77,12 @@ function applyStructureEvent(order: Order, row: Row): Order {
   return order;
 }
 
+/** A child that set its own expiry rests on the venue until then (ADR 0018). */
+const restFields = (expiresAt: unknown): Child =>
+  expiresAt ? { restsUntil: toNumber(expiresAt), status: "working" } : { status: "pending" };
+
 function applyChild(order: Order, row: Row): Order {
-  const [, , , side, quantity, limitPrice, , childId] = row;
+  const [, , , side, quantity, limitPrice, , childId, , expiresAt] = row;
   const child: Child = {
     id: childId ?? "",
     side: side ?? order.side,
@@ -87,7 +91,7 @@ function applyChild(order: Order, row: Row): Order {
     filledQty: 0,
     avgFillPrice: 0,
     commissionUSD: 0,
-    status: "pending",
+    ...restFields(expiresAt),
   };
   return {
     ...order,
@@ -106,19 +110,9 @@ function applyFill(order: Order, row: Row): Order {
   const qty = toNumber(filledQty);
   const filled = toNumber(order.filled) + qty;
   const orderQty = toNumber(order.quantity);
-  const children = (order.children as Child[]).map((c) => {
-    if (!childId || c.id !== childId) return c;
-    const childFilled = toNumber(c.filledQty) + qty;
-    return {
-      ...c,
-      filledQty: childFilled,
-      filled: childFilled,
-      status: "filled",
-      ...(fillPrice !== null && fillPrice !== undefined
-        ? { avgFillPrice: toNumber(fillPrice) }
-        : {}),
-    };
-  });
+  const children = (order.children as Child[]).map((c) =>
+    childId && c.id === childId ? fillChild(c, qty, fillPrice) : c
+  );
   // A market-making parent's quantity is an inventory limit and a multi-leg parent trades more
   // than its quantity, so trading it is not being filled: the host ends those (ADR 0020, 0021).
   const byQuantity = completesByQuantity(String(order.strategy ?? ""));
@@ -129,6 +123,50 @@ function applyFill(order: Order, row: Row): Order {
     children,
   };
 }
+
+/** A resting child stays working until it is fully filled or its done record arrives. */
+const filledStatus = (child: Child, filled: number): string =>
+  child.restsUntil !== undefined && filled < toNumber(child.quantity) ? "working" : "filled";
+
+/** Volume-weighted across the child's fills, so a resting child's many fills average out. */
+function fillAverage(child: Child, qty: number, fillPrice: unknown): Child {
+  if (fillPrice === null || fillPrice === undefined) return {};
+  const before = toNumber(child.filledQty);
+  const total = before + qty;
+  const avg = (toNumber(child.avgFillPrice) * before + toNumber(fillPrice) * qty) / total;
+  return { avgFillPrice: total > 0 ? avg : toNumber(fillPrice) };
+}
+
+function fillChild(child: Child, qty: number, fillPrice: unknown): Child {
+  const childFilled = toNumber(child.filledQty) + qty;
+  return {
+    ...child,
+    ...fillAverage(child, qty, fillPrice),
+    filledQty: childFilled,
+    filled: childFilled,
+    status: filledStatus(child, childFilled),
+  };
+}
+
+/** A done record ends a resting child: filled if any of it filled, otherwise expired. */
+function endRest(child: Child): Child {
+  const { restsUntil: _ended, ...rest } = child;
+  return { ...rest, status: toNumber(child.filledQty) > 0 ? "filled" : "expired" };
+}
+
+function applyChildDone(order: Order, row: Row): Order {
+  const childId = row[7];
+  const children = (order.children as Child[]).map((c) =>
+    c.id === childId && c.restsUntil !== undefined ? endRest(c) : c
+  );
+  return { ...order, children };
+}
+
+const ACTIVITY: Record<string, (order: Order, row: Row) => Order> = {
+  "orders.filled": applyFill,
+  "orders.child": applyChild,
+  "orders.child.done": applyChildDone,
+};
 
 export function reconstructOrdersFromRows(
   structureRows: readonly Row[],
@@ -147,10 +185,8 @@ export function reconstructOrdersFromRows(
   const afterActivity = activityRows.reduce((orders, row) => {
     const orderId = row[0] as string;
     const existing = orders.get(orderId);
-    if (!existing) return orders;
-    if (row[1] === "orders.filled") return orders.set(orderId, applyFill(existing, row));
-    if (row[1] === "orders.child") return orders.set(orderId, applyChild(existing, row));
-    return orders;
+    const apply = ACTIVITY[String(row[1])];
+    return existing && apply ? orders.set(orderId, apply(existing, row)) : orders;
   }, afterStructure);
 
   return [...afterActivity.values()].sort((a, b) => Number(b.submittedAt) - Number(a.submittedAt));

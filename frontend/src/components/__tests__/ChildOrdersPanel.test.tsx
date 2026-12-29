@@ -151,6 +151,34 @@ describe("ChildOrdersPanel", () => {
     expect(screen.getByText(/rejected/i)).toBeInTheDocument();
   });
 
+  it("marks a slice that is resting on the venue", () => {
+    rows = [
+      {
+        id: "parent-1",
+        asset: "AAPL",
+        side: "BUY",
+        quantity: 1000,
+        children: [
+          {
+            id: "child-rest",
+            submittedAt: Date.now(),
+            quantity: 100,
+            limitPrice: 150.1,
+            filled: 30,
+            status: "working",
+            restsUntil: Date.now() + 60_000,
+          },
+        ],
+      },
+    ];
+
+    render(<ChildOrdersPanel />);
+
+    const badge = screen.getByTestId("child-status-child-rest");
+    expect(badge).toHaveTextContent("resting");
+    expect(badge.getAttribute("title")).toMatch(/70 left at 150\.1/);
+  });
+
   it("handles SELL parent and renders correct header", () => {
     rows = [
       {

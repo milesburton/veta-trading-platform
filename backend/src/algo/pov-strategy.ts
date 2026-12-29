@@ -12,6 +12,7 @@ import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
 import { sendChildOrder } from "./child-order.ts";
+import { CHILD_REST_MS, childRest } from "./child-rest.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -84,6 +85,12 @@ async function processTickForOrder(state: PovOrder, tick: MarketTick): Promise<v
 
   const sliceQty = povSliceQty(tickVolume, budget.remaining);
   const childId = `${state.orderId}-pov-${now}`;
+  const rest = childRest("POV", {
+    limitPrice: state.limitPrice,
+    now,
+    parentExpiresAt: state.expiresAt,
+    windowMs: CHILD_REST_MS,
+  });
 
   await sendChildOrder(producer, {
     childId,
@@ -99,8 +106,9 @@ async function processTickForOrder(state: PovOrder, tick: MarketTick): Promise<v
     tickVolume,
     algoParams: { povRate: POV_RATE, minSlice: MIN_SLICE, maxSlice: MAX_SLICE },
     ts: now,
+    ...rest.child,
   });
-  setInFlight(state.id, { childId, quantity: sliceQty, sentAt: now });
+  setInFlight(state.id, { childId, quantity: sliceQty, sentAt: now, ...rest.inFlight });
 }
 
 const IDLE_TIMEOUT_MS = Number(process.env.POV_ALGO_IDLE_TIMEOUT_SECONDS ?? "300") * 1_000;

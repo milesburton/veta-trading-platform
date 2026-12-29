@@ -1,6 +1,6 @@
 {
-  "totalComponents": 320,
-  "totalEdges": 288,
+  "totalComponents": 322,
+  "totalEdges": 289,
   "nodes": [
     {
       "name": "App",
@@ -1551,6 +1551,12 @@
       "importedByCount": 1
     },
     {
+      "name": "childMerge",
+      "path": "store/childMerge.ts",
+      "importCount": 0,
+      "importedByCount": 1
+    },
+    {
       "name": "feedSlice",
       "path": "store/feedSlice.ts",
       "importCount": 0,
@@ -1679,7 +1685,7 @@
     {
       "name": "ordersSlice",
       "path": "store/ordersSlice.ts",
-      "importCount": 0,
+      "importCount": 1,
       "importedByCount": 2
     },
     {
@@ -1841,6 +1847,12 @@
     {
       "name": "chartRange",
       "path": "utils/chartRange.ts",
+      "importCount": 0,
+      "importedByCount": 0
+    },
+    {
+      "name": "childStatus",
+      "path": "utils/childStatus.ts",
       "importCount": 0,
       "importedByCount": 0
     },

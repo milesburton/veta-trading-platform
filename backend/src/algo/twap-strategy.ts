@@ -12,6 +12,7 @@ import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
 import { sendChildOrder } from "./child-order.ts";
+import { childRest } from "./child-rest.ts";
 import { armAlgoIdleExit, serveAlgoHealth, subscribeNewsSignals } from "./common-http.ts";
 import { capToDepth } from "./depth-cap.ts";
 import {
@@ -108,6 +109,13 @@ async function executeTWAP(order: RoutedOrder): Promise<void> {
     }
     const sliceQty = capToDepth(twapSliceQty(budget.remaining, numSlices - i), tick, order.asset);
     const childId = `${order.orderId}-twap-${i + 1}`;
+    // A resting slice ends before the next one is due, so its done record is in by then.
+    const rest = childRest("TWAP", {
+      limitPrice: order.limitPrice,
+      now,
+      parentExpiresAt: tracked.expiresAt,
+      windowMs: INTERVAL_MS * 0.8,
+    });
 
     await sendChildOrder(producer, {
       childId,
@@ -123,8 +131,9 @@ async function executeTWAP(order: RoutedOrder): Promise<void> {
       sliceIndex: i,
       numSlices,
       ts: now,
+      ...rest.child,
     });
-    inFlight = { childId, quantity: sliceQty, sentAt: now };
+    inFlight = { childId, quantity: sliceQty, sentAt: now, ...rest.inFlight };
 
     logger.info(`Slice ${i + 1}/${numSlices}: ${sliceQty} ${order.asset} @ mkt ${marketPrice}`);
 

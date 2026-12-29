@@ -28,7 +28,7 @@ graph TD
 
 ## Component Inventory
 
-`320` components analysed.
+`322` components analysed.
 
 | Component | Path | Imports | Imported By |
 | --- | --- | --- | --- |
@@ -290,6 +290,7 @@ graph TD
 | channel | `store/channel.ts` | 0 (n/a) | 2 (main, index) |
 | channelsSlice | `store/channelsSlice.ts` | 0 (n/a) | 1 (index) |
 | chatApi | `store/chatApi.ts` | 0 (n/a) | 1 (index) |
+| childMerge | `store/childMerge.ts` | 0 (n/a) | 1 (ordersSlice) |
 | feedSlice | `store/feedSlice.ts` | 0 (n/a) | 1 (index) |
 | fixApi | `store/fixApi.ts` | 0 (n/a) | 1 (index) |
 | gatewayApi | `store/gatewayApi.ts` | 0 (n/a) | 1 (index) |
@@ -311,7 +312,7 @@ graph TD
 | newsApi | `store/newsApi.ts` | 1 (newsSlice) | 1 (index) |
 | newsSlice | `store/newsSlice.ts` | 2 (index, safeKey) | 2 (index, newsApi) |
 | observabilitySlice | `store/observabilitySlice.ts` | 0 (n/a) | 3 (App, main, index) |
-| ordersSlice | `store/ordersSlice.ts` | 0 (n/a) | 2 (index, killSwitchSlice) |
+| ordersSlice | `store/ordersSlice.ts` | 1 (childMerge) | 2 (index, killSwitchSlice) |
 | parseTicketApi | `store/parseTicketApi.ts` | 0 (n/a) | 1 (index) |
 | productsApi | `store/productsApi.ts` | 0 (n/a) | 1 (index) |
 | ratesBookApi | `store/ratesBookApi.ts` | 0 (n/a) | 1 (index) |
@@ -339,6 +340,7 @@ graph TD
 | ratesBook | `types/ratesBook.ts` | 0 (n/a) | 0 (n/a) |
 | ratesRfq | `types/ratesRfq.ts` | 0 (n/a) | 0 (n/a) |
 | chartRange | `utils/chartRange.ts` | 0 (n/a) | 0 (n/a) |
+| childStatus | `utils/childStatus.ts` | 0 (n/a) | 0 (n/a) |
 | clock | `utils/clock.ts` | 0 (n/a) | 0 (n/a) |
 | contrast | `utils/contrast.ts` | 0 (n/a) | 0 (n/a) |
 | fillPct | `utils/fillPct.ts` | 0 (n/a) | 0 (n/a) |

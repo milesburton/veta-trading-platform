@@ -13,6 +13,7 @@ import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
 import { sendChildOrder } from "./child-order.ts";
+import { CHILD_REST_MS, childRest } from "./child-rest.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -114,6 +115,12 @@ async function processTickForOrder(order: VwapOrder, tick: MarketTick): Promise<
 
   const sliceQty = capToDepth(Math.min(order.maxSlice, budget.remaining), tick, order.asset);
   const childId = `${order.orderId}-vwap-${now}`;
+  const rest = childRest("VWAP", {
+    limitPrice: order.limitPrice,
+    now,
+    parentExpiresAt: order.expiresAt,
+    windowMs: CHILD_REST_MS,
+  });
 
   await sendChildOrder(producer, {
     childId,
@@ -134,8 +141,9 @@ async function processTickForOrder(order: VwapOrder, tick: MarketTick): Promise<
       windowTicks: VWAP_WINDOW,
     },
     ts: now,
+    ...rest.child,
   });
-  setInFlight(order.id, { childId, quantity: sliceQty, sentAt: now });
+  setInFlight(order.id, { childId, quantity: sliceQty, sentAt: now, ...rest.inFlight });
 }
 
 const IDLE_TIMEOUT_MS = Number(process.env.VWAP_ALGO_IDLE_TIMEOUT_SECONDS ?? "300") * 1_000;
