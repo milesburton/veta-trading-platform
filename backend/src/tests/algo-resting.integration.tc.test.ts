@@ -29,6 +29,7 @@ interface BlotterRow {
 
 interface Progress {
   filledQty: number;
+  filledChildIds: string[];
   doneChildIds: string[];
 }
 
@@ -136,16 +137,22 @@ test({
         });
         assert(health.enabled, "EMS reports resting disabled");
 
-        // While it rests, the parent holds its one child and is never over-filled.
+        // A resting child fills many times as maker and is never over-filled. It may fill
+        // in full before the check (CI's market is quick), and only then is it done.
         await new Promise((r) => setTimeout(r, 5_000));
         const progress = await getJson<Progress>(
           `${journal}/journal/order/${encodeURIComponent(orderId)}/progress`
         );
         assert(progress, "journal progress unavailable");
         assert(progress.filledQty <= QUANTITY, `over-filled: ${progress.filledQty}`);
+        const fills = progress.filledChildIds.filter((id) => id === childId).length;
         assert(
-          !progress.doneChildIds.includes(childId),
-          `child ${childId} finished at once instead of resting: ${JSON.stringify(progress)}`
+          fills > 1,
+          `child ${childId} filled once, as an IOC would: ${JSON.stringify(progress)}`
+        );
+        assert(
+          !progress.doneChildIds.includes(childId) || progress.filledQty === QUANTITY,
+          `child ${childId} done before it filled: ${JSON.stringify(progress)}`
         );
       });
     } catch (err) {
