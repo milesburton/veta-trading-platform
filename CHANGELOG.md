@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.160.8](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.7...veta-trading-platform-v1.160.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **frontend:** give screen readers landmarks, headings and clean names ([#1649](https://github.com/milesburton/veta-trading-platform/issues/1649)) ([3eed483](https://github.com/milesburton/veta-trading-platform/commit/3eed483b58290ebc803d70d40967e6082587b543)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.160.7](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.6...veta-trading-platform-v1.160.7) (2026-12-28)
 
 
