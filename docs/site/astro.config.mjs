@@ -79,6 +79,7 @@ export default defineConfig({
               ],
             },
             { label: "Admin tools", slug: "user-guide/admin-tools" },
+            { label: "Accessibility statement", slug: "user-guide/accessibility" },
           ],
         },
         {
@@ -240,6 +241,7 @@ export default defineConfig({
             { label: "Migrations", slug: "reference/migrations" },
             { label: "Performance", slug: "analytics/performance" },
             { label: "Tech stack", slug: "reference/tech-stack" },
+            { label: "Accessibility conformance report", slug: "reference/accessibility-conformance-report" },
           ],
         },
       ],

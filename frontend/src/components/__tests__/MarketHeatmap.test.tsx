@@ -38,6 +38,8 @@ describe("MarketHeatmap helpers", () => {
     expect(tileTextColor(-0.1)).toBe(COLOR.HEAT_TEXT_LIGHT_DOWN);
     expect(tileTextColor(0)).toBe(COLOR.HEAT_TEXT_DEFAULT);
     expect(tileTextColor(2)).toBe(COLOR.HEAT_TEXT_DEFAULT);
+    expect(tileTextColor(0.5)).toBe(COLOR.HEAT_BG);
+    expect(tileTextColor(1.5)).toBe(COLOR.HEAT_BG);
   });
 
   it("returns empty layout when bounds are invalid", () => {

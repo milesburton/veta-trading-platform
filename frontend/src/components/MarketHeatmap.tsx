@@ -21,11 +21,16 @@ export function pctToColor(pct: number): string {
   return COLOR.HEAT_DEEP_DOWN;
 }
 
+/** Tile text per fill band, each 4.5:1 or more against its fill (WCAG 1.4.3). */
+const TILE_TEXT: [inBand: (pct: number) => boolean, color: () => string][] = [
+  [(p) => p > 0 && p < 0.25, () => COLOR.HEAT_TEXT_LIGHT_UP],
+  [(p) => p < 0 && p > -0.25, () => COLOR.HEAT_TEXT_LIGHT_DOWN],
+  [(p) => p >= 0.25 && p < 2, () => COLOR.HEAT_BG],
+];
+
 export function tileTextColor(pct: number): string {
-  // Faint tiles are dark olive/dark maroon, need light-coloured text for legibility.
-  if (pct > 0 && pct < 0.25) return COLOR.HEAT_TEXT_LIGHT_UP;
-  if (pct < 0 && pct > -0.25) return COLOR.HEAT_TEXT_LIGHT_DOWN;
-  return COLOR.HEAT_TEXT_DEFAULT;
+  const band = TILE_TEXT.find(([inBand]) => inBand(pct));
+  return band ? band[1]() : COLOR.HEAT_TEXT_DEFAULT;
 }
 
 interface Rect {
@@ -457,7 +462,7 @@ export function MarketHeatmap() {
               dominantBaseline="middle"
               fontSize={Math.min(tw / 5, 10)}
               fontWeight="600"
-              style={{ pointerEvents: "none", fill: COLOR.HEAT_TEXT_DEFAULT }}
+              style={{ pointerEvents: "none", fill: textClr }}
             >
               +{tile.otherCount}
             </text>

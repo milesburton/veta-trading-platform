@@ -426,3 +426,24 @@ html:not([data-theme="high-contrast"]) .bg-page-gradient::before {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* Escape dismisses a chart's hover tooltip (ChartFigure, WCAG 1.4.13). */
+figure[data-tooltips="hidden"] .recharts-tooltip-wrapper {
+  display: none;
+}
+
+/* Focus scrolls rows clear of a sticky table header (WCAG 2.4.11). */
+.overflow-auto:has(.sticky),
+.overflow-y-auto:has(.sticky) {
+  scroll-padding-top: 2.5rem;
+}
+
+/* Form field outlines reach 3:1 against the panel (WCAG 1.4.11); focus colours still win. */
+input.border-divider,
+input.border-panel,
+select.border-divider,
+select.border-panel,
+textarea.border-divider,
+textarea.border-panel {
+  border-color: rgb(var(--gray-600));
+}

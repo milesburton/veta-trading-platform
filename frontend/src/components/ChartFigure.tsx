@@ -22,6 +22,33 @@ const MAX_ROWS = 500;
 /** Recharts drawing and legend: unnamed graphics a screen reader would read as clutter. */
 const CHART_DRAWING = "svg.recharts-surface, .recharts-legend-wrapper";
 
+/**
+ * Escape hides the chart's hover tooltip until the pointer leaves the chart
+ * (WCAG 1.4.13). Returns whether tooltips are hidden and the figure's handlers.
+ */
+function useDismissableTooltip() {
+  const hovering = useSignal(false);
+  const dismissed = useSignal(false);
+  useEffect(() => {
+    if (!hovering.value) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismissed.value = true;
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hovering.value, dismissed]);
+  const handlers = {
+    onPointerEnter: () => {
+      hovering.value = true;
+    },
+    onPointerLeave: () => {
+      hovering.value = false;
+      dismissed.value = false;
+    },
+  };
+  return { dismissed: dismissed.value, handlers };
+}
+
 /** The figure's name and table carry the chart's meaning, so its drawing is hidden. */
 function useHiddenChartDrawing(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -100,10 +127,13 @@ export function ChartFigure<Row>({
   const asTable = useSignal(false);
   const chartRef = useRef<HTMLDivElement>(null);
   useHiddenChartDrawing(chartRef);
+  const tooltip = useDismissableTooltip();
   return (
     <figure
       aria-label={title}
       data-testid={testId}
+      data-tooltips={tooltip.dismissed ? "hidden" : undefined}
+      {...tooltip.handlers}
       className={`relative m-0 flex h-full w-full flex-col ${className}`}
     >
       <button

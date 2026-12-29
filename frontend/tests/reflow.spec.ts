@@ -6,6 +6,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { GatewayMock } from "./helpers/GatewayMock.ts";
+import { openFreshPanel } from "./helpers/openPanel.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 import { ALL_PANEL_IDS } from "./helpers/panelIds.ts";
 
@@ -68,17 +69,6 @@ async function gotoLogin(page: Page) {
   await expect(page.getByTestId("password-sign-in-form")).toBeVisible();
 }
 
-async function openPanel(page: Page, app: AppPage, panelId: string) {
-  await page.reload();
-  await app.waitForDashboard().catch(() => {});
-  await page.getByTestId("component-picker").locator("button").first().click({ timeout: 5_000 });
-  const add = page.getByTestId(`add-panel-${panelId}`);
-  const usable = (await add.isVisible().catch(() => false)) && (await add.isEnabled());
-  if (usable) await add.click({ timeout: 5_000 });
-  else await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
-}
-
 test.describe("Reflow (1.4.10, 1.4.4)", () => {
   for (const vp of VIEWPORTS) {
     test.describe(vp.label, () => {
@@ -138,7 +128,7 @@ test.describe("Text spacing (1.4.12)", () => {
     await app.gotoAsAdmin();
     const failures: string[] = [];
     for (const id of ALL_PANEL_IDS.filter((p) => !ADMIN_EXCLUDED.has(p))) {
-      await openPanel(page, app, id);
+      await openFreshPanel(page, app, id);
       const before = new Set(await clippedText(page));
       const tag = await page.addStyleTag({ content: TEXT_SPACING });
       await page.waitForTimeout(150);

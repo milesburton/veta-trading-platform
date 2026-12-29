@@ -22,7 +22,7 @@ import { Actions, Model } from "flexlayout-react";
 import { useCallback, useEffect, useRef } from "react";
 import { ALERTS_DRAWER_ID, AlertDrawer } from "./AlertDrawer.tsx";
 import { BugReportModal } from "./BugReportModal.tsx";
-import { BuildInfo } from "./BuildInfo.tsx";
+import { AccessibilityLink, BuildInfo } from "./BuildInfo.tsx";
 import { ComponentPicker } from "./ComponentPicker.tsx";
 import { useDashboard } from "./dashboard/DashboardContext.tsx";
 import type { TabChannelConfig } from "./dashboard/panelRegistry.ts";
@@ -70,7 +70,7 @@ export function ThemeSwitcher() {
         onClick={() => {
           open.value = !open.value;
         }}
-        aria-label={`Change theme (current: ${THEME_LABEL[theme]})`}
+        aria-label={`Theme: ${THEME_LABEL[theme]}, change theme`}
         aria-expanded={open.value}
         title={`Change theme (current: ${THEME_LABEL[theme]})`}
         className="flex items-center gap-1.5 px-2 py-1 rounded border border-divider bg-panel/60 text-label hover:bg-divider/60 hover:border-muted hover:text-default font-semibold text-[11px] tracking-wide transition-all"
@@ -622,6 +622,10 @@ export function AppHeader() {
             </svg>
             <span>User Guide</span>
           </a>
+          <AccessibilityLink
+            testId="accessibility-link"
+            className="text-[11px] text-label hover:text-secondary transition-colors"
+          />
           <MotionToggle />
           {user && (
             <button

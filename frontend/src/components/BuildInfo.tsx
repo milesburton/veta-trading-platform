@@ -53,7 +53,7 @@ export function BuildInfo({ buildDate, commitSha, version, className }: Props) {
             rel="noopener noreferrer"
             data-testid="build-info-actions-link"
             className="hover:text-secondary hover:underline"
-            aria-label="View CI runs on GitHub Actions"
+            aria-label={`${dateOnly}, view CI runs on GitHub Actions`}
           >
             {dateOnly}
           </a>
@@ -61,5 +61,23 @@ export function BuildInfo({ buildDate, commitSha, version, className }: Props) {
           <span>{dateOnly}</span>
         ))}
     </span>
+  );
+}
+
+const STATEMENT_URL =
+  "https://milesburton.github.io/veta-trading-platform/user-guide/accessibility/";
+
+/** Link to the accessibility statement, shown beside the user guide link. */
+export function AccessibilityLink({ className, testId }: { className: string; testId: string }) {
+  return (
+    <a
+      href={STATEMENT_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid={testId}
+      className={className}
+    >
+      Accessibility
+    </a>
   );
 }
