@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.161.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.161.1...veta-trading-platform-v1.161.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deploy:** fail the deploy when the image pull fails ([#1656](https://github.com/milesburton/veta-trading-platform/issues/1656)) ([8922762](https://github.com/milesburton/veta-trading-platform/commit/89227624dcdffdf73fffb513efcdb570acdcc7fe))
+
 ## [1.161.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.161.0...veta-trading-platform-v1.161.1) (2026-12-29)
 
 
