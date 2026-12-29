@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.161.1](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.161.0...veta-trading-platform-v1.161.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **frontend:** market heatmap follows the theme ([#1653](https://github.com/milesburton/veta-trading-platform/issues/1653)) ([6d58fd9](https://github.com/milesburton/veta-trading-platform/commit/6d58fd96207b62759103a3b802d4e0373c148376)), closes [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632)
+
 ## [1.161.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.8...veta-trading-platform-v1.161.0) (2026-12-29)
 
 
