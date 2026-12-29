@@ -33,7 +33,7 @@ vi.mock("../NewsSourcesPanel.tsx", () => ({ NewsSourcesPanel: () => <div /> }));
 vi.mock("../OrderProgressPanel.tsx", () => ({
   OrderProgressPanel: () => <div />,
 }));
-vi.mock("../MarketHeatmap.tsx", () => ({ MarketHeatmap: () => <div /> }));
+vi.mock("../MarketHeatmap.tsx", () => ({ ThemedMarketHeatmap: () => <div /> }));
 vi.mock("../CandlestickChart.tsx", () => ({
   CandlestickChart: ({ symbol }: { symbol: string }) => <div data-testid="candles">{symbol}</div>,
 }));

@@ -447,3 +447,34 @@ textarea.border-divider,
 textarea.border-panel {
   border-color: rgb(var(--gray-600));
 }
+
+/* Heatmap text and hover tokens; the light themes below override the whole heatmap palette. */
+:root {
+  --heat-text-on-bright: 10 14 20;
+  --heat-text-neutral: 240 240 240;
+  --heat-hover: 255 255 255;
+}
+
+[data-theme="light"],
+[data-theme="high-contrast"] {
+  --heat-strong-up: 6 95 70;
+  --heat-mid-up: 4 120 87;
+  --heat-up: 52 211 153;
+  --heat-light-up: 110 231 183;
+  --heat-faint-up: 209 250 229;
+  --heat-neutral: 226 232 240;
+  --heat-faint-down: 254 226 226;
+  --heat-down: 220 38 38;
+  --heat-mid-down: 185 28 28;
+  --heat-strong-down: 153 27 27;
+  --heat-deep-down: 127 29 29;
+  --heat-text-light-up: 6 78 59;
+  --heat-text-light-down: 127 29 29;
+  --heat-text-default: 255 255 255;
+  --heat-text-on-bright: 2 44 34;
+  --heat-text-neutral: 15 23 42;
+  --heat-bg: 248 250 252;
+  --heat-sector-bg: 226 232 240;
+  --heat-sector-label: 51 65 85;
+  --heat-hover: 15 23 42;
+}

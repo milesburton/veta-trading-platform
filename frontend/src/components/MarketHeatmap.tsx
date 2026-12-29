@@ -2,7 +2,7 @@ import { useSignal } from "@preact/signals-react";
 import { useChannelOut } from "@veta/frontend/hooks/useChannelOut.ts";
 import { useHoverCard } from "@veta/frontend/hooks/useHoverCard.ts";
 import { useAppSelector } from "@veta/frontend/store/hooks.ts";
-import { COLOR } from "@veta/frontend/tokens.ts";
+import { COLOR, useThemeColors } from "@veta/frontend/tokens.ts";
 import type { AssetDef } from "@veta/frontend/types.ts";
 import { useEffect, useMemo, useRef } from "react";
 import { OtherTooltip, SymbolTooltip, tooltipPosition } from "./MarketHeatmap/Tooltip";
@@ -25,7 +25,8 @@ export function pctToColor(pct: number): string {
 const TILE_TEXT: [inBand: (pct: number) => boolean, color: () => string][] = [
   [(p) => p > 0 && p < 0.25, () => COLOR.HEAT_TEXT_LIGHT_UP],
   [(p) => p < 0 && p > -0.25, () => COLOR.HEAT_TEXT_LIGHT_DOWN],
-  [(p) => p >= 0.25 && p < 2, () => COLOR.HEAT_BG],
+  [(p) => p >= 0.25 && p < 2, () => COLOR.HEAT_TEXT_ON_BRIGHT],
+  [(p) => p === 0, () => COLOR.HEAT_TEXT_NEUTRAL],
 ];
 
 export function tileTextColor(pct: number): string {
@@ -449,7 +450,7 @@ export function MarketHeatmap() {
             width={tw}
             height={th}
             fill={color}
-            stroke={isHovered ? "#ffffff" : COLOR.HEAT_BG}
+            stroke={isHovered ? COLOR.HEAT_HOVER : COLOR.HEAT_BG}
             strokeWidth={isHovered ? 1.5 : 0.5}
             strokeDasharray="3 2"
             rx={1}
@@ -501,7 +502,7 @@ export function MarketHeatmap() {
           width={tw}
           height={th}
           fill={color}
-          stroke={isHovered ? "#ffffff" : COLOR.HEAT_BG}
+          stroke={isHovered ? COLOR.HEAT_HOVER : COLOR.HEAT_BG}
           strokeWidth={isHovered ? 1.5 : 0.5}
           rx={1}
         />
@@ -689,4 +690,10 @@ export function MarketHeatmap() {
       </div>
     </div>
   );
+}
+
+/** The heatmap panel: re-renders after a theme change, because tile colours come from CSS variables. */
+export function ThemedMarketHeatmap() {
+  useThemeColors();
+  return <MarketHeatmap />;
 }
