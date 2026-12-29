@@ -1,0 +1,67 @@
+---
+title: "ADR 0023: No cap on session extensions"
+description: "Records that a signed-in user may extend their 8-hour session as many times as they like, why, what that costs, and what would make us revisit it."
+---
+
+**Status:** Draft (to revisit later)
+
+**Date:** 2026-12-29
+
+## Context
+
+A session lasts 8 hours from sign-in (`SESSION_HOURS` in `user-service/session-expiry.ts`). WCAG
+2.2.1 Timing Adjustable does not allow a silent time limit, so the web app warns first (see
+[Security / Session length](../../security/#session-length)):
+
+- two minutes before the end, `SessionTimeoutWarning` opens an alert dialog with a countdown;
+- **Stay signed in** calls `POST /api/user-service/sessions/extend`, which moves the end to 8 hours
+  from now and re-issues the cookie;
+- if nobody answers, the app signs out when the countdown reaches zero.
+
+Nothing limits how many times a session can be extended, or how long it can last in total. The
+question came up during the accessibility work (epic #1632): should there be a cap?
+
+Two constraints shape the answer:
+
+- **WCAG 2.2.1.** The "extend" route to conformance requires that the user can extend the limit at
+  least ten times. A cap below ten breaks 2.2.1 unless the limit is essential, and for a trading
+  screen it is not.
+- **Unattended screens.** Every extension needs a person to press the button within two minutes.
+  An unattended screen therefore still signs out within 8 hours of the last extension.
+
+## Decision
+
+No cap. A user may extend their session as many times as they like, each extension lasting
+8 hours from the moment it is pressed.
+
+## Consequences
+
+- A staffed desk stays signed in through a long day, or across sessions, without signing in again.
+- 2.2.1 is met with room to spare.
+- A session can outlive the sign-in that created it by any length of time. If the person who
+  signed in leaves and someone else presses **Stay signed in**, the session carries on under the
+  first person's identity. Changes to sign-in or MFA policy in Authentik (ADR 0017) take effect
+  only at the next sign-in. Role changes apply at once, because the role is read on each request.
+- Extensions are not logged. A long-running session cannot be told apart from a fresh one
+  without querying `users.sessions`.
+
+## Alternatives considered
+
+- **A cap on extensions (ten or more).** Meets 2.2.1, but the right number is arbitrary and the
+  user meets it as a surprise sign-out partway through the day.
+- **An absolute lifetime** (for example 24 hours, or the end of the trading day), after which the
+  user must sign in again. This is the usual answer in regulated trading, and 2.2.1 still allows it
+  if the warning says so. It needs a `created_at` check in `extendSession` and a different message
+  in the dialog.
+- **Re-authenticate to extend** after a set number of extensions or hours, through Authentik. This
+  proves the same person is present, but it turns a one-click prompt into a sign-in flow, which
+  needs its own accessibility review (WCAG 3.3.8).
+
+## Revisit when
+
+- the platform serves real clients or shared workstations;
+- a compliance or audit requirement sets a maximum session length;
+- extensions need to be logged or reported.
+
+Revisiting means choosing between an absolute lifetime and re-authentication, logging
+`session.extend` in either case, and replacing this ADR with an accepted one.

@@ -163,6 +163,9 @@ app asks first:
 Each extension needs a person to press the button, so an unattended screen still ends its session
 on time.
 
+There is no cap on how many times a session can be extended. [ADR 0023](../decisions/0023-unlimited-session-extensions/)
+records why, and when to revisit it.
+
 ## Expired sessions
 
 <Source path="backend/src/user-service/session-purge.ts" label="startSessionPurge" />
