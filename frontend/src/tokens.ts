@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 /**
  * Trading-semantic colour tokens, sourced from CSS custom properties.
  *
@@ -59,6 +61,9 @@ const FALLBACK = {
   "--heat-bg": "10 14 20",
   "--heat-sector-bg": "13 21 32",
   "--heat-sector-label": "100 116 139",
+  "--heat-text-on-bright": "10 14 20",
+  "--heat-text-neutral": "240 240 240",
+  "--heat-hover": "255 255 255",
   "--gray-800": "30 41 55",
 } as const;
 
@@ -214,6 +219,15 @@ export const COLOR = {
   get HEAT_SECTOR_LABEL() {
     return rgb("--heat-sector-label");
   },
+  get HEAT_TEXT_ON_BRIGHT() {
+    return rgb("--heat-text-on-bright");
+  },
+  get HEAT_TEXT_NEUTRAL() {
+    return rgb("--heat-text-neutral");
+  },
+  get HEAT_HOVER() {
+    return rgb("--heat-hover");
+  },
 
   get FILL() {
     return rgb("--semantic-up");
@@ -222,3 +236,16 @@ export const COLOR = {
     return rgb("--gray-800");
   },
 } as const;
+
+const subscribeToTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+};
+
+const appliedTheme = () => document.documentElement.dataset.theme ?? "dark";
+
+/** Call in a component that reads COLOR while rendering: it re-renders after data-theme changes. */
+export function useThemeColors(): string {
+  return useSyncExternalStore(subscribeToTheme, appliedTheme, () => "dark");
+}

@@ -25,7 +25,7 @@ import { MarketCalendarPanel } from "@veta/frontend/components/MarketCalendarPan
 import { MarketDataSourcesPanel } from "@veta/frontend/components/MarketDataSourcesPanel.tsx";
 import { MarketDepthPanel } from "@veta/frontend/components/MarketDepth.tsx";
 import { MarketFeedControlPanel } from "@veta/frontend/components/MarketFeedControlPanel.tsx";
-import { MarketHeatmap } from "@veta/frontend/components/MarketHeatmap.tsx";
+import { ThemedMarketHeatmap } from "@veta/frontend/components/MarketHeatmap.tsx";
 import { MarketLadder } from "@veta/frontend/components/MarketLadder.tsx";
 import { MarketMatch } from "@veta/frontend/components/MarketMatch.tsx";
 import { MyPositionsPanel } from "@veta/frontend/components/MyPositionsPanel.tsx";
@@ -90,7 +90,7 @@ registerPanel("admin", AdminPanel);
 registerPanel("news", AnalysisPanel);
 registerPanel("news-sources", NewsSourcesPanel);
 registerPanel("order-progress", OrderProgressPanel);
-registerPanel("market-heatmap", MarketHeatmap);
+registerPanel("market-heatmap", ThemedMarketHeatmap);
 registerPanel("alerts", AlertsPanel);
 registerPanel("option-pricing", OptionPricingPanel);
 registerPanel("scenario-matrix", ScenarioMatrixPanel);

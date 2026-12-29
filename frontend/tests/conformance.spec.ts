@@ -130,49 +130,76 @@ test.describe("Label in name (2.5.3)", () => {
   });
 });
 
-test.describe("Heatmap text contrast (1.4.3)", () => {
-  test("tile text reaches 4.5:1 on every fill band", async ({ page }) => {
-    // One symbol per fill band: -5% to +5% from the session open.
-    const moves = [-5, -3, -1.5, -0.5, -0.1, 0, 0.1, 0.5, 1.5, 3, 5];
-    const assets = moves.map((_, i) => ({
-      ...DEFAULT_ASSETS[0],
-      symbol: `T${i}`,
-      name: `Test ${i}`,
-      marketCapB: 1000,
-    }));
-    const app = new AppPage(page);
-    await app.goto({ user: DEFAULT_ADMIN, assets });
-    await app.waitForDashboard();
-    app.gateway.sendAuthIdentity({ user: DEFAULT_ADMIN });
-    const open = Object.fromEntries(assets.map((a) => [a.symbol, 100]));
-    const prices = Object.fromEntries(assets.map((a, i) => [a.symbol, 100 * (1 + moves[i] / 100)]));
-    await page.getByTestId("component-picker").locator("button").first().click();
-    await page.getByTestId("add-panel-market-heatmap").click();
-    app.gateway.sendMarketUpdateWithOpen(open, prices);
-    await expect(page.locator("[data-testid^='heatmap-cell-T']")).toHaveCount(moves.length);
+const LIGHT_THEMES: readonly string[] = ["light", "high-contrast"];
 
-    const low = await page.evaluate(() => {
-      const rgb = (c: string) =>
-        (/\d+[ ,]+\d+[ ,]+\d+/.exec(c)?.[0] ?? "0 0 0").split(/[ ,]+/).map(Number);
-      const channel = (v: number) => {
-        const s = v / 255;
-        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      };
-      const lum = ([r, g, b]: number[]) =>
-        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-      return [...document.querySelectorAll("[data-testid^='heatmap-cell-']")].flatMap((tile) => {
-        const fill = rgb(tile.querySelector("rect")?.getAttribute("fill") ?? "");
-        return [...tile.querySelectorAll<SVGTextElement>("text")].flatMap((text) => {
-          const [hi, lo] = [lum(fill), lum(rgb(getComputedStyle(text).fill))].sort((a, b) => b - a);
-          const ratio = (hi + 0.05) / (lo + 0.05);
-          return ratio >= 4.5 ? [] : [`${tile.getAttribute("data-testid")} ${ratio.toFixed(2)}:1`];
+test.describe("Heatmap text contrast (1.4.3)", () => {
+  for (const theme of THEMES) {
+    test(`${theme}: tile text reaches 4.5:1 on every fill band`, async ({ page }) => {
+      await useTheme(page, theme);
+      // One symbol per fill band: -5% to +5% from the session open.
+      const moves = [-5, -3, -1.5, -0.5, -0.1, 0, 0.1, 0.5, 1.5, 3, 5];
+      const assets = moves.map((_, i) => ({
+        ...DEFAULT_ASSETS[0],
+        symbol: `T${i}`,
+        name: `Test ${i}`,
+        marketCapB: 1000,
+      }));
+      const app = new AppPage(page);
+      await app.goto({ user: DEFAULT_ADMIN, assets });
+      await app.waitForDashboard();
+      app.gateway.sendAuthIdentity({ user: DEFAULT_ADMIN });
+      const open = Object.fromEntries(assets.map((a) => [a.symbol, 100]));
+      const prices = Object.fromEntries(
+        assets.map((a, i) => [a.symbol, 100 * (1 + moves[i] / 100)])
+      );
+      await page.getByTestId("component-picker").locator("button").first().click();
+      await page.getByTestId("add-panel-market-heatmap").click();
+      app.gateway.sendMarketUpdateWithOpen(open, prices);
+      await expect(page.locator("[data-testid^='heatmap-cell-T']")).toHaveCount(moves.length);
+
+      const low = await page.evaluate(() => {
+        const rgb = (c: string) =>
+          (/\d+[ ,]+\d+[ ,]+\d+/.exec(c)?.[0] ?? "0 0 0").split(/[ ,]+/).map(Number);
+        const channel = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        const lum = ([r, g, b]: number[]) =>
+          0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        return [...document.querySelectorAll("[data-testid^='heatmap-cell-']")].flatMap((tile) => {
+          const fill = rgb(tile.querySelector("rect")?.getAttribute("fill") ?? "");
+          return [...tile.querySelectorAll<SVGTextElement>("text")].flatMap((text) => {
+            const [hi, lo] = [lum(fill), lum(rgb(getComputedStyle(text).fill))].sort(
+              (a, b) => b - a
+            );
+            const ratio = (hi + 0.05) / (lo + 0.05);
+            return ratio >= 4.5
+              ? []
+              : [`${tile.getAttribute("data-testid")} ${ratio.toFixed(2)}:1`];
+          });
         });
       });
+      const tiles = await page.locator("[data-testid^='heatmap-cell-'] text").count();
+      expect(tiles).toBeGreaterThan(0);
+      expect(low).toEqual([]);
+      // The heatmap follows the theme: a light canvas in the light themes, dark otherwise.
+      const canvas = await page.locator("svg > rect").first().getAttribute("fill");
+      const light = /rgb\((2[0-9]{2}), (2[0-9]{2}), (2[0-9]{2})\)/.test(canvas ?? "");
+      expect(light, `canvas ${canvas}`).toBe(LIGHT_THEMES.includes(theme));
     });
-    const tiles = await page.locator("[data-testid^='heatmap-cell-'] text").count();
-    expect(tiles).toBeGreaterThan(0);
-    expect(low).toEqual([]);
-  });
+  }
+});
+
+test("the heatmap repaints when the theme changes", async ({ page }) => {
+  const app = new AppPage(page);
+  await app.gotoAsAdmin();
+  await page.getByTestId("component-picker").locator("button").first().click();
+  await page.getByTestId("add-panel-market-heatmap").click();
+  const canvas = page.locator("svg > rect").first();
+  await expect(canvas).toHaveAttribute("fill", /rgb\(\d{1,2}, /);
+  await page.getByRole("button", { name: /change theme/i }).click();
+  await page.getByRole("button", { name: "Light", exact: true }).click();
+  await expect(canvas).toHaveAttribute("fill", "rgb(248, 250, 252)");
 });
 
 test("the header links to the accessibility statement", async ({ page }) => {

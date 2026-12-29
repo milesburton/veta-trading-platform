@@ -88,7 +88,7 @@ It then opens every admin panel and applies the 1.4.12 text spacing (line height
 
 - **Form field boundaries (1.4.11):** every input, select and text area must reach 3:1 against its surroundings, by border or fill, in all four themes.
 - **Label in name (2.5.3):** a control with an `aria-label` must include its visible text in that name, so voice control users can say what they see.
-- **Heatmap text (1.4.3):** tile text is SVG, so the spec sets up one symbol per colour band and measures each label against its tile.
+- **Heatmap text (1.4.3):** tile text is SVG, so the spec sets up one symbol per colour band and measures each label against its tile, in all four themes. It also checks that the canvas is light in the light themes and dark otherwise.
 
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
@@ -190,7 +190,7 @@ Screen readers ignore a live region that is added together with its text, so add
 | --- | --- |
 | 1.4.3 Contrast (text) | Every theme's grey tiers reach 4.5:1 on panel surfaces, down to `subtle` (gray-600). `divider` (gray-700) is for borders, disabled items and separators such as "·", never for words. Per-theme contrast on every panel is gated. |
 | 1.4.1 Use of colour | Status dots differ in shape as well as colour: `StatusDot` draws ok as a filled circle, warning as a diamond, error as a square, starting as a pulsing ring and unknown as a hollow ring. Off and away states elsewhere are hollow rings. News sentiment shows ▲ or ▼, up candles are hollow and down candles filled, and signed values keep their minus sign. |
-| 1.4.11 Non-text contrast | Form fields with a `border-divider` or `border-panel` border take the `subtle` grey (`gray-600`) from a rule at the end of `src/index.css`, which reaches 3:1 against panels in every theme; focus border colours still take over. Chart axes, grid lines and tooltips use the `--chart-*` tokens, which the light themes override. Heatmap tile text is dark on the two lightest green bands. |
+| 1.4.11 Non-text contrast | Form fields with a `border-divider` or `border-panel` border take the `subtle` grey (`gray-600`) from a rule at the end of `src/index.css`, which reaches 3:1 against panels in every theme; focus border colours still take over. Chart axes, grid lines and tooltips use the `--chart-*` tokens, which the light themes override. The heatmap palette (`--heat-*`) follows the theme: the light and high-contrast themes get a light canvas and their own fills, and each band's text colour is a token chosen to reach 4.5:1 on that band. `ThemedMarketHeatmap` calls `useThemeColors` (in `tokens.ts`), so the heatmap re-renders when `data-theme` changes. |
 | 1.1.1 Non-text content | Each chart sits in a `ChartFigure`, named, with its data available as a table. The order progress donut is an image labelled with its percentages, and the Sankey diagram has its own table view. |
 
 **Accent colours.** Components hard-code Tailwind accent shades tuned for dark panels, such as `text-emerald-400` or `bg-red-900/40`. `tailwind.config.cjs` points each accent utility at a CSS variable with the stock colour as fallback, and its `accessibleAccents` plugin remaps them under `[data-theme="light"]` and `[data-theme="high-contrast"]`:

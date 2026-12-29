@@ -25,7 +25,7 @@ import { modelToLayoutItems } from "./DashboardLayout.tsx";
 import { DecisionLog } from "./DecisionLog.tsx";
 import { ExecutionsPanel } from "./ExecutionsPanel.tsx";
 import { MarketDepth } from "./MarketDepth.tsx";
-import { MarketHeatmap } from "./MarketHeatmap.tsx";
+import { ThemedMarketHeatmap } from "./MarketHeatmap.tsx";
 import { MarketLadder } from "./MarketLadder.tsx";
 import { MarketMatch } from "./MarketMatch.tsx";
 import { NewsSourcesPanel } from "./NewsSourcesPanel.tsx";
@@ -86,7 +86,7 @@ const PANEL_MAP: Record<string, React.ComponentType> = {
   news: AnalysisPanel,
   "news-sources": NewsSourcesPanel,
   "order-progress": OrderProgressPanel,
-  "market-heatmap": MarketHeatmap,
+  "market-heatmap": ThemedMarketHeatmap,
 };
 
 function tabSettings(model: Model, instanceId: string): Record<string, string> | undefined {

@@ -89,7 +89,7 @@ The checks are described in the [accessibility testing guide](/veta-trading-plat
 | 1.2.5 Audio description (prerecorded) | Not applicable | No video. |
 | 1.3.4 Orientation | Supports | No orientation lock. |
 | 1.3.5 Identify input purpose | Supports | Sign-in and password fields use `autocomplete` values. |
-| 1.4.3 Contrast (minimum) | Supports | 4.5:1 for text in all four themes, gated on every panel. Heatmap tile text, which is SVG, is checked separately on every colour band. |
+| 1.4.3 Contrast (minimum) | Supports | 4.5:1 for text in all four themes, gated on every panel. Heatmap tile text, which is SVG, is checked separately on every colour band in all four themes. |
 | 1.4.4 Resize text | Supports | 200% zoom on a 1280 px screen uses the single-column layout with nothing cut off. |
 | 1.4.5 Images of text | Supports | No images of text. |
 | 1.4.10 Reflow | Supports | At 320 px wide, and at 256 px tall, nothing outside a data table needs sideways scrolling. Data tables scroll inside their panel, as two-dimensional content. |
