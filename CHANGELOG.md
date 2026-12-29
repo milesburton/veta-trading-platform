@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.162.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.161.2...veta-trading-platform-v1.162.0) (2026-12-29)
+
+
+### Features
+
+* **algo:** core algos rest passive children behind ALGO_RESTING_CHILDREN ([#1659](https://github.com/milesburton/veta-trading-platform/issues/1659)) ([c99fb52](https://github.com/milesburton/veta-trading-platform/commit/c99fb52f74f9634d5e20d959a9efebd28e04181d))
+
 ## [1.161.2](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.161.1...veta-trading-platform-v1.161.2) (2026-12-29)
 
 
