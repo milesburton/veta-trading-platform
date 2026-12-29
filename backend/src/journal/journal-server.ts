@@ -893,10 +893,11 @@ async function _reconstructOrders(lookbackMs: number): Promise<Record<string, un
     );
 
     const { rows: activityRows } = await client.queryArray(
-      `SELECT order_id, event_type, ts, side, quantity, limit_price, filled_qty, child_id, fill_price
+      `SELECT order_id, event_type, ts, side, quantity, limit_price, filled_qty, child_id, fill_price,
+              raw->>'expiresAt', raw->>'reason'
        FROM journal.events
        WHERE order_id IS NOT NULL AND ts >= $1
-         AND event_type IN ('orders.child','orders.filled')
+         AND event_type IN ('orders.child','orders.filled','orders.child.done')
        ORDER BY ts ASC`,
       [since]
     );

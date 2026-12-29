@@ -250,6 +250,35 @@ describe("gatewayMiddleware – orderEvent dispatch", () => {
     expect(d.filter((a) => a.type === "orders/childAdded").length).toBeGreaterThan(0);
   });
 
+  it("orders.child carries the child's own expiry as the time it rests until", () => {
+    const d = send("orders.child", {
+      parentOrderId: "p1",
+      childId: "ch3",
+      quantity: 100,
+      limitPrice: 50,
+      expiresAt: 1_700_000_000_000,
+    });
+    const added = d.find((a) => a.type === "orders/childAdded") as
+      | { payload: { child: { restsUntil?: number } } }
+      | undefined;
+    expect(added?.payload.child.restsUntil).toBe(1_700_000_000_000);
+  });
+
+  it("orders.filled sizes the child from its running total and what is left", () => {
+    const d = send("orders.filled", {
+      parentOrderId: "p1",
+      childId: "ch3",
+      filledQty: 20,
+      cumQty: 60,
+      remainingQty: 40,
+      avgFillPrice: 50,
+    });
+    const added = d.find((a) => a.type === "orders/childAdded") as
+      | { payload: { child: { quantity: number; filled: number } } }
+      | undefined;
+    expect(added?.payload.child).toMatchObject({ quantity: 100, filled: 60 });
+  });
+
   it("orders.expired patches status", () => {
     const d = send("orders.expired", { orderId: "o1" });
     expect(d.find((a) => a.type === "orders/orderPatched")).toBeTruthy();

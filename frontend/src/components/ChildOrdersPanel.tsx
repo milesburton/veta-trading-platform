@@ -7,6 +7,7 @@ import { useQueryGridQuery } from "@veta/frontend/store/gridApi.ts";
 import type { ChildOrder, LiquidityFlag, OrderRecord } from "@veta/frontend/types.ts";
 import { ORDER_STATUS_DESCRIPTIONS } from "@veta/frontend/types.ts";
 import type { ColDef } from "@veta/frontend/types/gridPrefs.ts";
+import { childDisplayStatus, restingQty } from "@veta/frontend/utils/childStatus.ts";
 import { formatTime } from "@veta/frontend/utils/format.ts";
 import { keyActivate } from "@veta/frontend/utils/keyActivate.ts";
 import { orderSelection } from "@veta/frontend/utils/orderSelection.ts";
@@ -28,6 +29,30 @@ const CHILD_COL_TOOLTIPS: Partial<Record<string, string>> = {
   comm: "Commission charged for this slice",
   settle: "Settlement date",
 };
+
+const RESTING_STYLE =
+  "bg-semantic-status-info/6 text-semantic-status-info border border-dashed border-semantic-status-info/50";
+
+/** A slice's status; a resting slice (ADR 0018) says what it waits for and until when. */
+function ChildStatusBadge({ child }: { child: ChildOrder }) {
+  const now = Date.now();
+  const status = childDisplayStatus(child, now);
+  const resting = status === "resting";
+  const title = resting
+    ? `Resting on the venue: ${restingQty(child, now)} left at ${child.limitPrice}, until ${formatTime(child.restsUntil ?? now)}`
+    : ORDER_STATUS_DESCRIPTIONS[child.status];
+  return (
+    <span
+      className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${
+        resting ? RESTING_STYLE : ORDER_STATUS_STYLES[child.status]
+      }`}
+      title={title}
+      data-testid={`child-status-${child.id}`}
+    >
+      {status}
+    </span>
+  );
+}
 
 const CHILD_COLS: ColDef[] = [
   { key: "time", label: "Time", type: "string", defaultWidth: 80 },
@@ -238,14 +263,7 @@ export function ChildOrdersPanel() {
                       )}
                     </td>
                     <td className="px-3 py-1.5">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase ${
-                          ORDER_STATUS_STYLES[child.status]
-                        }`}
-                        title={ORDER_STATUS_DESCRIPTIONS[child.status]}
-                      >
-                        {child.status}
-                      </span>
+                      <ChildStatusBadge child={child} />
                     </td>
                     <td className="px-3 py-1.5 font-mono text-[9px] text-muted">
                       {child.counterparty ?? "n/a"}

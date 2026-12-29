@@ -13,6 +13,7 @@ import { createProducer, createTypedConsumer } from "#veta/messaging";
 import type { RoutedOrder } from "#veta/schemas/orders";
 import { RoutedOrderSchema } from "#veta/schemas/orders";
 import { sendChildOrder } from "./child-order.ts";
+import { childRest } from "./child-rest.ts";
 import {
   armAlgoIdleExit,
   serveAlgoHealth,
@@ -108,6 +109,12 @@ async function sendTriggeredChild(order: PendingLimit, marketPrice: number): Pro
   if (budget.inFlight || budget.remaining <= 0) return;
 
   const childId = `${order.orderId}-lim-${now}`;
+  const rest = childRest("LIMIT", {
+    limitPrice: order.limitPrice,
+    now,
+    parentExpiresAt: order.expiresAt,
+    windowMs: Infinity,
+  });
   logger.info(
     `Triggered ${order.orderId}: ${order.side} ${budget.remaining} ${order.asset} @ mkt ${marketPrice}`
   );
@@ -124,8 +131,14 @@ async function sendTriggeredChild(order: PendingLimit, marketPrice: number): Pro
     limitPrice: order.limitPrice,
     marketPrice,
     ts: now,
+    ...rest.child,
   });
-  setInFlight(order.orderId, { childId, quantity: budget.remaining, sentAt: now });
+  setInFlight(order.orderId, {
+    childId,
+    quantity: budget.remaining,
+    sentAt: now,
+    ...rest.inFlight,
+  });
 }
 
 marketClient.onTick(async (tick) => {

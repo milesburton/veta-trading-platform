@@ -3,6 +3,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { completesByQuantity } from "@shared/algoCatalogue";
 import type { ChildOrder, MarketPrices, OrderRecord, Trade } from "@veta/frontend/types.ts";
 import { v4 as uuidv4 } from "uuid";
+import { mergeChild } from "./childMerge.ts";
 
 export type KillScope = "all" | "user" | "algo" | "market" | "symbol";
 
@@ -150,7 +151,7 @@ export const ordersSlice = createSlice({
       if (parent) {
         const exists = parent.children.find((c) => c.id === child.id);
         if (exists) {
-          Object.assign(exists, child);
+          Object.assign(exists, mergeChild(exists, child));
         } else {
           parent.children.push(child);
           if (parent.children.length > MAX_CHILDREN_PER_PARENT) {

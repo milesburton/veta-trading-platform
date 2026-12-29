@@ -82,3 +82,5 @@ Click an order in the blotter to see its child slices in the **Child Orders** pa
 - Commission
 
 ![Child Orders panel](/veta-trading-platform/screenshots/panels/child-orders.png)
+
+A slice marked **resting** (dashed outline) is waiting on the venue at its limit price instead of being cancelled when it did not fill at once. It fills as the market trades at its price, and it ends when it is filled, its time is up or its parent is cancelled. Hover over the badge to see how much is left, at what price, and until when.

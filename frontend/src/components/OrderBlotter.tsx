@@ -142,7 +142,7 @@ function formatPrice(asset: string, price: number) {
 }
 
 function avgFillPrice(children: ChildOrder[]): string {
-  const filled = children.filter((c) => c.status === "filled" && c.filled > 0);
+  const filled = children.filter((c) => c.filled > 0);
   if (filled.length === 0) return "n/a";
   const totalQty = filled.reduce((s, c) => s + c.filled, 0);
   const totalValue = filled.reduce((s, c) => s + (c.avgFillPrice ?? c.limitPrice) * c.filled, 0);

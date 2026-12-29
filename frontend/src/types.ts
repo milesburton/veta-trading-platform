@@ -236,6 +236,8 @@ export interface ChildOrder {
   commissionUSD?: number;
   /** Settlement date as ISO date string (T+1 for US equities). */
   settlementDate?: string;
+  /** Set when the child rests on the venue at its limit price until this time (ADR 0018). */
+  restsUntil?: number;
 }
 
 export interface OrderRecord {
