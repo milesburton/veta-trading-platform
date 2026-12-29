@@ -45,6 +45,17 @@ attempt's conclusion. Before this gate (22 Dec 2026), the publish check only
 waited for the image jobs, so a release with a red integration suite shipped,
 and a `[skip ci]` commit shipped straight after a failed release build.
 
+## Failed pulls
+
+`deploy.sh` pulls every image before it restarts anything. A failed pull is retried twice (after
+15 s and 30 s); if it still fails, the deploy exits non-zero with the stack still on its current
+images, `last-deployed-sha` is left alone, and the next tick tries again. After the restart, the
+deploy also fails if the gateway container is not running the image it just pulled.
+
+Before 29 Dec 2026 a failed pull was logged and the deploy carried on. On 29 Dec every image pull
+failed for about a second; the deploy restarted the old images, reported success, and every tick
+after that logged `already at <sha>`. Production stayed on 1.160.8 until a manual redeploy.
+
 ## Why not GitHub Actions?
 
 `.github/workflows/ci.yml` originally had a `deploy` job that
