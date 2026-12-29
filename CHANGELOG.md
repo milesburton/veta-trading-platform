@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.161.0](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.8...veta-trading-platform-v1.161.0) (2026-12-29)
+
+
+### Features
+
+* **frontend:** accessibility statement, conformance report and audit fixes ([#1651](https://github.com/milesburton/veta-trading-platform/issues/1651)) ([4f20ea4](https://github.com/milesburton/veta-trading-platform/commit/4f20ea43e5f33e3ae8b41eef2e7dede2bcf11625))
+
 ## [1.160.8](https://github.com/milesburton/veta-trading-platform/compare/veta-trading-platform-v1.160.7...veta-trading-platform-v1.160.8) (2026-12-28)
 
 
