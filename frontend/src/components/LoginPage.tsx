@@ -12,7 +12,7 @@ import {
 } from "@veta/frontend/store/userApi.ts";
 import type { ServiceHealth } from "@veta/frontend/types.ts";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BuildInfo } from "./BuildInfo.tsx";
+import { AccessibilityLink, BuildInfo } from "./BuildInfo.tsx";
 import { DemoPersonas } from "./DemoPersonas.tsx";
 import { PasswordSignIn } from "./LoginPage/PasswordSignIn.tsx";
 import { SingleSignOn } from "./LoginPage/SingleSignOn.tsx";
@@ -352,6 +352,10 @@ function LoginFooter() {
         >
           User Guide
         </a>
+        <AccessibilityLink
+          testId="login-footer-accessibility"
+          className="hover:text-secondary transition-colors"
+        />
         <a
           href="https://github.com/milesburton/veta-trading-platform"
           target="_blank"

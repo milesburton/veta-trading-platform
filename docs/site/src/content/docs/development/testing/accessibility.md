@@ -5,8 +5,8 @@ description: Required Playwright gates for WCAG 2.2 AA. Every panel is checked w
 
 VETA targets **WCAG 2.2 level AA**. 2.2 AA includes every 2.1 AA success criterion, so meeting it also meets the 2.1 AA commitment. Epic [#1632](https://github.com/milesburton/veta-trading-platform/issues/1632) tracks the full programme.
 
-**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts), [`frontend/tests/reflow.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/reflow.spec.ts), [`frontend/tests/screen-reader.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/screen-reader.spec.ts)
-**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts tests/reflow.spec.ts tests/screen-reader.spec.ts`
+**Files:** [`frontend/tests/accessibility.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/accessibility.spec.ts), [`frontend/tests/keyboard.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/keyboard.spec.ts), [`frontend/tests/colour-charts.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/colour-charts.spec.ts), [`frontend/tests/reflow.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/reflow.spec.ts), [`frontend/tests/screen-reader.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/screen-reader.spec.ts), [`frontend/tests/conformance.spec.ts`](https://github.com/milesburton/veta-trading-platform/blob/main/frontend/tests/conformance.spec.ts)
+**Run:** `cd frontend && npx playwright test tests/accessibility.spec.ts tests/keyboard.spec.ts tests/colour-charts.spec.ts tests/reflow.spec.ts tests/screen-reader.spec.ts tests/conformance.spec.ts`
 **Where it runs:** the required "Playwright UI tests" shards run it with the rest of the suite.
 
 ## What it does
@@ -81,6 +81,14 @@ It then opens every admin panel and applies the 1.4.12 text spacing (line height
 - **Layout internals:** flexlayout's drag images and measuring text stay out of the tree.
 - **Every admin panel:** a control's name may not contain a decorative symbol such as ⚙ or ↺, and no image may be unnamed.
 - **Order ticket errors:** a quantity over the limit marks the field `aria-invalid` and gives it the message as its description.
+
+### Criteria axe does not check
+
+`conformance.spec.ts` covers three criteria that axe leaves out:
+
+- **Form field boundaries (1.4.11):** every input, select and text area must reach 3:1 against its surroundings, by border or fill, in all four themes.
+- **Label in name (2.5.3):** a control with an `aria-label` must include its visible text in that name, so voice control users can say what they see.
+- **Heatmap text (1.4.3):** tile text is SVG, so the spec sets up one symbol per colour band and measures each label against its tile.
 
 The [visual anomalies](/veta-trading-platform/development/testing/visual-anomalies/) gate uses the same tags in its per-scenario axe report.
 
@@ -182,7 +190,7 @@ Screen readers ignore a live region that is added together with its text, so add
 | --- | --- |
 | 1.4.3 Contrast (text) | Every theme's grey tiers reach 4.5:1 on panel surfaces, down to `subtle` (gray-600). `divider` (gray-700) is for borders, disabled items and separators such as "·", never for words. Per-theme contrast on every panel is gated. |
 | 1.4.1 Use of colour | Status dots differ in shape as well as colour: `StatusDot` draws ok as a filled circle, warning as a diamond, error as a square, starting as a pulsing ring and unknown as a hollow ring. Off and away states elsewhere are hollow rings. News sentiment shows ▲ or ▼, up candles are hollow and down candles filled, and signed values keep their minus sign. |
-| 1.4.11 Non-text contrast | Chart axes, grid lines and tooltips use the `--chart-*` tokens, which the light themes override. |
+| 1.4.11 Non-text contrast | Form fields with a `border-divider` or `border-panel` border take the `subtle` grey (`gray-600`) from a rule at the end of `src/index.css`, which reaches 3:1 against panels in every theme; focus border colours still take over. Chart axes, grid lines and tooltips use the `--chart-*` tokens, which the light themes override. Heatmap tile text is dark on the two lightest green bands. |
 | 1.1.1 Non-text content | Each chart sits in a `ChartFigure`, named, with its data available as a table. The order progress donut is an image labelled with its percentages, and the Sankey diagram has its own table view. |
 
 **Accent colours.** Components hard-code Tailwind accent shades tuned for dark panels, such as `text-emerald-400` or `bg-red-900/40`. `tailwind.config.cjs` points each accent utility at a CSS variable with the stock colour as fallback, and its `accessibleAccents` plugin remaps them under `[data-theme="light"]` and `[data-theme="high-contrast"]`:
@@ -206,7 +214,7 @@ So a light-on-dark tint becomes dark-on-light without touching the component. So
 | 1.4.10 Reflow | Below 768 px, `ResponsiveLayout` (`src/components/dashboard/ResponsiveLayout.tsx`) shows the workspace as a single tab group: every panel is a tab, and the selected one fills the width. Docking, dragging, splitting and the arrange button are switched off there; the saved layout is untouched and comes back on a wider screen. The header rows wrap instead of clipping, and the page scrolls down rather than across. The workspace sidebar overlays the content as a 32 px rail. |
 | 1.4.4 Resize text | 200% zoom on a 1280 px screen is a 640 px viewport, so it gets the same narrow layout. |
 | 1.4.12 Text spacing | No panel clips text when the WCAG spacing is applied. Tab titles in the narrow layout wrap. |
-| 1.4.13 Content on hover or focus | Heatmap, vol surface and scenario matrix cards use `useHoverCard`. The card is placed where the pointer entered, so the pointer can move onto it; it stays for 200 ms after the pointer leaves; and Escape closes it until the pointer leaves the trigger. Controls that appear on hover (workspace, news source, column freeze and alert mute buttons) also appear on focus. |
+| 1.4.13 Content on hover or focus | Heatmap, vol surface and scenario matrix cards use `useHoverCard`. The card is placed where the pointer entered, so the pointer can move onto it; it stays for 200 ms after the pointer leaves; and Escape closes it until the pointer leaves the trigger. Controls that appear on hover (workspace, news source, column freeze and alert mute buttons) also appear on focus. Chart tooltips follow the pointer, so they cannot be hovered; `ChartFigure` hides them on Escape until the pointer leaves the chart. |
 | 1.3.4 Orientation | Nothing locks the orientation. |
 | 1.3.5 Input purpose | The sign-in form uses `username` and `current-password`. The password change form uses `current-password` and `new-password`. |
 
@@ -225,6 +233,10 @@ So a light-on-dark tint becomes dark-on-light without touching the component. So
 | 3.3.1 Error identification | An order ticket field with an error is `aria-invalid` and described by the message box, which is a `role="alert"` region. |
 
 flexlayout puts unnamed SVGs in its toolbar buttons, so `layoutIcons.tsx` provides copies marked `aria-hidden`. `useInertTabStamps` adds `aria-hidden` to the drag images and to the hidden "FindBorderBarSize" measuring text, as well as `inert`.
+
+## Statement and conformance report
+
+The [accessibility statement](/veta-trading-platform/user-guide/accessibility/) is for users. The [accessibility conformance report](/veta-trading-platform/reference/accessibility-conformance-report/) assesses each WCAG 2.2 A and AA criterion for procurement. Both are linked from the header and the sign-in page footer. When a change affects a criterion, update both, along with their review dates.
 
 ## What automation does not cover
 

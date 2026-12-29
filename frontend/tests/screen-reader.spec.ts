@@ -5,8 +5,9 @@
  * order ticket errors tied to their fields (3.3.1).
  * See docs: development/testing/accessibility.
  */
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { DEFAULT_LIMITS } from "./helpers/constants.ts";
+import { openFreshPanel } from "./helpers/openPanel.ts";
 import { AppPage } from "./helpers/pages/AppPage.ts";
 import { ALL_PANEL_IDS } from "./helpers/panelIds.ts";
 
@@ -27,18 +28,6 @@ function treeProblems(snapshot: string): string[] {
     if (symbols.some((s) => !MEANINGFUL.has(s))) problems.push(`symbol in name: ${line.trim()}`);
   }
   return problems;
-}
-
-async function openPanel(page: Page, app: AppPage, panelId: string): Promise<boolean> {
-  await page.reload();
-  await app.waitForDashboard().catch(() => {});
-  await page.getByTestId("component-picker").locator("button").first().click({ timeout: 5_000 });
-  const add = page.getByTestId(`add-panel-${panelId}`);
-  const usable = (await add.isVisible().catch(() => false)) && (await add.isEnabled());
-  if (usable) await add.click({ timeout: 5_000 });
-  else await page.keyboard.press("Escape");
-  await page.waitForTimeout(700);
-  return usable;
 }
 
 test.describe("Screen reader structure", () => {
@@ -97,7 +86,7 @@ test.describe("Screen reader structure", () => {
     await app.gotoAsAdmin();
     const failures: string[] = [];
     for (const id of ALL_PANEL_IDS.filter((p) => !ADMIN_EXCLUDED.has(p))) {
-      if (!(await openPanel(page, app, id))) continue;
+      if (!(await openFreshPanel(page, app, id))) continue;
       const problems = treeProblems(await page.getByRole("main").ariaSnapshot());
       if (problems.length > 0) failures.push(`${id}:\n  ${[...new Set(problems)].join("\n  ")}`);
     }

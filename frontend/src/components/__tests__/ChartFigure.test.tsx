@@ -79,4 +79,17 @@ describe("ChartFigure", () => {
       )
     );
   });
+  it("hides hover tooltips on Escape until the pointer leaves", () => {
+    render(
+      <ChartFigure title="Yield curve" columns={columns} rows={rows}>
+        <div>chart body</div>
+      </ChartFigure>
+    );
+    const figure = screen.getByRole("figure", { name: "Yield curve" });
+    fireEvent.pointerEnter(figure);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(figure).toHaveAttribute("data-tooltips", "hidden");
+    fireEvent.pointerLeave(figure);
+    expect(figure).not.toHaveAttribute("data-tooltips");
+  });
 });
