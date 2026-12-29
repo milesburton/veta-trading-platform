@@ -181,9 +181,28 @@ elif [[ "${LOADGEN_ENABLED:-false}" == "true" ]]; then
     log "⚠️  LOADGEN_ENABLED=true but no loadgen credentials in OpenBao veta/loadgen; skipping loadgen profile"
 fi
 
+# A failed pull stops the deploy before anything restarts. Carrying on brought the old images back
+# up and auto-pull recorded the commit as deployed, so 1.161.x never went live (2026-12-29).
+PULL_ATTEMPTS="${PULL_ATTEMPTS:-3}"
+pull_images() {
+    local attempt
+    for attempt in $(seq 1 "$PULL_ATTEMPTS"); do
+        if docker compose "${COMPOSE_FILES[@]}" "${PROFILES[@]}" pull; then
+            return 0
+        fi
+        log "⚠ pull failed (attempt $attempt/$PULL_ATTEMPTS)"
+        if [[ "$attempt" -lt "$PULL_ATTEMPTS" ]]; then
+            sleep $((attempt * 15))
+        fi
+    done
+    return 1
+}
+
 log "Pulling latest images..."
-docker compose "${COMPOSE_FILES[@]}" "${PROFILES[@]}" pull \
-    || log "⚠ pull returned non-zero (some images may be unavailable); continuing"
+if ! pull_images; then
+    log "❌ Image pull failed; the stack keeps running its current images. auto-pull retries next tick."
+    exit 1
+fi
 
 # Horizontal scale: gateway is the CPU bottleneck. Override via env at
 # deploy time: GATEWAY_REPLICAS=3 /opt/stacks/veta/deploy.sh
@@ -421,6 +440,14 @@ while [[ $(date +%s) -lt $DEADLINE ]]; do
 
         # Snapshot live commit + record success.
         gateway_cid=$(docker compose "${COMPOSE_FILES[@]}" ps -q gateway | head -1)
+        # The gateway must run the image just pulled, or the restart kept an old container.
+        running_image=$(docker inspect --format '{{.Image}}' "$gateway_cid" 2>/dev/null || echo "")
+        gateway_ref=$(docker inspect --format '{{.Config.Image}}' "$gateway_cid" 2>/dev/null || echo "")
+        pulled_image=$(docker image inspect --format '{{.Id}}' "$gateway_ref" 2>/dev/null || echo "")
+        if [[ -n "$pulled_image" && "$running_image" != "$pulled_image" ]]; then
+            log "❌ gateway runs image ${running_image:7:12}, not the pulled ${gateway_ref} (${pulled_image:7:12})"
+            exit 1
+        fi
         VERSION=$(docker exec "$gateway_cid" sh -c 'curl -sf http://localhost:5011/health' 2>/dev/null \
             | python3 -c "import sys,json; print(json.load(sys.stdin).get('version',''))" 2>/dev/null || echo "")
         if [[ -n "$VERSION" ]]; then
