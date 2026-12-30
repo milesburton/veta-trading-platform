@@ -3,6 +3,7 @@ import { test } from "#veta/test";
 import { assert, assertEquals } from "#veta/test-assert";
 import type { GatewayContext } from "../gateway/context.ts";
 import { handleProxiedRoutes } from "../gateway/routes/proxied.ts";
+import { withRfqRoutes } from "../gateway/routes/rfq.ts";
 
 const URLS = {
   marketSim: "http://sim",
@@ -53,7 +54,7 @@ function call(
   headers: Record<string, string> = {}
 ) {
   const req = new Request(`http://gw${pathAndQuery}`, { method, body, headers });
-  return handleProxiedRoutes(req, pathAndQuery.split("?")[0], context(role));
+  return withRfqRoutes(handleProxiedRoutes)(req, pathAndQuery.split("?")[0], context(role));
 }
 
 beforeEach(() => {
@@ -104,10 +105,10 @@ const GET_ROUTES: Array<[string, string]> = [
   ["/ccp/settlements", "http://ccp/ccp/settlements"],
   ["/ccp/settlements/2026-10-16", "http://ccp/ccp/settlements/2026-10-16"],
   ["/rfq/stats", "http://rfq/rfq/stats"],
-  ["/rfq/r-1", "http://rfq/rfq/r-1"],
-  ["/rfq/sellside?status=open", "http://rfq/rfq/sellside?status=open"],
+  ["/rfq/r-1", "http://rfq/rfq/r-1?userId=u-1"],
+  ["/rfq/sellside?status=open", "http://rfq/rfq/sellside?status=open&userId=u-1"],
   ["/rfq/sellside/stats", "http://rfq/rfq/sellside/stats"],
-  ["/rfq/sellside/ss-1", "http://rfq/rfq/sellside/ss-1"],
+  ["/rfq/sellside/ss-1", "http://rfq/rfq/sellside/ss-1?userId=u-1"],
   ["/products/stats", "http://products/products/stats"],
   ["/products/p-1", "http://products/products/p-1"],
   ["/market-data/sources", "http://md/sources"],
@@ -148,9 +149,51 @@ for (const [method, path, expected, role] of WRITE_ROUTES) {
     assertEquals(res?.status, 200);
     assertEquals(upstream[0].url, expected);
     assertEquals(upstream[0].method, method);
-    assertEquals(upstream[0].body, '{"a":1}');
+    if (!path.startsWith("/rfq")) assertEquals(upstream[0].body, '{"a":1}');
   });
 }
+
+const SPOOF = JSON.stringify({
+  actorId: "u-9",
+  actorRole: "admin",
+  clientUserId: "u-9",
+  salesUserId: "u-9",
+  rejectedBy: "u-9",
+});
+
+const STAMPED: Array<[string, string, string, Record<string, string>]> = [
+  ["POST", "/rfq/r-1/execute", "trader", { actorId: "u-1", actorRole: "trader" }],
+  ["POST", "/rfq/sellside", "external-client", { clientUserId: "u-1" }],
+  ["PUT", "/rfq/sellside/ss-1/route", "sales", { salesUserId: "u-1" }],
+  ["PUT", "/rfq/sellside/ss-1/markup", "sales", { salesUserId: "u-1" }],
+  ["PUT", "/rfq/sellside/ss-1/confirm", "external-client", { clientUserId: "u-1" }],
+  [
+    "PUT",
+    "/rfq/sellside/ss-1/reject",
+    "external-client",
+    { rejectedBy: "u-1", actorId: "u-1", actorRole: "external-client" },
+  ],
+];
+
+for (const [method, path, role, expected] of STAMPED) {
+  test(`[proxied] ${method} ${path} takes identity from the session, not the body`, async () => {
+    await call(role, method, path, SPOOF);
+    const sent = JSON.parse(String(upstream[0].body));
+    for (const [key, value] of Object.entries(expected)) assertEquals(sent[key], value);
+  });
+}
+
+test("[proxied] sales may raise a sell-side RFQ for a named client", async () => {
+  await call("sales", "POST", "/rfq/sellside", '{"clientUserId":"c-1"}');
+  assertEquals(JSON.parse(String(upstream[0].body)).clientUserId, "c-1");
+});
+
+test("[proxied] sell-side reads ignore a client's userId, and sales see the whole book", async () => {
+  await call("external-client", "GET", "/rfq/sellside?userId=u-9");
+  await call("sales", "GET", "/rfq/sellside");
+  assertEquals(upstream[0].url, "http://rfq/rfq/sellside?userId=u-1");
+  assertEquals(upstream[1].url, "http://rfq/rfq/sellside");
+});
 
 const RESTRICTED_WRITE_ROUTES = WRITE_ROUTES.filter(([, , , role]) => role !== "trader");
 
@@ -197,7 +240,7 @@ test("[proxied] GET /rfq answers 502 when the upstream is unreachable", async ()
   upstreamResponse = () => Promise.reject(new Error("refused"));
   const res = await call("trader", "GET", "/rfq");
   assertEquals(res?.status, 502);
-  assertEquals(await res?.json(), { error: "refused" });
+  assertEquals(await res?.json(), { error: "refused", connectionRefused: false });
 });
 
 test("[proxied] RFQ id routes ignore unsupported method and action combinations", async () => {

@@ -77,6 +77,8 @@ async function ingest(side: "BUY" | "SELL", orderId: string) {
   await vi.advanceTimersByTimeAsync(1_500);
 }
 
+const OWNER = { actorId: "u-1", actorRole: "trader" };
+
 function topics() {
   return captured.sent.map((s) => s.topic);
 }
@@ -159,14 +161,14 @@ test("[rfq-service] expires an RFQ when no dealer responds", async () => {
 });
 
 test("[rfq-service] manual execution validates the RFQ state and chosen dealer", async () => {
-  assertEquals((await call("POST", "/rfq/RFQ99999999/execute")).status, 404);
+  assertEquals((await call("POST", "/rfq/RFQ99999999/execute", OWNER)).status, 404);
 
   const list = await (await call("GET", "/rfq")).json();
   const executed = list.rfqs.find((r: { state: string }) => r.state === "EXECUTED");
-  assertEquals((await call("POST", `/rfq/${executed.rfqId}/execute`)).status, 409);
+  assertEquals((await call("POST", `/rfq/${executed.rfqId}/execute`, OWNER)).status, 409);
 
   const noQuotes = list.rfqs.find((r: { state: string }) => r.state === "NO_QUOTES");
-  assertEquals((await call("POST", `/rfq/${noQuotes.rfqId}/execute`)).status, 410);
+  assertEquals((await call("POST", `/rfq/${noQuotes.rfqId}/execute`, OWNER)).status, 410);
 });
 
 test("[rfq-service] manual execution picks the requested dealer quote", async () => {
@@ -181,10 +183,10 @@ test("[rfq-service] manual execution picks the requested dealer quote", async ()
   const dealerId = pending.quotes[0].dealerId;
 
   assertEquals(
-    (await call("POST", `/rfq/${pending.rfqId}/execute`, { dealerId: "NOPE" })).status,
+    (await call("POST", `/rfq/${pending.rfqId}/execute`, { ...OWNER, dealerId: "NOPE" })).status,
     404
   );
-  const ok = await call("POST", `/rfq/${pending.rfqId}/execute`, { dealerId });
+  const ok = await call("POST", `/rfq/${pending.rfqId}/execute`, { ...OWNER, dealerId });
   assertEquals(ok.status, 200);
   assertEquals((await ok.json()).executedQuote.dealerId, dealerId);
   await vi.advanceTimersByTimeAsync(1_500);
@@ -197,7 +199,7 @@ test("[rfq-service] manual execution without a body uses the best quote, or wait
   await vi.advanceTimersByTimeAsync(10);
   const list = await (await call("GET", "/rfq")).json();
   const early = list.rfqs.find((r: { orderId: string }) => r.orderId === "o-early");
-  assertEquals((await call("POST", `/rfq/${early.rfqId}/execute`)).status, 425);
+  assertEquals((await call("POST", `/rfq/${early.rfqId}/execute`, OWNER)).status, 425);
   await vi.advanceTimersByTimeAsync(1_500);
   vi.mocked(Math.random).mockReturnValue(0.5);
 
@@ -205,7 +207,7 @@ test("[rfq-service] manual execution without a body uses the best quote, or wait
   await vi.advanceTimersByTimeAsync(900);
   const again = await (await call("GET", "/rfq")).json();
   const open = again.rfqs.find((r: { orderId: string }) => r.orderId === "o-best");
-  const res = await call("POST", `/rfq/${open.rfqId}/execute`);
+  const res = await call("POST", `/rfq/${open.rfqId}/execute`, OWNER);
   assertEquals(res.status, 200);
   await vi.advanceTimersByTimeAsync(1_500);
 });
@@ -267,7 +269,7 @@ test("[rfq-service] sell-side RFQ flows from request through markup to a confirm
   assertEquals(order?.payload.userRole, "external-client");
   assertEquals(order?.payload.limitPrice, marked.clientQuotedPrice);
 
-  assertEquals((await call("PUT", `/rfq/sellside/${id}/reject`, {})).status, 409);
+  assertEquals((await call("PUT", `/rfq/sellside/${id}/reject`, { actorId: "c-1" })).status, 409);
 });
 
 test("[rfq-service] sell-side RFQs can be rejected, fetched, listed and counted", async () => {
@@ -283,6 +285,8 @@ test("[rfq-service] sell-side RFQs can be rejected, fetched, listed and counted"
 
   const rejected = await (
     await call("PUT", `/rfq/sellside/${created.rfqId}/reject`, {
+      actorId: "s-1",
+      actorRole: "sales",
       rejectedBy: "s-1",
       reason: "no axe",
     })
@@ -304,4 +308,42 @@ test("[rfq-service] sell-side RFQs can be rejected, fetched, listed and counted"
   assertEquals(stats.total, 2);
   assertEquals(stats.byState.REJECTED, 1);
   assertEquals(stats.byState.CONFIRMED, 1);
+});
+
+test("[rfq-service] only the owner, sales or an admin may execute or read an RFQ", async () => {
+  assert(captured.onMessage);
+  captured.onMessage("orders.fi.rfq", request("BUY", "o-owned"));
+  await vi.advanceTimersByTimeAsync(900);
+  const list = await (await call("GET", "/rfq")).json();
+  const { rfqId } = list.rfqs.find((r: { orderId: string }) => r.orderId === "o-owned");
+
+  const stranger = { actorId: "u-2", actorRole: "trader" };
+  assertEquals((await call("POST", `/rfq/${rfqId}/execute`, stranger)).status, 403);
+  assertEquals((await call("POST", `/rfq/${rfqId}/execute`)).status, 403);
+  assertEquals((await call("GET", `/rfq/${rfqId}?userId=u-2`)).status, 404);
+  assertEquals((await call("GET", `/rfq/${rfqId}?userId=u-1`)).status, 200);
+  const sales = { actorId: "s-1", actorRole: "sales" };
+  assertEquals((await call("POST", `/rfq/${rfqId}/execute`, sales)).status, 200);
+  await vi.advanceTimersByTimeAsync(1_500);
+});
+
+test("[rfq-service] a client cannot reject or read another client's sell-side RFQ", async () => {
+  const body = { clientUserId: "c-1", asset: "UST10Y", side: "BUY", quantity: 1 };
+  const { rfqId } = await (await call("POST", "/rfq/sellside", body)).json();
+
+  const stranger = { actorId: "c-2", actorRole: "external-client" };
+  assertEquals((await call("PUT", `/rfq/sellside/${rfqId}/reject`, stranger)).status, 403);
+  assertEquals((await call("GET", `/rfq/sellside/${rfqId}?userId=c-2`)).status, 404);
+  assertEquals((await call("GET", `/rfq/sellside/${rfqId}?userId=c-1`)).status, 200);
+});
+
+test("[rfq-service] RFQ ids are not reused after a restart", async () => {
+  const body = { clientUserId: "c-1", asset: "UST10Y", side: "BUY", quantity: 1 };
+  const before = await (await call("POST", "/rfq/sellside", body)).json();
+  await vi.advanceTimersByTimeAsync(1_000);
+  vi.resetModules();
+  await import("../rfq/rfq-service.ts");
+  const after = await (await call("POST", "/rfq/sellside", body)).json();
+  assert(after.rfqId !== before.rfqId);
+  assert(!after.rfqId.endsWith("000001"));
 });

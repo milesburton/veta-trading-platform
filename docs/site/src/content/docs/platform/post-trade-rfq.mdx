@@ -59,6 +59,8 @@ The fan-out is the reason the [CCP](../post-trade-ccp/) can clear RFQ trades thr
 | `GET /rfq/sellside`, `GET /rfq/sellside/stats`, `GET /rfq/sellside/:id` | list, summarise and fetch sell-side RFQs |
 | `POST /rfq/sellside/:id/(route\|markup\|confirm\|reject)` | advance a sell-side RFQ |
 
+The gateway takes the caller's identity from the session and overwrites any user ID in the request. Only the RFQ's owner, sales or an admin can execute it. Sell-side reads are limited to your own RFQs unless you are sales, admin or compliance; a client can confirm or reject only their own. Sales and admins can raise a sell-side RFQ for a named client.
+
 ## Source
 
 `backend/src/rfq/rfq-service.ts`

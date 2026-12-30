@@ -65,9 +65,13 @@ interface SellSideRfq {
   ts: number;
 }
 
+/** Prefix + creation time in base 36 + a sequence, so ids stay unique across restarts. */
+const restartSafeId = (prefix: string, seq: number): string =>
+  `${prefix}${Date.now().toString(36).toUpperCase()}${String(seq).padStart(3, "0")}`;
+
 let ssRfqSeq = 1;
 function nextSsRfqId(): string {
-  return `SSRFQ${String(ssRfqSeq++).padStart(6, "0")}`;
+  return restartSafeId("SSRFQ", ssRfqSeq++);
 }
 
 const PORT = Number(process.env.RFQ_SERVICE_PORT) || 5_029;
@@ -234,16 +238,15 @@ const ratesRfqStore: RfqStoreOps<RatesRfq> = usePg
   : createInMemoryRfqStore<RatesRfq>();
 
 let ratesSeq = 1;
-/** RT + booking time in base 36 + a sequence, so ids stay unique across restarts. */
 function nextRatesTradeId(): string {
-  return `RT${Date.now().toString(36).toUpperCase()}${String(ratesSeq++).padStart(3, "0")}`;
+  return restartSafeId("RT", ratesSeq++);
 }
 
 let rfqSeq = 1;
 const nextExecId = createExecIdGenerator("FI");
 
 function nextRfqId(): string {
-  return `RFQ${String(rfqSeq++).padStart(8, "0")}`;
+  return restartSafeId("RFQ", rfqSeq++);
 }
 
 const producer = await createProducer("rfq-service").catch((err) => {
@@ -564,9 +567,8 @@ async function publishSsRfqUpdate(rfq: SellSideRfq): Promise<void> {
 }
 
 let ratesRfqSeq = 1;
-/** RR + creation time in base 36 + a sequence. */
 function nextRatesRfqId(): string {
-  return `RR${Date.now().toString(36).toUpperCase()}${String(ratesRfqSeq++).padStart(3, "0")}`;
+  return restartSafeId("RR", ratesRfqSeq++);
 }
 
 const ratesPricer = createAnalyticsPricer(ANALYTICS_URL);
@@ -668,6 +670,142 @@ function serveWithRates(
   );
 }
 
+const DESK_ROLES = new Set(["sales", "admin"]);
+
+/** The gateway stamps actorId and actorRole from the session. */
+const ownsOrWorksDesk = (body: Record<string, unknown>, ownerId: string | undefined): boolean =>
+  (ownerId !== undefined && body.actorId === ownerId) || DESK_ROLES.has(String(body.actorRole));
+
+/** A userId query narrows a lookup to records that user is party to. */
+const hiddenFrom = (url: URL, ...parties: (string | undefined)[]): boolean => {
+  const userId = url.searchParams.get("userId");
+  return userId !== null && !parties.includes(userId);
+};
+
+type ActionBody = Record<string, unknown>;
+
+const bodyOrEmpty = async (req: Request): Promise<ActionBody> =>
+  ((await req.json().catch(() => null)) ?? {}) as ActionBody;
+
+const CLOSED_TO_EXECUTION: Partial<Record<string, [string, number]>> = {
+  EXECUTED: ["Already executed", 409],
+  EXPIRED: ["RFQ has expired", 410],
+  NO_QUOTES: ["RFQ has expired", 410],
+};
+
+/** Why the caller may not execute this RFQ now, or null if they may. */
+function executeProblem(rfq: RfqRecord, body: ActionBody): Response | null {
+  if (!ownsOrWorksDesk(body, rfq.userId)) return jsonError("forbidden", 403);
+  const closed = CLOSED_TO_EXECUTION[rfq.state];
+  return closed ? jsonError(...closed) : null;
+}
+
+/** Executes the quote of the dealer named in the body, or else the best one. */
+async function executeChosen(rfq: RfqRecord, dealerId: unknown): Promise<Response> {
+  const quote = dealerId
+    ? rfq.quotes.find((q) => q.dealerId === dealerId)
+    : selectBestQuote(rfq.quotes, rfq.side);
+  if (!quote) {
+    return dealerId
+      ? jsonError("Dealer quote not found", 404)
+      : jsonError("No quotes available yet", 425);
+  }
+  await executeRfq(rfq, quote);
+  return json({ execId: rfq.execId, executedQuote: rfq.executedQuote });
+}
+
+async function manualExecute(req: Request, rfqId: string): Promise<Response> {
+  const rfq = await rfqStore.get(rfqId);
+  if (!rfq) return jsonError("Not found", 404);
+  const body = await bodyOrEmpty(req);
+  return executeProblem(rfq, body) ?? (await executeChosen(rfq, body.dealerId));
+}
+
+async function saveSellSide(rfq: SellSideRfq): Promise<Response> {
+  rfq.ts = Date.now();
+  await sellSideRfqStore.set(rfq.rfqId, rfq);
+  await publishSsRfqUpdate(rfq);
+  return json(rfq);
+}
+
+function routeToSales(rfq: SellSideRfq, body: ActionBody): Promise<Response> | Response {
+  const salesUserId = body.salesUserId as string | undefined;
+  if (!salesUserId) return jsonError("Missing salesUserId", 400);
+  const basePrice = rfq.limitPrice ?? 0;
+  const jitter = basePrice * (1 + (Math.random() - 0.5) * 0.01);
+  rfq.salesUserId = salesUserId;
+  rfq.dealerBestPrice = parseFloat(jitter.toFixed(4));
+  rfq.state = "SALES_MARKUP";
+  rfq.salesRoutedAt = Date.now();
+  return saveSellSide(rfq);
+}
+
+function applyMarkup(rfq: SellSideRfq, body: ActionBody): Promise<Response> | Response {
+  const salesUserId = body.salesUserId as string | undefined;
+  const actorCheck = checkSellSideActor("markup", salesUserId, { salesUserId: rfq.salesUserId });
+  if (!actorCheck.ok) return jsonError(actorCheck.error, actorCheck.status);
+  const markupBps = Number(body.markupBps ?? 0);
+  rfq.salesMarkupBps = markupBps;
+  rfq.clientQuotedPrice = computeMarkupPrice(rfq.dealerBestPrice ?? 0, rfq.side, markupBps);
+  rfq.state = "CLIENT_CONFIRMATION";
+  rfq.salesMarkupAppliedAt = Date.now();
+  return saveSellSide(rfq);
+}
+
+async function confirmByClient(rfq: SellSideRfq, body: ActionBody): Promise<Response> {
+  const clientUserId = body.clientUserId as string | undefined;
+  const actorCheck = checkSellSideActor("confirm", clientUserId, {
+    clientUserId: rfq.clientUserId,
+  });
+  if (!actorCheck.ok) return jsonError(actorCheck.error, actorCheck.status);
+  rfq.state = "CONFIRMED";
+  rfq.clientConfirmedAt = Date.now();
+  const response = await saveSellSide(rfq);
+  await producer
+    ?.send("orders.new", {
+      orderId: `${rfq.rfqId}-ord`,
+      clientOrderId: rfq.rfqId,
+      userId: rfq.clientUserId,
+      userRole: "external-client",
+      asset: rfq.asset,
+      side: rfq.side,
+      quantity: rfq.quantity,
+      limitPrice: rfq.clientQuotedPrice,
+      strategy: "LIMIT",
+      desk: "rfq",
+      ts: Date.now(),
+    })
+    .catch(() => {});
+  return response;
+}
+
+function rejectSellSide(rfq: SellSideRfq, body: ActionBody): Promise<Response> | Response {
+  if (!ownsOrWorksDesk(body, rfq.clientUserId)) return jsonError("forbidden", 403);
+  rfq.rejectedBy = body.rejectedBy as string | undefined;
+  rfq.rejectionReason = body.reason as string | undefined;
+  rfq.state = "REJECTED";
+  return saveSellSide(rfq);
+}
+
+const SELLSIDE_ACTIONS = {
+  route: routeToSales,
+  markup: applyMarkup,
+  confirm: confirmByClient,
+  reject: rejectSellSide,
+};
+
+async function sellSideAction(
+  req: Request,
+  rfqId: string,
+  action: SellSideAction
+): Promise<Response> {
+  const rfq = await sellSideRfqStore.get(rfqId);
+  if (!rfq) return jsonError("Not found", 404);
+  const stateCheck = checkSellSideTransition(action, rfq.state);
+  if (!stateCheck.ok) return jsonError(stateCheck.error, stateCheck.status);
+  return SELLSIDE_ACTIONS[action](rfq, await bodyOrEmpty(req));
+}
+
 serveWithRates({ port: PORT }, async (req) => {
   const url = new URL(req.url);
   const path = url.pathname;
@@ -710,37 +848,13 @@ serveWithRates({ port: PORT }, async (req) => {
   const matchGet = path.match(/^\/rfq\/([^/]+)$/);
   if (matchGet && matchGet[1] !== "sellside" && req.method === "GET") {
     const rfq = await rfqStore.get(matchGet[1]);
-    if (!rfq) return jsonError("Not found", 404);
+    if (!rfq || hiddenFrom(url, rfq.userId)) return jsonError("Not found", 404);
     return json(rfq);
   }
 
   // POST /rfq/:id/execute, manually select a specific dealer quote
   const matchExec = path.match(/^\/rfq\/([^/]+)\/execute$/);
-  if (matchExec && req.method === "POST") {
-    const rfq = await rfqStore.get(matchExec[1]);
-    if (!rfq) return jsonError("Not found", 404);
-    if (rfq.state === "EXECUTED") return jsonError("Already executed", 409);
-    if (rfq.state === "EXPIRED" || rfq.state === "NO_QUOTES") {
-      return jsonError("RFQ has expired", 410);
-    }
-
-    let selectedQuote: DealerQuote | undefined;
-    try {
-      const body = (await req.json()) as { dealerId?: string };
-      if (body.dealerId) {
-        selectedQuote = rfq.quotes.find((q) => q.dealerId === body.dealerId);
-        if (!selectedQuote) return jsonError("Dealer quote not found", 404);
-      }
-    } catch {
-      // No body, use best quote
-    }
-
-    const quoteToExecute = selectedQuote ?? selectBestQuote(rfq.quotes, rfq.side);
-    if (!quoteToExecute) return jsonError("No quotes available yet", 425);
-
-    await executeRfq(rfq, quoteToExecute);
-    return json({ execId: rfq.execId, executedQuote: rfq.executedQuote });
-  }
+  if (matchExec && req.method === "POST") return manualExecute(req, matchExec[1]);
 
   // POST /rfq/sellside, client submits a sell-side RFQ
   if (path === "/rfq/sellside" && req.method === "POST") {
@@ -806,95 +920,15 @@ serveWithRates({ port: PORT }, async (req) => {
   // Action routes: /rfq/sellside/:id/(route|markup|confirm|reject)
   const ssActionMatch = path.match(/^\/rfq\/sellside\/([^/]+)\/(route|markup|confirm|reject)$/);
   if (ssActionMatch && req.method === "PUT") {
-    const rfq = await sellSideRfqStore.get(ssActionMatch[1]);
-    if (!rfq) return jsonError("Not found", 404);
-    const action = ssActionMatch[2] as SellSideAction;
-    let actionBody: Record<string, unknown> = {};
-    try {
-      actionBody = await req.json();
-    } catch {
-      /* empty body ok for some actions */
-    }
-
-    const stateCheck = checkSellSideTransition(action, rfq.state);
-    if (!stateCheck.ok) return jsonError(stateCheck.error, stateCheck.status);
-
-    if (action === "route") {
-      const salesUserId = actionBody.salesUserId as string | undefined;
-      if (!salesUserId) return jsonError("Missing salesUserId", 400);
-      const basePrice = rfq.limitPrice ?? 0;
-      const jitter = basePrice * (1 + (Math.random() - 0.5) * 0.01);
-      rfq.salesUserId = salesUserId;
-      rfq.dealerBestPrice = parseFloat(jitter.toFixed(4));
-      rfq.state = "SALES_MARKUP";
-      rfq.salesRoutedAt = Date.now();
-      rfq.ts = Date.now();
-      await sellSideRfqStore.set(rfq.rfqId, rfq);
-      await publishSsRfqUpdate(rfq);
-      return json(rfq);
-    }
-
-    if (action === "markup") {
-      const salesUserId = actionBody.salesUserId as string | undefined;
-      const markupBps = Number(actionBody.markupBps ?? 0);
-      const actorCheck = checkSellSideActor(action, salesUserId, { salesUserId: rfq.salesUserId });
-      if (!actorCheck.ok) return jsonError(actorCheck.error, actorCheck.status);
-      const dealerPrice = rfq.dealerBestPrice ?? 0;
-      rfq.salesMarkupBps = markupBps;
-      rfq.clientQuotedPrice = computeMarkupPrice(dealerPrice, rfq.side, markupBps);
-      rfq.state = "CLIENT_CONFIRMATION";
-      rfq.salesMarkupAppliedAt = Date.now();
-      rfq.ts = Date.now();
-      await sellSideRfqStore.set(rfq.rfqId, rfq);
-      await publishSsRfqUpdate(rfq);
-      return json(rfq);
-    }
-
-    if (action === "confirm") {
-      const clientUserId = actionBody.clientUserId as string | undefined;
-      const actorCheck = checkSellSideActor(action, clientUserId, {
-        clientUserId: rfq.clientUserId,
-      });
-      if (!actorCheck.ok) return jsonError(actorCheck.error, actorCheck.status);
-      rfq.state = "CONFIRMED";
-      rfq.clientConfirmedAt = Date.now();
-      rfq.ts = Date.now();
-      await sellSideRfqStore.set(rfq.rfqId, rfq);
-      await publishSsRfqUpdate(rfq);
-      await producer
-        ?.send("orders.new", {
-          orderId: `${rfq.rfqId}-ord`,
-          clientOrderId: rfq.rfqId,
-          userId: rfq.clientUserId,
-          userRole: "external-client",
-          asset: rfq.asset,
-          side: rfq.side,
-          quantity: rfq.quantity,
-          limitPrice: rfq.clientQuotedPrice,
-          strategy: "LIMIT",
-          desk: "rfq",
-          ts: Date.now(),
-        })
-        .catch(() => {});
-      return json(rfq);
-    }
-
-    if (action === "reject") {
-      rfq.rejectedBy = actionBody.rejectedBy as string | undefined;
-      rfq.rejectionReason = actionBody.reason as string | undefined;
-      rfq.state = "REJECTED";
-      rfq.ts = Date.now();
-      await sellSideRfqStore.set(rfq.rfqId, rfq);
-      await publishSsRfqUpdate(rfq);
-      return json(rfq);
-    }
+    return sellSideAction(req, ssActionMatch[1], ssActionMatch[2] as SellSideAction);
   }
 
   // GET /rfq/sellside/:id, get one sell-side RFQ
   const ssIdMatch = path.match(/^\/rfq\/sellside\/([^/]+)$/);
   if (ssIdMatch && req.method === "GET") {
     const rfq = await sellSideRfqStore.get(ssIdMatch[1]);
-    if (!rfq) return jsonError("Not found", 404);
+    if (!rfq || hiddenFrom(url, rfq.clientUserId, rfq.salesUserId))
+      return jsonError("Not found", 404);
     return json(rfq);
   }
 
