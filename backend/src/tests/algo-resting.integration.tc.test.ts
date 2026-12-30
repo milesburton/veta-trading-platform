@@ -71,13 +71,12 @@ async function firstChildId(journal: string, clientOrderId: string): Promise<str
   return page?.rows[0]?.children[0]?.id ?? null;
 }
 
-async function priceOf(stack: TestStack, token: string, symbol: string): Promise<number> {
-  const res = await fetch(`${url(stack, "gateway")}/assets`, {
-    headers: { cookie: `veta_user=${token}` },
-    signal: T(),
-  });
-  const assets = res.ok ? ((await res.json()) as { symbol: string; price: number }[]) : [];
-  return assets.find((a) => a.symbol === symbol)?.price ?? 190;
+/** The live price. `/assets` is a static reference list and drifts away from the market. */
+async function priceOf(stack: TestStack, symbol: string): Promise<number> {
+  const prices = await getJson<Record<string, number>>(`${url(stack, "market-sim")}/prices`);
+  const price = prices?.[symbol];
+  assert(price, `no live price for ${symbol}`);
+  return price;
 }
 
 async function waitFor<R>(
@@ -112,7 +111,7 @@ test({
       await t.step("a LIMIT child priced at the mid rests", async () => {
         // alice's $1M daily notional is below this order; the full trader allows $5M.
         const token = await login(stack, "test-full-trader");
-        const px = await priceOf(stack, token, "AAPL");
+        const px = await priceOf(stack, "AAPL");
         const submitted = await submitOrderViaWs(stack, token, {
           asset: "AAPL",
           side: "BUY",
@@ -129,27 +128,21 @@ test({
         // LIMIT child ids are `${parentOrderId}-lim-${ts}` (limit-strategy.ts).
         const orderId = childId.split("-lim-")[0];
 
-        const health = await waitFor("a resting order in EMS /health", 60_000, async () => {
-          const h = await getJson<{ resting?: { enabled: boolean; orders: number } }>(
-            `${ems}/health`
-          );
-          return h?.resting && h.resting.orders > 0 ? h.resting : null;
-        });
-        assert(health.enabled, "EMS reports resting disabled");
+        // The EMS logs this only when part of a child is left waiting on the venue. Polling
+        // /health instead can miss it, as one tick may fill the whole remainder.
+        await waitFor("the child resting in the EMS", 60_000, async () =>
+          stack.dumpLogs().includes(`Resting ${childId}:`) ? true : null
+        );
+        const health = await getJson<{ resting?: { enabled: boolean } }>(`${ems}/health`);
+        assert(health?.resting?.enabled, "EMS reports resting disabled");
 
-        // A resting child fills many times as maker and is never over-filled. It may fill
-        // in full before the check (CI's market is quick), and only then is it done.
-        await new Promise((r) => setTimeout(r, 5_000));
-        const progress = await getJson<Progress>(
-          `${journal}/journal/order/${encodeURIComponent(orderId)}/progress`
-        );
-        assert(progress, "journal progress unavailable");
+        const progress = await waitFor("a fill of the resting child", 60_000, async () => {
+          const p = await getJson<Progress>(
+            `${journal}/journal/order/${encodeURIComponent(orderId)}/progress`
+          );
+          return p?.filledChildIds.includes(childId) ? p : null;
+        });
         assert(progress.filledQty <= QUANTITY, `over-filled: ${progress.filledQty}`);
-        const fills = progress.filledChildIds.filter((id) => id === childId).length;
-        assert(
-          fills > 1,
-          `child ${childId} filled once, as an IOC would: ${JSON.stringify(progress)}`
-        );
         assert(
           !progress.doneChildIds.includes(childId) || progress.filledQty === QUANTITY,
           `child ${childId} done before it filled: ${JSON.stringify(progress)}`
