@@ -10,6 +10,7 @@ import { handleLoadgenAnnounceRoute } from "../gateway/routes/loadgen-announce.t
 import { handleLogsRoute } from "../gateway/routes/logs.ts";
 import { handleProxiedRoutes } from "../gateway/routes/proxied.ts";
 import { handleRatesRoute } from "../gateway/routes/rates.ts";
+import { handleRfqRoute } from "../gateway/routes/rfq.ts";
 import { handleScenariosRoute } from "../gateway/routes/scenarios.ts";
 import { handleTelemetryRoute } from "../gateway/routes/telemetry.ts";
 import { handleTicketAttachmentsRoute } from "../gateway/routes/ticket-attachments.ts";
@@ -32,6 +33,7 @@ export const HANDLERS: Record<string, RouteHandler> = {
   "logs.ts": handleLogsRoute,
   "proxied.ts": handleProxiedRoutes,
   "rates.ts": handleRatesRoute,
+  "rfq.ts": handleRfqRoute,
   "chat.ts": handleChatRoute,
   "compliance.ts": handleComplianceRoute,
   "scenarios.ts": handleScenariosRoute,

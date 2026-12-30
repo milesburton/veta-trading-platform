@@ -4,6 +4,7 @@ import { proxyGet, proxyPost, proxyPut } from "../proxy.ts";
 import { viewerOf } from "../viewer.ts";
 import { withChatRoutes } from "./chat.ts";
 import { withRatesRoutes } from "./rates.ts";
+import { withRfqRoutes } from "./rfq.ts";
 
 interface ForwardOptions {
   method?: string;
@@ -42,17 +43,7 @@ async function forwardWithCookie(
 
 const ADMIN_ONLY = new Set(["admin"]);
 const AUDIT_READERS = new Set(["admin", "compliance"]);
-const RECORD_VIEWERS = new Set(["admin", "compliance"]);
-
-function scopeToCaller(
-  search: URLSearchParams,
-  auth: { user: { id: string; role: string } }
-): void {
-  if (!RECORD_VIEWERS.has(auth.user.role)) search.set("userId", auth.user.id);
-}
 const SALES_ROLES = new Set(["sales", "admin"]);
-const RFQ_CLIENT_ROLES = new Set(["external-client", "sales", "admin"]);
-const CLIENT_RFQ_ACTIONS = new Set(["confirm", "reject"]);
 
 function forbiddenUnlessRole(
   auth: { user: { role: string } },
@@ -141,83 +132,6 @@ export async function handleProxiedRoutes(
       });
     }
     return proxyGet(`${ctx.urls.ccpService}/ccp/margin/${targetUserId}`, req);
-  }
-
-  // ── RFQ ──────────────────────────────────────────────────────
-  if (path === "/rfq/stats" && req.method === "GET") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    return proxyGet(`${ctx.urls.rfqService}/rfq/stats`, req);
-  }
-  if (path === "/rfq" && req.method === "GET") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    const target = new URL(`${ctx.urls.rfqService}/rfq`);
-    target.search = url.search;
-    scopeToCaller(target.searchParams, auth);
-    try {
-      const res = await fetch(target.toString(), { signal: AbortSignal.timeout(8_000) });
-      const body = await res.arrayBuffer();
-      return new Response(body, {
-        status: res.status,
-        headers: { "Content-Type": "application/json", ...CORS_HEADERS },
-      });
-    } catch (err) {
-      return new Response(JSON.stringify({ error: (err as Error).message }), {
-        status: 502,
-        headers: { "Content-Type": "application/json", ...CORS_HEADERS },
-      });
-    }
-  }
-  const rfqIdMatch = path.match(/^\/rfq\/([^/]+)(\/execute)?$/);
-  if (rfqIdMatch) {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    const rfqId = rfqIdMatch[1];
-    const isExecute = rfqIdMatch[2] === "/execute";
-    if (isExecute && req.method === "POST") {
-      return proxyPost(`${ctx.urls.rfqService}/rfq/${rfqId}/execute`, req);
-    }
-    if (!isExecute && req.method === "GET") {
-      return proxyGet(`${ctx.urls.rfqService}/rfq/${rfqId}`, req);
-    }
-  }
-  if (path === "/rfq/sellside" && req.method === "POST") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    const rejected = forbiddenUnlessRole(auth, RFQ_CLIENT_ROLES);
-    if (rejected) return rejected;
-    return proxyPost(`${ctx.urls.rfqService}/rfq/sellside`, req);
-  }
-  if (path === "/rfq/sellside" && req.method === "GET") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    return proxyGet(`${ctx.urls.rfqService}/rfq/sellside${url.search}`, req);
-  }
-  if (path === "/rfq/sellside/stats" && req.method === "GET") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    return proxyGet(`${ctx.urls.rfqService}/rfq/sellside/stats`, req);
-  }
-  const matchSsRfq = path.match(/^\/rfq\/sellside\/([^/]+)$/);
-  if (matchSsRfq && req.method === "GET") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    return proxyGet(`${ctx.urls.rfqService}/rfq/sellside/${matchSsRfq[1]}`, req);
-  }
-  const matchSsRoute = path.match(/^\/rfq\/sellside\/([^/]+)\/(route|markup|confirm|reject)$/);
-  if (matchSsRoute && req.method === "PUT") {
-    const auth = await ctx.requireAuth(req);
-    if (isResponse(auth)) return auth;
-    const rejected = forbiddenUnlessRole(
-      auth,
-      CLIENT_RFQ_ACTIONS.has(matchSsRoute[2]) ? RFQ_CLIENT_ROLES : SALES_ROLES
-    );
-    if (rejected) return rejected;
-    return proxyPut(
-      `${ctx.urls.rfqService}/rfq/sellside/${matchSsRoute[1]}/${matchSsRoute[2]}`,
-      req
-    );
   }
 
   // ── Products ─────────────────────────────────────────────────
@@ -404,4 +318,6 @@ export async function handleProxiedRoutes(
 }
 
 /** The proxied routes with the rates book (/rates/*) tried first. */
-export const handleProxiedOrRatesRoutes = withChatRoutes(withRatesRoutes(handleProxiedRoutes));
+export const handleProxiedOrRatesRoutes = withChatRoutes(
+  withRatesRoutes(withRfqRoutes(handleProxiedRoutes))
+);
